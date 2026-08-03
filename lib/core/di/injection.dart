@@ -12,6 +12,9 @@ import 'package:fintrack/domain/usecases/manage_category.dart';
 import 'package:get_it/get_it.dart';
 
 import '../../domain/usecases/get_transaction.dart';
+import '../../presentation/cubits/category/category_cubit.dart';
+import '../../presentation/cubits/summary/summary_cubit.dart';
+import '../../presentation/cubits/transaction/transaction_cubit.dart';
 
 /// Service Locator global menggunakan GetIt.
 final sl = GetIt.instance;
