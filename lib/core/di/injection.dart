@@ -11,6 +11,8 @@ import 'package:fintrack/domain/usecases/get_summary.dart';
 import 'package:fintrack/domain/usecases/manage_category.dart';
 import 'package:get_it/get_it.dart';
 
+import '../../domain/usecases/get_transaction.dart';
+
 /// Service Locator global menggunakan GetIt.
 final sl = GetIt.instance;
 
