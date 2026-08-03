@@ -1,0 +1,150 @@
+import 'package:fintrack/data/database/app_database.dart';
+import 'package:fintrack/data/models/transaction_model.dart';
+
+/// Data Access Object untuk operasi CRUD tabel `transactions`.
+///
+/// Menggunakan JOIN query dengan tabel `categories` untuk
+/// mendapatkan nama dan ikon kategori dalam satu query.
+class TransactionDao {
+  final AppDatabase _appDatabase;
+
+  TransactionDao(this._appDatabase);
+
+  /// Query dasar dengan JOIN ke tabel categories.
+  static const String _baseSelectQuery = '''
+    SELECT
+      t.id,
+      t.amount,
+      t.type,
+      t.category_id,
+      c.name as category_name,
+      c.icon as category_icon,
+      t.note,
+      t.date,
+      t.created_at
+    FROM transactions t
+    LEFT JOIN categories c ON t.category_id = c.id
+  ''';
+
+  /// Mengambil transaksi dengan filter opsional.
+  ///
+  /// [startDate] dan [endDate] dalam format ISO 8601.
+  /// [type] bisa 'income' atau 'expense'.
+  Future<List<TransactionModel>> getAll({
+    String? startDate,
+    String? endDate,
+    String? type,
+  }) async {
+    final db = await _appDatabase.database;
+
+    final conditions = <String>[];
+    final args = <dynamic>[];
+
+    if (startDate != null) {
+      conditions.add('t.date >= ?');
+      args.add(startDate);
+    }
+    if (endDate != null) {
+      conditions.add('t.date <= ?');
+      args.add(endDate);
+    }
+    if (type != null) {
+      conditions.add('t.type = ?');
+      args.add(type);
+    }
+
+    String query = _baseSelectQuery;
+    if (conditions.isNotEmpty) {
+      query += ' WHERE ${conditions.join(' AND ')}';
+    }
+    query += ' ORDER BY t.date DESC, t.created_at DESC';
+
+    final result = await db.rawQuery(query, args);
+    return result.map((map) => TransactionModel.fromMap(map)).toList();
+  }
+
+  /// Mengambil transaksi berdasarkan [id].
+  Future<TransactionModel?> getById(String id) async {
+    final db = await _appDatabase.database;
+    final result = await db.rawQuery(
+      '$_baseSelectQuery WHERE t.id = ? LIMIT 1',
+      [id],
+    );
+
+    if (result.isEmpty) return null;
+    return TransactionModel.fromMap(result.first);
+  }
+
+  /// Menyimpan transaksi baru.
+  Future<void> insert(TransactionModel transaction) async {
+    final db = await _appDatabase.database;
+    await db.insert('transactions', transaction.toMap());
+  }
+
+  /// Memperbarui transaksi.
+  Future<void> update(TransactionModel transaction) async {
+    final db = await _appDatabase.database;
+    await db.update(
+      'transactions',
+      transaction.toMap(),
+      where: 'id = ?',
+      whereArgs: [transaction.id],
+    );
+  }
+
+  /// Menghapus transaksi berdasarkan [id].
+  Future<void> delete(String id) async {
+    final db = await _appDatabase.database;
+    await db.delete('transactions', where: 'id = ?', whereArgs: [id]);
+  }
+
+  /// Menghitung total amount berdasarkan [type] dalam rentang waktu.
+  Future<double> getTotal({
+    required String type,
+    required String startDate,
+    required String endDate,
+  }) async {
+    final db = await _appDatabase.database;
+    final result = await db.rawQuery(
+      '''
+      SELECT COALESCE(SUM(amount), 0) as total
+      FROM transactions
+      WHERE type = ? AND date >= ? AND date <= ?
+      ''',
+      [type, startDate, endDate],
+    );
+
+    return (result.first['total'] as num).toDouble();
+  }
+
+  /// Mendapatkan total pengeluaran per kategori.
+  ///
+  /// Mengembalikan Map dengan key = nama kategori, value = total amount.
+  Future<Map<String, double>> getExpenseByCategory({
+    required String startDate,
+    required String endDate,
+  }) async {
+    final db = await _appDatabase.database;
+    final result = await db.rawQuery(
+      '''
+      SELECT
+        c.name as category_name,
+        SUM(t.amount) as total
+      FROM transactions t
+      LEFT JOIN categories c ON t.category_id = c.id
+      WHERE t.type = 'expense' AND t.date >= ? AND t.date <= ?
+      GROUP BY t.category_id
+      ORDER BY total DESC
+      ''',
+      [startDate, endDate],
+    );
+
+    final map = <String, double>{};
+    for (final row in result) {
+      final name = row['category_name'] as String? ?? 'Lainnya';
+      final total = (row['total'] as num).toDouble();
+      map[name] = total;
+    }
+    return map;
+  }
+}

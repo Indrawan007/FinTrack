@@ -1,0 +1,92 @@
+import 'package:fintrack/core/constants/app_enums.dart';
+import 'package:fintrack/data/database/daos/transaction_dao.dart';
+import 'package:fintrack/data/models/transaction_model.dart';
+import 'package:fintrack/domain/repositories/transaction_repository.dart';
+
+import '../../domain/entites/transaction_entity.dart';
+
+/// Implementasi konkret dari [TransactionRepository].
+class TransactionRepositoryImpl implements TransactionRepository {
+  final TransactionDao _dao;
+
+  TransactionRepositoryImpl(this._dao);
+
+  @override
+  Future<List<TransactionEntity>> getTransactions({
+    DateTime? startDate,
+    DateTime? endDate,
+    TransactionType? type,
+  }) async {
+    final typeStr = type == TransactionType.income
+        ? 'income'
+        : type == TransactionType.expense
+            ? 'expense'
+            : null;
+
+    final models = await _dao.getAll(
+      startDate: startDate?.toIso8601String(),
+      endDate: endDate?.toIso8601String(),
+      type: typeStr,
+    );
+
+    return models.map((model) => model.toEntity()).toList();
+  }
+
+  @override
+  Future<TransactionEntity?> getTransactionById(String id) async {
+    final model = await _dao.getById(id);
+    return model?.toEntity();
+  }
+
+  @override
+  Future<void> addTransaction(TransactionEntity transaction) async {
+    final model = TransactionModel.fromEntity(transaction);
+    await _dao.insert(model);
+  }
+
+  @override
+  Future<void> updateTransaction(TransactionEntity transaction) async {
+    final model = TransactionModel.fromEntity(transaction);
+    await _dao.update(model);
+  }
+
+  @override
+  Future<void> deleteTransaction(String id) async {
+    await _dao.delete(id);
+  }
+
+  @override
+  Future<double> getTotalIncome({
+    required DateTime startDate,
+    required DateTime endDate,
+  }) {
+    return _dao.getTotal(
+      type: 'income',
+      startDate: startDate.toIso8601String(),
+      endDate: endDate.toIso8601String(),
+    );
+  }
+
+  @override
+  Future<double> getTotalExpense({
+    required DateTime startDate,
+    required DateTime endDate,
+  }) {
+    return _dao.getTotal(
+      type: 'expense',
+      startDate: startDate.toIso8601String(),
+      endDate: endDate.toIso8601String(),
+    );
+  }
+
+  @override
+  Future<Map<String, double>> getExpenseByCategory({
+    required DateTime startDate,
+    required DateTime endDate,
+  }) {
+    return _dao.getExpenseByCategory(
+      startDate: startDate.toIso8601String(),
+      endDate: endDate.toIso8601String(),
+    );
+  }
+}
