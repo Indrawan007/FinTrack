@@ -2,60 +2,125 @@ import 'package:fintrack/core/constants/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Konfigurasi tema global aplikasi FinTrack.
+/// Konfigurasi tema lengkap aplikasi FinTrack.
 ///
-/// Menggunakan Google Fonts (Inter) untuk konsistensi tipografi
-/// dan Material 3 design system.
+/// Mendukung dua mode:
+/// - [lightTheme]: Tema terang (default)
+/// - [darkTheme]: Tema gelap
+///
+/// Penggunaan:
+/// ```dart
+/// MaterialApp(
+///   theme: AppTheme.lightTheme,
+///   darkTheme: AppTheme.darkTheme,
+///   themeMode: ThemeMode.system,
+/// )
+/// ```
 abstract class AppTheme {
-  /// Tema terang (default)
-  static ThemeData get lightTheme {
+  // ============================================================
+  // LIGHT THEME
+  // ============================================================
+
+  static ThemeData get lightTheme => _buildTheme(
+        brightness: Brightness.light,
+        background: AppColors.lightBackground,
+        surface: AppColors.lightSurface,
+        textPrimary: AppColors.lightTextPrimary,
+        textSecondary: AppColors.lightTextSecondary,
+        border: AppColors.lightBorder,
+        divider: AppColors.lightDivider,
+        cardBg: AppColors.lightCardBg,
+        inputFill: AppColors.lightBackground,
+        appBarBg: AppColors.lightSurface,
+        navBarBg: AppColors.lightSurface,
+      );
+
+  // ============================================================
+  // DARK THEME
+  // ============================================================
+
+  static ThemeData get darkTheme => _buildTheme(
+        brightness: Brightness.dark,
+        background: AppColors.darkBackground,
+        surface: AppColors.darkSurface,
+        textPrimary: AppColors.darkTextPrimary,
+        textSecondary: AppColors.darkTextSecondary,
+        border: AppColors.darkBorder,
+        divider: AppColors.darkDivider,
+        cardBg: AppColors.darkCardBg,
+        inputFill: AppColors.darkSurface,
+        appBarBg: AppColors.darkSurface,
+        navBarBg: AppColors.darkSurface,
+      );
+
+  // ============================================================
+  // THEME BUILDER (shared logic)
+  // ============================================================
+
+  static ThemeData _buildTheme({
+    required Brightness brightness,
+    required Color background,
+    required Color surface,
+    required Color textPrimary,
+    required Color textSecondary,
+    required Color border,
+    required Color divider,
+    required Color cardBg,
+    required Color inputFill,
+    required Color appBarBg,
+    required Color navBarBg,
+  }) {
     return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.light,
+      brightness: brightness,
 
       // === Color Scheme ===
-      colorScheme: const ColorScheme.light(
+      colorScheme: ColorScheme(
+        brightness: brightness,
         primary: AppColors.primary,
         onPrimary: Colors.white,
-        surface: AppColors.surface,
-        onSurface: AppColors.textPrimary,
+        secondary: AppColors.primaryLight,
+        onSecondary: Colors.white,
         error: AppColors.expense,
+        onError: Colors.white,
+        surface: surface,
+        onSurface: textPrimary,
       ),
 
       // === Scaffold ===
-      scaffoldBackgroundColor: AppColors.background,
+      scaffoldBackgroundColor: background,
 
       // === Typography ===
       textTheme: GoogleFonts.interTextTheme().copyWith(
         headlineLarge: GoogleFonts.inter(
           fontSize: 28,
           fontWeight: FontWeight.w700,
-          color: AppColors.textPrimary,
+          color: textPrimary,
         ),
         headlineMedium: GoogleFonts.inter(
           fontSize: 24,
           fontWeight: FontWeight.w600,
-          color: AppColors.textPrimary,
+          color: textPrimary,
         ),
         titleLarge: GoogleFonts.inter(
           fontSize: 20,
           fontWeight: FontWeight.w600,
-          color: AppColors.textPrimary,
+          color: textPrimary,
         ),
         titleMedium: GoogleFonts.inter(
           fontSize: 16,
           fontWeight: FontWeight.w600,
-          color: AppColors.textPrimary,
+          color: textPrimary,
         ),
         bodyLarge: GoogleFonts.inter(
           fontSize: 16,
           fontWeight: FontWeight.w400,
-          color: AppColors.textPrimary,
+          color: textPrimary,
         ),
         bodyMedium: GoogleFonts.inter(
           fontSize: 14,
           fontWeight: FontWeight.w400,
-          color: AppColors.textSecondary,
+          color: textSecondary,
         ),
         labelLarge: GoogleFonts.inter(
           fontSize: 14,
@@ -68,22 +133,23 @@ abstract class AppTheme {
       appBarTheme: AppBarTheme(
         elevation: 0,
         centerTitle: true,
-        backgroundColor: AppColors.surface,
-        foregroundColor: AppColors.textPrimary,
+        backgroundColor: appBarBg,
+        foregroundColor: textPrimary,
+        surfaceTintColor: Colors.transparent,
         titleTextStyle: GoogleFonts.inter(
           fontSize: 18,
           fontWeight: FontWeight.w600,
-          color: AppColors.textPrimary,
+          color: textPrimary,
         ),
       ),
 
       // === Card ===
       cardTheme: CardThemeData(
         elevation: 0,
-        color: AppColors.surface,
+        color: cardBg,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: AppColors.border, width: 1),
+          side: BorderSide(color: border, width: 1),
         ),
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       ),
@@ -91,18 +157,18 @@ abstract class AppTheme {
       // === Input ===
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.background,
+        fillColor: inputFill,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 14,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.border),
+          borderSide: BorderSide(color: border),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.border),
+          borderSide: BorderSide(color: border),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
@@ -113,7 +179,11 @@ abstract class AppTheme {
           borderSide: const BorderSide(color: AppColors.expense),
         ),
         hintStyle: GoogleFonts.inter(
-          color: AppColors.textSecondary,
+          color: textSecondary,
+          fontSize: 14,
+        ),
+        labelStyle: GoogleFonts.inter(
+          color: textSecondary,
           fontSize: 14,
         ),
       ),
@@ -136,15 +206,15 @@ abstract class AppTheme {
       ),
 
       // === Bottom Navigation ===
-      bottomNavigationBarTheme: const BottomNavigationBarThemeData(
-        backgroundColor: AppColors.surface,
+      bottomNavigationBarTheme: BottomNavigationBarThemeData(
+        backgroundColor: navBarBg,
         selectedItemColor: AppColors.primary,
-        unselectedItemColor: AppColors.textSecondary,
+        unselectedItemColor: textSecondary,
         type: BottomNavigationBarType.fixed,
         elevation: 8,
       ),
 
-      // === Floating Action Button ===
+      // === FAB ===
       floatingActionButtonTheme: const FloatingActionButtonThemeData(
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
@@ -153,10 +223,34 @@ abstract class AppTheme {
       ),
 
       // === Divider ===
-      dividerTheme: const DividerThemeData(
-        color: AppColors.divider,
+      dividerTheme: DividerThemeData(
+        color: divider,
         thickness: 1,
         space: 0,
+      ),
+
+      // === Dialog ===
+      dialogTheme: DialogThemeData(
+        backgroundColor: surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+      ),
+
+      // === Switch ===
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return AppColors.primary;
+          }
+          return textSecondary;
+        }),
+        trackColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return AppColors.primary.withOpacity(0.3);
+          }
+          return border;
+        }),
       ),
     );
   }

@@ -65,7 +65,7 @@ class TransactionCard extends StatelessWidget {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: amountColor.withOpacity(0.1),
+                  color: amountColor.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(

@@ -180,7 +180,7 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     decoration: BoxDecoration(
-                      color: isSelected ? color.withOpacity(0.1) : null,
+                      color: isSelected ? color.withValues(alpha: 0.1) : null,
                       border: Border.all(
                         color: isSelected ? color : AppColors.border,
                         width: isSelected ? 2 : 1,
@@ -244,7 +244,7 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
                         vertical: 8,
                       ),
                       decoration: BoxDecoration(
-                        color: isSelected ? color.withOpacity(0.1) : null,
+                        color: isSelected ? color.withValues(alpha: 0.1) : null,
                         border: Border.all(
                           color: isSelected ? color : AppColors.border,
                         ),
