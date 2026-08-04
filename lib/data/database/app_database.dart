@@ -1,50 +1,63 @@
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 
-/// Singleton class untuk mengelola koneksi database SQLite.
+/// Database manager dengan skema yang diperbarui.
 ///
-/// Menggunakan pattern Singleton untuk memastikan hanya ada
-/// satu instance database di seluruh aplikasi.
+/// Versi 2: Menambahkan tabel `budgets`.
 ///
-/// Skema database:
-/// - `categories`: Menyimpan kategori transaksi
-/// - `transactions`: Menyimpan data transaksi keuangan
+/// Tabel:
+/// - v1: categories, transactions
+/// - v2: budgets (NEW)
 class AppDatabase {
   static final AppDatabase _instance = AppDatabase._internal();
   static Database? _database;
+
+  // Versi database saat ini
+  static const int _currentVersion = 2;
 
   AppDatabase._internal();
 
   factory AppDatabase() => _instance;
 
-  /// Mendapatkan instance database.
-  ///
-  /// Jika database belum diinisialisasi, akan membuat database baru
-  /// dengan skema tabel yang diperlukan.
   Future<Database> get database async {
     if (_database != null) return _database!;
     _database = await _initDatabase();
     return _database!;
   }
 
-  /// Inisialisasi database SQLite.
   Future<Database> _initDatabase() async {
     final dbPath = await getDatabasesPath();
     final path = join(dbPath, 'fintrack.db');
 
     return await openDatabase(
       path,
-      version: 1,
+      version: _currentVersion,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
     );
   }
 
-  /// Membuat tabel-tabel saat database pertama kali dibuat.
+  /// Membuat semua tabel dari awal (fresh install).
   Future<void> _onCreate(Database db, int version) async {
-    // === Tabel Kategori ===
+    await _createCategoriesTable(db);
+    await _createTransactionsTable(db);
+    await _createBudgetsTable(db);
+    await _createIndexes(db);
+  }
+
+  /// Migrasi database dari versi lama ke versi baru.
+  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    // v1 → v2: Tambah tabel budgets
+    if (oldVersion < 2) {
+      await _createBudgetsTable(db);
+    }
+  }
+
+  // ===== TABLE CREATION =====
+
+  Future<void> _createCategoriesTable(Database db) async {
     await db.execute('''
-      CREATE TABLE categories (
+      CREATE TABLE IF NOT EXISTS categories (
         id TEXT PRIMARY KEY,
         name TEXT NOT NULL,
         icon TEXT NOT NULL,
@@ -52,10 +65,11 @@ class AppDatabase {
         created_at TEXT NOT NULL
       )
     ''');
+  }
 
-    // === Tabel Transaksi ===
+  Future<void> _createTransactionsTable(Database db) async {
     await db.execute('''
-      CREATE TABLE transactions (
+      CREATE TABLE IF NOT EXISTS transactions (
         id TEXT PRIMARY KEY,
         amount REAL NOT NULL CHECK(amount > 0),
         type TEXT NOT NULL CHECK(type IN ('income', 'expense')),
@@ -67,26 +81,43 @@ class AppDatabase {
           ON DELETE RESTRICT
       )
     ''');
+  }
 
-    // === Index untuk performa query ===
+  Future<void> _createBudgetsTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS budgets (
+        id TEXT PRIMARY KEY,
+        category_id TEXT NOT NULL,
+        limit_amount REAL NOT NULL CHECK(limit_amount > 0),
+        month INTEGER NOT NULL CHECK(month BETWEEN 1 AND 12),
+        year INTEGER NOT NULL,
+        created_at TEXT NOT NULL,
+        FOREIGN KEY (category_id) REFERENCES categories(id)
+          ON DELETE CASCADE,
+        UNIQUE(category_id, month, year)
+      )
+    ''');
+  }
+
+  Future<void> _createIndexes(Database db) async {
     await db.execute(
-      'CREATE INDEX idx_transactions_date ON transactions(date)',
+      'CREATE INDEX IF NOT EXISTS idx_transactions_date '
+      'ON transactions(date)',
     );
     await db.execute(
-      'CREATE INDEX idx_transactions_type ON transactions(type)',
+      'CREATE INDEX IF NOT EXISTS idx_transactions_type '
+      'ON transactions(type)',
     );
     await db.execute(
-      'CREATE INDEX idx_transactions_category ON transactions(category_id)',
+      'CREATE INDEX IF NOT EXISTS idx_transactions_category '
+      'ON transactions(category_id)',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_budgets_period '
+      'ON budgets(month, year)',
     );
   }
 
-  /// Handler untuk migrasi skema database.
-  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
-    // Implementasi migrasi untuk versi mendatang
-    // if (oldVersion < 2) { ... }
-  }
-
-  /// Menutup koneksi database.
   Future<void> close() async {
     final db = await database;
     await db.close();
