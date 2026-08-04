@@ -3,6 +3,8 @@ import 'package:fintrack/core/di/injection.dart';
 import 'package:fintrack/core/utils/date_formatter.dart';
 import 'package:fintrack/presentation/cubits/transaction/transaction_cubit.dart';
 import 'package:fintrack/presentation/cubits/transaction/transaction_state.dart';
+import 'package:fintrack/presentation/pages/budget/budget_page.dart';
+import 'package:fintrack/presentation/pages/settings/settings_page.dart';
 import 'package:fintrack/presentation/widgets/confirm_dialog.dart';
 import 'package:fintrack/presentation/widgets/empty_state.dart';
 import 'package:fintrack/presentation/widgets/summary_card.dart';
@@ -14,13 +16,13 @@ import 'add_transaction/add_transaction_page.dart';
 import 'history/history_page.dart';
 import 'summary/summary_page.dart';
 
-/// Halaman utama aplikasi FinTrack.
+/// Halaman utama dengan Bottom Navigation.
 ///
-/// Menampilkan:
-/// - Card ringkasan saldo bulan ini
-/// - Daftar transaksi terbaru
-/// - Bottom navigation untuk navigasi antar fitur
-/// - FAB untuk menambah transaksi baru
+/// Tab yang tersedia:
+/// 0. Beranda - Ringkasan & transaksi terakhir
+/// 1. Riwayat - Semua transaksi
+/// 2. Ringkasan - Grafik & laporan
+/// 3. Anggaran - Budget per kategori
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
@@ -56,6 +58,7 @@ class _HomePageState extends State<HomePage> {
             _HomeContent(transactionCubit: _transactionCubit),
             const HistoryPage(),
             const SummaryPage(),
+            const BudgetPage(),
           ],
         ),
 
@@ -76,33 +79,36 @@ class _HomePageState extends State<HomePage> {
               icon: Icon(Icons.pie_chart_rounded),
               label: AppStrings.navSummary,
             ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.savings_rounded),
+              label: 'Anggaran',
+            ),
           ],
         ),
 
-        // === FAB: Tambah Transaksi ===
-        floatingActionButton: FloatingActionButton(
-          onPressed: () => _navigateToAddTransaction(context),
-          child: const Icon(Icons.add_rounded, size: 28),
-        ),
-        floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+        // === FAB ===
+        floatingActionButton: _currentIndex == 0
+            ? FloatingActionButton(
+                onPressed: () => _navigateToAddTransaction(context),
+                child: const Icon(Icons.add_rounded, size: 28),
+              )
+            : null,
       ),
     );
   }
 
-  /// Navigasi ke halaman tambah transaksi.
   void _navigateToAddTransaction(BuildContext context) async {
     final result = await Navigator.of(context).push<bool>(
       MaterialPageRoute(builder: (_) => const AddTransactionPage()),
     );
 
-    // Refresh data jika ada transaksi baru
     if (result == true) {
       _transactionCubit.loadTransactions();
     }
   }
 }
 
-/// Konten utama halaman Home.
+/// Konten tab Beranda.
 class _HomeContent extends StatelessWidget {
   final TransactionCubit transactionCubit;
 
@@ -115,11 +121,12 @@ class _HomeContent extends StatelessWidget {
         builder: (context, state) {
           return CustomScrollView(
             slivers: [
-              // === Header ===
+              // === App Bar Custom ===
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                   child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -135,42 +142,42 @@ class _HomeContent extends StatelessWidget {
                           ),
                         ],
                       ),
+                      // Settings Button
+                      IconButton(
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const SettingsPage(),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.settings_rounded),
+                      ),
                     ],
                   ),
                 ),
               ),
 
               // === Summary Card ===
-              SliverToBoxAdapter(
-                child: _buildSummaryCard(state),
-              ),
+              SliverToBoxAdapter(child: _buildSummaryCard(state)),
 
-              // === Section Title: Transaksi Terakhir ===
+              // === Section Label ===
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Transaksi Terakhir',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      if (state is TransactionLoaded &&
-                          state.transactions.isNotEmpty)
-                        TextButton(
-                          onPressed: () {
-                            // Bisa navigasi ke tab History
-                          },
-                          child: const Text('Lihat Semua'),
-                        ),
-                    ],
+                  child: Text(
+                    'Transaksi Terakhir',
+                    style: Theme.of(context).textTheme.titleMedium,
                   ),
                 ),
               ),
 
-              // === Daftar Transaksi ===
+              // === Transaction List ===
               _buildTransactionList(context, state),
+
+              // Bottom padding
+              const SliverToBoxAdapter(child: SizedBox(height: 80)),
             ],
           );
         },
@@ -178,7 +185,6 @@ class _HomeContent extends StatelessWidget {
     );
   }
 
-  /// Membangun Summary Card berdasarkan state.
   Widget _buildSummaryCard(TransactionState state) {
     if (state is TransactionLoaded) {
       return SummaryCard(
@@ -187,24 +193,16 @@ class _HomeContent extends StatelessWidget {
         totalExpense: state.totalExpense,
       );
     }
-
-    return const SummaryCard(
-      balance: 0,
-      totalIncome: 0,
-      totalExpense: 0,
-    );
+    return const SummaryCard(balance: 0, totalIncome: 0, totalExpense: 0);
   }
 
-  /// Membangun daftar transaksi berdasarkan state.
   Widget _buildTransactionList(BuildContext context, TransactionState state) {
-    // Loading
     if (state is TransactionLoading) {
       return const SliverFillRemaining(
         child: Center(child: CircularProgressIndicator()),
       );
     }
 
-    // Error
     if (state is TransactionError) {
       return SliverFillRemaining(
         child: EmptyState(
@@ -215,7 +213,6 @@ class _HomeContent extends StatelessWidget {
       );
     }
 
-    // Loaded
     if (state is TransactionLoaded) {
       if (state.transactions.isEmpty) {
         return const SliverFillRemaining(
@@ -226,19 +223,27 @@ class _HomeContent extends StatelessWidget {
         );
       }
 
-      // Tampilkan maks 10 transaksi terbaru di home
-      final recentTransactions = state.transactions.take(10).toList();
+      final recent = state.transactions.take(10).toList();
 
       return SliverPadding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         sliver: SliverList.separated(
-          itemCount: recentTransactions.length,
+          itemCount: recent.length,
           separatorBuilder: (_, __) => const SizedBox(height: 8),
           itemBuilder: (context, index) {
-            final tx = recentTransactions[index];
+            final tx = recent[index];
             return TransactionCard(
               transaction: tx,
-              onDelete: () => _confirmDelete(context, tx.id),
+              onDelete: () async {
+                final confirmed = await ConfirmDialog.show(
+                  context,
+                  title: AppStrings.deleteTransaction,
+                  message: AppStrings.confirmDelete,
+                );
+                if (confirmed) {
+                  transactionCubit.removeTransaction(tx.id);
+                }
+              },
             );
           },
         ),
@@ -246,27 +251,5 @@ class _HomeContent extends StatelessWidget {
     }
 
     return const SliverToBoxAdapter(child: SizedBox.shrink());
-  }
-
-  /// Menampilkan dialog konfirmasi hapus.
-  void _confirmDelete(BuildContext context, String transactionId) async {
-    final confirmed = await ConfirmDialog.show(
-      context,
-      title: AppStrings.deleteTransaction,
-      message: AppStrings.confirmDelete,
-    );
-
-    if (confirmed) {
-      transactionCubit.removeTransaction(transactionId);
-
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(AppStrings.transactionDeleted),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      }
-    }
   }
 }
