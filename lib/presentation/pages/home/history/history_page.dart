@@ -34,7 +34,6 @@ class _HistoryPageState extends State<HistoryPage> {
 
   @override
   void dispose() {
-    _cubit.close();
     super.dispose();
   }
 

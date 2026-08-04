@@ -1,19 +1,42 @@
+import 'dart:async';
+
+import 'package:fintrack/core/services/data_change_notifier.dart';
 import 'package:fintrack/core/utils/extensions.dart';
 import 'package:fintrack/domain/usecases/get_summary.dart';
 import 'package:fintrack/presentation/cubits/summary/summary_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// Cubit untuk mengelola state ringkasan/laporan keuangan.
+/// Cubit untuk mengelola state ringkasan keuangan.
+///
+/// Auto-refresh saat ada perubahan transaksi via [DataChangeNotifier].
 class SummaryCubit extends Cubit<SummaryState> {
   final GetSummary _getSummary;
 
+  // Subscription untuk listen data change
+  StreamSubscription<DataChangeType>? _dataChangeSubscription;
+
+  // Filter terakhir
+  DateTime? _lastStartDate;
+  DateTime? _lastEndDate;
+
   SummaryCubit({required GetSummary getSummary})
       : _getSummary = getSummary,
-        super(const SummaryInitial());
+        super(const SummaryInitial()) {
+    // ✅ Listen perubahan data
+    _dataChangeSubscription = DataChangeNotifier().stream.listen(_onDataChange);
+  }
 
-  /// Memuat ringkasan keuangan untuk periode tertentu.
-  ///
-  /// Default: bulan ini.
+  /// Handler saat ada broadcast perubahan data.
+  void _onDataChange(DataChangeType type) {
+    // Reload jika perubahan terkait transaksi/budget
+    if (type == DataChangeType.transactionAdded ||
+        type == DataChangeType.transactionDeleted ||
+        type == DataChangeType.transactionUpdated) {
+      reload();
+    }
+  }
+
+  /// Memuat ringkasan keuangan.
   Future<void> loadSummary({
     DateTime? startDate,
     DateTime? endDate,
@@ -25,10 +48,27 @@ class SummaryCubit extends Cubit<SummaryState> {
       final start = startDate ?? now.startOfMonth;
       final end = endDate ?? now.endOfMonth;
 
+      _lastStartDate = start;
+      _lastEndDate = end;
+
       final summary = await _getSummary(startDate: start, endDate: end);
       emit(SummaryLoaded(summary));
     } catch (e) {
       emit(SummaryError('Gagal memuat ringkasan: ${e.toString()}'));
     }
+  }
+
+  /// Reload dengan filter terakhir.
+  Future<void> reload() async {
+    await loadSummary(
+      startDate: _lastStartDate,
+      endDate: _lastEndDate,
+    );
+  }
+
+  @override
+  Future<void> close() {
+    _dataChangeSubscription?.cancel();
+    return super.close();
   }
 }

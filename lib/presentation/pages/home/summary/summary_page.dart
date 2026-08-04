@@ -34,7 +34,6 @@ class _SummaryPageState extends State<SummaryPage> {
 
   @override
   void dispose() {
-    _cubit.close();
     super.dispose();
   }
 

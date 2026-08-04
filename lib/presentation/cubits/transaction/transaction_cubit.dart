@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:fintrack/core/constants/app_enums.dart';
+import 'package:fintrack/core/services/data_change_notifier.dart';
 import 'package:fintrack/core/utils/extensions.dart';
 import 'package:fintrack/domain/usecases/add_transaction.dart';
 import 'package:fintrack/domain/usecases/delete_transaction.dart';
@@ -10,15 +13,20 @@ import '../../../domain/usecases/get_transaction.dart';
 
 /// Cubit yang mengelola state transaksi keuangan.
 ///
-/// Bertanggung jawab untuk:
-/// - Memuat daftar transaksi (dengan filter)
-/// - Menambahkan transaksi baru
-/// - Menghapus transaksi
-/// - Menghitung total pemasukan/pengeluaran
+/// **PENTING**: Cubit ini di-register sebagai SINGLETON di DI.
+/// Jadi semua halaman share instance yang sama = data real-time!
+///
+/// Setelah setiap perubahan (add/delete), akan broadcast event
+/// via [DataChangeNotifier] agar cubit lain bisa refresh.
 class TransactionCubit extends Cubit<TransactionState> {
   final GetTransactions _getTransactions;
   final AddTransaction _addTransaction;
   final DeleteTransaction _deleteTransaction;
+
+  // Simpan filter terakhir untuk auto-reload
+  DateTime? _lastStartDate;
+  DateTime? _lastEndDate;
+  TransactionType? _lastType;
 
   TransactionCubit({
     required GetTransactions getTransactions,
@@ -29,10 +37,7 @@ class TransactionCubit extends Cubit<TransactionState> {
         _deleteTransaction = deleteTransaction,
         super(const TransactionInitial());
 
-  /// Memuat transaksi bulan ini.
-  ///
-  /// Dipanggil saat halaman pertama kali dibuka
-  /// dan setelah ada perubahan data (add/delete).
+  /// Memuat transaksi bulan ini (atau range custom).
   Future<void> loadTransactions({
     DateTime? startDate,
     DateTime? endDate,
@@ -41,10 +46,14 @@ class TransactionCubit extends Cubit<TransactionState> {
     emit(const TransactionLoading());
 
     try {
-      // Default: bulan ini
       final now = DateTime.now();
       final start = startDate ?? now.startOfMonth;
       final end = endDate ?? now.endOfMonth;
+
+      // Simpan filter untuk reload
+      _lastStartDate = start;
+      _lastEndDate = end;
+      _lastType = type;
 
       final transactions = await _getTransactions(
         startDate: start,
@@ -74,21 +83,42 @@ class TransactionCubit extends Cubit<TransactionState> {
     }
   }
 
-  /// Menambahkan transaksi baru dan me-refresh daftar.
+  /// Reload dengan filter terakhir.
+  Future<void> reload() async {
+    await loadTransactions(
+      startDate: _lastStartDate,
+      endDate: _lastEndDate,
+      type: _lastType,
+    );
+  }
+
+  /// Menambahkan transaksi baru.
+  ///
+  /// Setelah berhasil:
+  /// 1. Refresh data lokal
+  /// 2. Broadcast event agar cubit lain (Summary, Budget, dll) refresh
   Future<void> addNewTransaction(TransactionEntity transaction) async {
     try {
       await _addTransaction(transaction);
-      await loadTransactions(); // Refresh data
+
+      // ✅ Refresh data cubit ini
+      await reload();
+
+      // ✅ Broadcast agar cubit lain refresh
+      DataChangeNotifier().notify(DataChangeType.transactionAdded);
     } catch (e) {
       emit(TransactionError('Gagal menambahkan transaksi: ${e.toString()}'));
     }
   }
 
-  /// Menghapus transaksi dan me-refresh daftar.
+  /// Menghapus transaksi.
   Future<void> removeTransaction(String id) async {
     try {
       await _deleteTransaction(id);
-      await loadTransactions(); // Refresh data
+      await reload();
+
+      // ✅ Broadcast event
+      DataChangeNotifier().notify(DataChangeType.transactionDeleted);
     } catch (e) {
       emit(TransactionError('Gagal menghapus transaksi: ${e.toString()}'));
     }

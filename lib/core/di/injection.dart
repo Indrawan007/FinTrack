@@ -13,19 +13,19 @@ import 'package:fintrack/domain/repositories/transaction_repository.dart';
 import 'package:fintrack/domain/usecases/add_transaction.dart';
 import 'package:fintrack/domain/usecases/delete_transaction.dart';
 import 'package:fintrack/domain/usecases/get_summary.dart';
+import 'package:fintrack/domain/usecases/get_trend.dart';
 import 'package:fintrack/domain/usecases/manage_budget.dart';
 import 'package:fintrack/domain/usecases/manage_category.dart';
 import 'package:fintrack/presentation/cubits/budget/budget_cubit.dart';
 import 'package:fintrack/presentation/cubits/category/category_cubit.dart';
 import 'package:fintrack/presentation/cubits/summary/summary_cubit.dart';
 import 'package:fintrack/presentation/cubits/transaction/transaction_cubit.dart';
+import 'package:fintrack/presentation/cubits/trend/trend_cubit.dart';
 import 'package:get_it/get_it.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../data/repositories/budget_repository.dart';
 import '../../domain/usecases/get_transaction.dart';
-import '../../domain/usecases/get_trend.dart';
-import '../../presentation/cubits/trend/trend_cubit.dart';
 import '../../presentation/theme/theme_cubit.dart';
 
 /// Service Locator global.
@@ -39,9 +39,7 @@ Future<void> initDependencies() async {
   sl.registerLazySingleton<AppDatabase>(() => AppDatabase());
 
   // ===== Services =====
-  sl.registerLazySingleton<PreferenceService>(
-    () => PreferenceService(sl()),
-  );
+  sl.registerLazySingleton<PreferenceService>(() => PreferenceService(sl()));
   sl.registerLazySingleton<ExportService>(() => ExportService());
   sl.registerLazySingleton<BackupService>(() => BackupService());
 
@@ -66,25 +64,28 @@ Future<void> initDependencies() async {
   sl.registerLazySingleton(() => AddTransaction(sl()));
   sl.registerLazySingleton(() => DeleteTransaction(sl()));
   sl.registerLazySingleton(() => GetSummary(sl()));
+  sl.registerLazySingleton(() => GetTrend(sl()));
   sl.registerLazySingleton(() => ManageCategory(sl()));
   sl.registerLazySingleton(() => ManageBudget(
         budgetRepository: sl(),
         transactionRepository: sl(),
       ));
-  sl.registerLazySingleton(() => GetTrend(sl()));
 
-  // ===== Cubits =====
+  // ===== Cubits (SINGLETON) =====
+  // ✅ FIX: Ubah dari registerFactory → registerLazySingleton
+  // Dengan singleton, semua halaman share instance yang SAMA
   sl.registerLazySingleton(() => ThemeCubit(sl()));
 
-  sl.registerFactory(() => TransactionCubit(
+  sl.registerLazySingleton(() => TransactionCubit(
         getTransactions: sl(),
         addTransaction: sl(),
         deleteTransaction: sl(),
       ));
-  sl.registerFactory(() => SummaryCubit(getSummary: sl()));
-  sl.registerFactory(() => CategoryCubit(manageCategory: sl()));
-  sl.registerFactory(() => BudgetCubit(manageBudget: sl()));
-  sl.registerFactory(() => TrendCubit(getTrend: sl()));
+
+  sl.registerLazySingleton(() => SummaryCubit(getSummary: sl()));
+  sl.registerLazySingleton(() => CategoryCubit(manageCategory: sl()));
+  sl.registerLazySingleton(() => BudgetCubit(manageBudget: sl()));
+  sl.registerLazySingleton(() => TrendCubit(getTrend: sl()));
 
   // ===== Seed Default Data =====
   final manageCategory = sl<ManageCategory>();

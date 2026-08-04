@@ -38,7 +38,6 @@ class _HomePageState extends State<HomePage> {
 
   @override
   void dispose() {
-    _transactionCubit.close();
     super.dispose();
   }
 

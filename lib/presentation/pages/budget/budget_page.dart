@@ -37,7 +37,6 @@ class _BudgetPageState extends State<BudgetPage> {
 
   @override
   void dispose() {
-    _budgetCubit.close();
     super.dispose();
   }
 

@@ -50,8 +50,6 @@ class _AnalyticsPageState extends State<AnalyticsPage>
   @override
   void dispose() {
     _tabController.dispose();
-    _trendCubit.close();
-    _summaryCubit.close();
     super.dispose();
   }
 
