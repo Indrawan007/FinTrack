@@ -4,13 +4,12 @@ import 'package:fintrack/core/theme/app_theme.dart';
 import 'package:fintrack/presentation/pages/home/home_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+// ✅ Import flutter_localizations
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'presentation/theme/theme_cubit.dart';
 
 /// Root widget aplikasi FinTrack.
-///
-/// Menggunakan [BlocProvider] untuk [ThemeCubit] agar
-/// perubahan tema dapat diakses di seluruh widget tree.
 class FinTrackApp extends StatelessWidget {
   const FinTrackApp({super.key});
 
@@ -24,16 +23,32 @@ class FinTrackApp extends StatelessWidget {
             title: AppStrings.appName,
             debugShowCheckedModeBanner: false,
 
-            // Tema dinamis berdasarkan ThemeCubit
+            // ── Theme ──
             theme: AppTheme.lightTheme,
             darkTheme: AppTheme.darkTheme,
             themeMode: themeState.themeMode,
 
-            // Lokalisasi
+            // ✅ FIX: Localizations Delegates
+            //
+            // GlobalMaterialLocalizations   → Material widgets (DatePicker, dll)
+            // GlobalWidgetsLocalizations    → Direction (LTR/RTL)
+            // GlobalCupertinoLocalizations  → Cupertino widgets
             localizationsDelegates: const [
-              DefaultMaterialLocalizations.delegate,
-              DefaultWidgetsLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
             ],
+
+            // ✅ FIX: Supported Locales
+            //
+            // Locale pertama = default locale untuk aplikasi
+            supportedLocales: const [
+              Locale('id', 'ID'), // Bahasa Indonesia
+              Locale('en', 'US'), // English (fallback)
+            ],
+
+            // ✅ Set locale default ke Indonesia
+            locale: const Locale('id', 'ID'),
 
             home: const HomePage(),
           );
