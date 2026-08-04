@@ -4,7 +4,7 @@ import 'package:fintrack/domain/usecases/manage_budget.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
-import '../entites/budget_entity.dart';
+import '../lib/domain/entites/budget_entity.dart';
 
 class MockBudgetRepository extends Mock implements BudgetRepository {}
 

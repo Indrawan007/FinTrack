@@ -4,7 +4,7 @@ import 'package:fintrack/domain/usecases/add_transaction.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
-import '../entites/transaction_entity.dart';
+import '../lib/domain/entites/transaction_entity.dart';
 
 /// Mock class untuk TransactionRepository.
 class MockTransactionRepository extends Mock implements TransactionRepository {}
