@@ -18,12 +18,6 @@ import '../../../domain/entites/budget_entity.dart';
 import '../../../domain/entites/category_entity.dart';
 
 /// Halaman manajemen anggaran (budget) per kategori.
-///
-/// Fitur:
-/// - Lihat semua budget beserta progress penggunaan
-/// - Tambah/edit budget per kategori
-/// - Hapus budget
-/// - Indikator visual untuk budget yang hampir/melebihi limit
 class BudgetPage extends StatefulWidget {
   const BudgetPage({super.key});
 
@@ -79,9 +73,8 @@ class _BudgetPageState extends State<BudgetPage> {
                     )
                   : _BudgetListView(
                       state: state,
-                      onEdit: (budget) =>
-                          _showAddBudgetSheet(context, budget: budget),
-                      onDelete: (budget) => _confirmDelete(context, budget),
+                      onEdit: (b) => _showAddBudgetSheet(context, budget: b),
+                      onDelete: (b) => _confirmDelete(context, b),
                     ),
               _ => const SizedBox.shrink(),
             };
@@ -91,13 +84,18 @@ class _BudgetPageState extends State<BudgetPage> {
     );
   }
 
-  // ── Navigation ──────────────────────────────────────────────
-
+  /// Tampilkan bottom sheet tambah/edit budget.
   void _showAddBudgetSheet(BuildContext context, {BudgetEntity? budget}) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      // ✅ Enable drag to dismiss
+      enableDrag: true,
+      // ✅ Batasi tinggi maksimal 90% dari layar
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.9,
+      ),
       builder: (_) => BlocProvider.value(
         value: _budgetCubit,
         child: _AddBudgetSheet(existingBudget: budget),
@@ -129,7 +127,6 @@ class _BudgetPageState extends State<BudgetPage> {
 // _BudgetListView
 // ============================================================
 
-/// Widget daftar budget beserta alert.
 class _BudgetListView extends StatelessWidget {
   final BudgetLoaded state;
   final void Function(BudgetEntity) onEdit;
@@ -146,7 +143,6 @@ class _BudgetListView extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        // ── Alerts ──
         if (state.overBudgets.isNotEmpty)
           _BudgetAlert(
             message: '${state.overBudgets.length} kategori melebihi anggaran!',
@@ -156,13 +152,11 @@ class _BudgetListView extends StatelessWidget {
         if (state.nearLimitBudgets.isNotEmpty)
           _BudgetAlert(
             message:
-                '${state.nearLimitBudgets.length} kategori mendekati batas anggaran.',
+                '${state.nearLimitBudgets.length} kategori mendekati batas.',
             color: AppColors.warning,
             icon: Icons.info_rounded,
           ),
         const SizedBox(height: 8),
-
-        // ── Budget Cards ──
         ...state.budgets.map(
           (budget) => Padding(
             padding: const EdgeInsets.only(bottom: 12),
@@ -173,8 +167,6 @@ class _BudgetListView extends StatelessWidget {
             ),
           ),
         ),
-
-        // Bottom spacing agar tidak tertutup nav bar
         const SizedBox(height: 80),
       ],
     );
@@ -185,7 +177,6 @@ class _BudgetListView extends StatelessWidget {
 // _BudgetCard
 // ============================================================
 
-/// Card satu item budget dengan progress bar penggunaan.
 class _BudgetCard extends StatelessWidget {
   final BudgetEntity budget;
   final VoidCallback onEdit;
@@ -202,16 +193,14 @@ class _BudgetCard extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
-    // Warna progress bergantung kondisi anggaran
     final progressColor = budget.isOverBudget
         ? AppColors.expense
         : budget.isNearLimit
             ? AppColors.warning
             : AppColors.income;
 
-    // Warna border card
     final borderColor = budget.isOverBudget
-        ? AppColors.expense.withValues(alpha: 0.4)
+        ? AppColors.expense.withOpacity(0.4)
         : isDark
             ? AppColors.darkBorder
             : AppColors.lightBorder;
@@ -225,11 +214,8 @@ class _BudgetCard extends StatelessWidget {
       ),
       child: Column(
         children: [
-          // ── Header ──
           _buildHeader(context, theme, progressColor),
           const SizedBox(height: 14),
-
-          // ── Progress Bar ──
           _buildProgressBar(context, theme, progressColor),
         ],
       ),
@@ -243,11 +229,10 @@ class _BudgetCard extends StatelessWidget {
   ) {
     return Row(
       children: [
-        // Icon kategori
         Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            color: progressColor.withValues(alpha: 0.12),
+            color: progressColor.withOpacity(0.12),
             borderRadius: BorderRadius.circular(12),
           ),
           child: Icon(
@@ -257,8 +242,6 @@ class _BudgetCard extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 12),
-
-        // Nama kategori & jumlah
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -271,20 +254,15 @@ class _BudgetCard extends StatelessWidget {
               Text(
                 '${CurrencyFormatter.format(budget.spentAmount)} '
                 'dari ${CurrencyFormatter.format(budget.limitAmount)}',
-                // ✅ FIX: Gunakan theme.textTheme bukan AppColors
                 style: theme.textTheme.bodyMedium?.copyWith(fontSize: 12),
               ),
             ],
           ),
         ),
-
-        // Status badge
         if (budget.isOverBudget)
-          const _StatusBadge(label: 'Melebihi', color: AppColors.expense)
+          _StatusBadge(label: 'Melebihi', color: AppColors.expense)
         else if (budget.isNearLimit)
-          const _StatusBadge(label: 'Hampir', color: AppColors.warning),
-
-        // Action menu
+          _StatusBadge(label: 'Hampir', color: AppColors.warning),
         _CardActionMenu(onEdit: onEdit, onDelete: onDelete),
       ],
     );
@@ -299,25 +277,21 @@ class _BudgetCard extends StatelessWidget {
 
     return Column(
       children: [
-        // Bar
         ClipRRect(
           borderRadius: BorderRadius.circular(6),
           child: LinearProgressIndicator(
             value: percentage,
-            backgroundColor: progressColor.withValues(alpha: 0.15),
+            backgroundColor: progressColor.withOpacity(0.15),
             valueColor: AlwaysStoppedAnimation<Color>(progressColor),
             minHeight: 8,
           ),
         ),
         const SizedBox(height: 8),
-
-        // Label bawah progress bar
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
               '${(budget.usagePercentage * 100).toStringAsFixed(1)}% digunakan',
-              // ✅ FIX: Warna dari progressColor melalui theme
               style: theme.textTheme.bodyMedium?.copyWith(
                 fontSize: 11,
                 color: progressColor,
@@ -340,11 +314,6 @@ class _BudgetCard extends StatelessWidget {
   }
 }
 
-// ============================================================
-// _CardActionMenu
-// ============================================================
-
-/// Popup menu aksi (Edit / Hapus) pada card budget.
 class _CardActionMenu extends StatelessWidget {
   final VoidCallback onEdit;
   final VoidCallback onDelete;
@@ -353,7 +322,6 @@ class _CardActionMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // ✅ FIX: Gunakan theme.iconTheme.color bukan AppColors.textSecondary
     final iconColor = Theme.of(context).iconTheme.color;
 
     return PopupMenuButton<_CardAction>(
@@ -377,16 +345,13 @@ class _CardActionMenu extends StatelessWidget {
             ],
           ),
         ),
-        const PopupMenuItem(
+        PopupMenuItem(
           value: _CardAction.delete,
           child: Row(
             children: [
               Icon(Icons.delete_rounded, size: 18, color: AppColors.expense),
-              SizedBox(width: 10),
-              Text(
-                'Hapus',
-                style: TextStyle(color: AppColors.expense),
-              ),
+              const SizedBox(width: 10),
+              Text('Hapus', style: TextStyle(color: AppColors.expense)),
             ],
           ),
         ),
@@ -395,14 +360,8 @@ class _CardActionMenu extends StatelessWidget {
   }
 }
 
-/// Enum untuk aksi popup menu card budget.
 enum _CardAction { edit, delete }
 
-// ============================================================
-// _StatusBadge
-// ============================================================
-
-/// Badge status kecil (Melebihi / Hampir) di pojok card.
 class _StatusBadge extends StatelessWidget {
   final String label;
   final Color color;
@@ -415,9 +374,9 @@ class _StatusBadge extends StatelessWidget {
       margin: const EdgeInsets.only(right: 4),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
+        color: color.withOpacity(0.12),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color.withValues(alpha: 0.3)),
+        border: Border.all(color: color.withOpacity(0.3)),
       ),
       child: Text(
         label,
@@ -431,11 +390,6 @@ class _StatusBadge extends StatelessWidget {
   }
 }
 
-// ============================================================
-// _BudgetAlert
-// ============================================================
-
-/// Banner peringatan di atas daftar budget.
 class _BudgetAlert extends StatelessWidget {
   final String message;
   final Color color;
@@ -453,9 +407,9 @@ class _BudgetAlert extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
+        color: color.withOpacity(0.1),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withValues(alpha: 0.3)),
+        border: Border.all(color: color.withOpacity(0.3)),
       ),
       child: Row(
         children: [
@@ -477,11 +431,6 @@ class _BudgetAlert extends StatelessWidget {
   }
 }
 
-// ============================================================
-// _EmptyBudgetState
-// ============================================================
-
-/// Widget state kosong saat belum ada budget yang dibuat.
 class _EmptyBudgetState extends StatelessWidget {
   final VoidCallback onAddTap;
 
@@ -515,10 +464,17 @@ class _EmptyBudgetState extends StatelessWidget {
 }
 
 // ============================================================
-// _AddBudgetSheet
+// _AddBudgetSheet - RESPONSIVE VERSION
 // ============================================================
 
-/// Bottom sheet untuk menambah atau mengedit budget.
+/// Bottom sheet responsive untuk tambah/edit anggaran.
+///
+/// Fitur:
+/// - Scrollable saat konten panjang (support keyboard)
+/// - Adaptive height (max 90% layar)
+/// - Grid category picker dengan proper wrapping
+/// - Live preview amount saat mengetik
+/// - Format currency real-time
 class _AddBudgetSheet extends StatefulWidget {
   final BudgetEntity? existingBudget;
 
@@ -531,7 +487,10 @@ class _AddBudgetSheet extends StatefulWidget {
 class _AddBudgetSheetState extends State<_AddBudgetSheet> {
   final _formKey = GlobalKey<FormState>();
   final _amountController = TextEditingController();
+  final _scrollController = ScrollController();
+
   late final CategoryCubit _categoryCubit;
+
   CategoryEntity? _selectedCategory;
 
   bool get _isEditing => widget.existingBudget != null;
@@ -542,113 +501,133 @@ class _AddBudgetSheetState extends State<_AddBudgetSheet> {
     _categoryCubit = sl<CategoryCubit>();
     _categoryCubit.loadCategories(type: TransactionType.expense);
 
-    // Pre-fill jika mode edit
     if (_isEditing) {
-      _amountController.text =
-          widget.existingBudget!.limitAmount.toStringAsFixed(0);
+      _amountController.text = _formatNumber(
+        widget.existingBudget!.limitAmount.toInt().toString(),
+      );
     }
+
+    // Listener untuk refresh preview saat amount berubah
+    _amountController.addListener(() => setState(() {}));
   }
 
   @override
   void dispose() {
     _amountController.dispose();
+    _scrollController.dispose();
     _categoryCubit.close();
     super.dispose();
+  }
+
+  /// Format angka dengan separator titik (1000000 → 1.000.000)
+  String _formatNumber(String value) {
+    if (value.isEmpty) return '';
+    final buffer = StringBuffer();
+    final digits = value.replaceAll('.', '');
+    for (int i = 0; i < digits.length; i++) {
+      if (i > 0 && (digits.length - i) % 3 == 0) buffer.write('.');
+      buffer.write(digits[i]);
+    }
+    return buffer.toString();
+  }
+
+  /// Parse amount dari input ke double
+  double get _parsedAmount {
+    final cleaned = _amountController.text.replaceAll('.', '');
+    return double.tryParse(cleaned) ?? 0;
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final mediaQuery = MediaQuery.of(context);
 
     return BlocProvider.value(
       value: _categoryCubit,
       child: Container(
         decoration: BoxDecoration(
-          // ✅ FIX: Gunakan theme.scaffoldBackgroundColor
           color: theme.scaffoldBackgroundColor,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(24),
+          ),
         ),
-        padding: EdgeInsets.only(
-          left: 20,
-          right: 20,
-          top: 20,
-          bottom: MediaQuery.of(context).viewInsets.bottom + 24,
-        ),
-        child: Form(
-          key: _formKey,
+        // ✅ RESPONSIVE: Adaptive padding untuk keyboard
+        child: Padding(
+          padding: EdgeInsets.only(
+            bottom: mediaQuery.viewInsets.bottom,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Handle bar
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    // ✅ FIX: Gunakan theme-aware color
-                    color:
-                        isDark ? AppColors.darkBorder : AppColors.lightBorder,
-                    borderRadius: BorderRadius.circular(2),
+              // ═══ HANDLE BAR ═══
+              _buildHandleBar(isDark),
+
+              // ═══ HEADER ═══
+              _buildHeader(theme),
+
+              // ═══ CONTENT (Scrollable) ═══
+              Flexible(
+                child: Form(
+                  key: _formKey,
+                  child: SingleChildScrollView(
+                    controller: _scrollController,
+                    // ✅ RESPONSIVE: Physics untuk smooth scroll
+                    physics: const ClampingScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Category picker (hanya saat tambah baru)
+                        if (!_isEditing) ...[
+                          _SectionLabel(text: 'Kategori Pengeluaran'),
+                          const SizedBox(height: 10),
+                          _CategoryGrid(
+                            selectedCategory: _selectedCategory,
+                            onSelect: (cat) =>
+                                setState(() => _selectedCategory = cat),
+                          ),
+                          const SizedBox(height: 20),
+                        ] else ...[
+                          // Info kategori saat mode edit
+                          _CategoryInfoCard(
+                            categoryName:
+                                widget.existingBudget!.categoryName ?? '',
+                          ),
+                          const SizedBox(height: 20),
+                        ],
+
+                        // Amount input
+                        _SectionLabel(text: 'Batas Anggaran Bulanan'),
+                        const SizedBox(height: 10),
+                        _AmountInput(
+                          controller: _amountController,
+                          onFormat: _formatNumber,
+                        ),
+
+                        // ═══ PREVIEW BUDGET ═══
+                        if (_parsedAmount > 0) ...[
+                          const SizedBox(height: 16),
+                          _BudgetPreview(amount: _parsedAmount),
+                        ],
+
+                        // Quick amount buttons
+                        const SizedBox(height: 16),
+                        _QuickAmountButtons(
+                          onSelect: (amount) {
+                            _amountController.text = _formatNumber(
+                              amount.toString(),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
 
-              // ── Title ──
-              Text(
-                _isEditing ? 'Edit Anggaran' : 'Tambah Anggaran',
-                style: theme.textTheme.titleLarge,
-              ),
-              const SizedBox(height: 20),
-
-              // ── Category Picker (hanya saat tambah baru) ──
-              if (!_isEditing) ...[
-                Text(
-                  'Kategori Pengeluaran',
-                  style: theme.textTheme.titleMedium?.copyWith(fontSize: 14),
-                ),
-                const SizedBox(height: 8),
-                _CategoryPicker(
-                  selectedCategory: _selectedCategory,
-                  onSelect: (cat) => setState(() => _selectedCategory = cat),
-                ),
-                const SizedBox(height: 16),
-              ],
-
-              // ── Amount Input ──
-              Text(
-                'Batas Anggaran',
-                style: theme.textTheme.titleMedium?.copyWith(fontSize: 14),
-              ),
-              const SizedBox(height: 8),
-              TextFormField(
-                controller: _amountController,
-                keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: const InputDecoration(
-                  prefixText: 'Rp ',
-                  hintText: '1000000',
-                ),
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Masukkan jumlah anggaran';
-                  }
-                  final parsed = double.tryParse(value);
-                  if (parsed == null || parsed <= 0) {
-                    return 'Jumlah harus lebih dari 0';
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 24),
-
-              // ── Save Button ──
-              ElevatedButton(
-                onPressed: _saveBudget,
-                child: Text(_isEditing ? 'Perbarui' : 'Simpan Anggaran'),
-              ),
+              // ═══ BOTTOM ACTION BUTTONS ═══
+              _buildBottomActions(context, theme, isDark),
             ],
           ),
         ),
@@ -656,29 +635,147 @@ class _AddBudgetSheetState extends State<_AddBudgetSheet> {
     );
   }
 
+  // ============================================================
+  // BUILDERS
+  // ============================================================
+
+  Widget _buildHandleBar(bool isDark) {
+    return Container(
+      margin: const EdgeInsets.only(top: 12, bottom: 4),
+      width: 40,
+      height: 4,
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+        borderRadius: BorderRadius.circular(2),
+      ),
+    );
+  }
+
+  Widget _buildHeader(ThemeData theme) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: AppColors.primary.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(
+              _isEditing ? Icons.edit_rounded : Icons.add_rounded,
+              color: AppColors.primary,
+              size: 20,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _isEditing ? 'Edit Anggaran' : 'Tambah Anggaran',
+                  style: theme.textTheme.titleLarge?.copyWith(fontSize: 18),
+                ),
+                Text(
+                  _isEditing
+                      ? 'Perbarui batas anggaran bulan ini'
+                      : 'Tetapkan batas pengeluaran per kategori',
+                  style: theme.textTheme.bodyMedium?.copyWith(fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.close_rounded, size: 22),
+            onPressed: () => Navigator.pop(context),
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBottomActions(
+    BuildContext context,
+    ThemeData theme,
+    bool isDark,
+  ) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+      decoration: BoxDecoration(
+        color: theme.scaffoldBackgroundColor,
+        border: Border(
+          top: BorderSide(
+            color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+            width: 0.5,
+          ),
+        ),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Row(
+          children: [
+            Expanded(
+              child: OutlinedButton(
+                onPressed: () => Navigator.pop(context),
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  side: BorderSide(
+                    color:
+                        isDark ? AppColors.darkBorder : AppColors.lightBorder,
+                  ),
+                ),
+                child: const Text('Batal'),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              flex: 2,
+              child: ElevatedButton.icon(
+                onPressed: _saveBudget,
+                icon: Icon(
+                  _isEditing ? Icons.check_rounded : Icons.add_rounded,
+                  size: 20,
+                ),
+                label: Text(_isEditing ? 'Perbarui' : 'Simpan'),
+                style: ElevatedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ============================================================
+  // ACTIONS
+  // ============================================================
+
   void _saveBudget() {
     if (!_formKey.currentState!.validate()) return;
 
-    // Validasi kategori (hanya saat tambah baru)
     if (!_isEditing && _selectedCategory == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Pilih kategori terlebih dahulu'),
+          content: Text('⚠️  Pilih kategori terlebih dahulu'),
           behavior: SnackBarBehavior.floating,
+          duration: Duration(seconds: 2),
         ),
       );
       return;
     }
 
     final now = DateTime.now();
-    final amount = double.parse(_amountController.text);
-
     final budget = BudgetEntity(
       id: widget.existingBudget?.id ?? const Uuid().v4(),
       categoryId: widget.existingBudget?.categoryId ?? _selectedCategory!.id,
       categoryName:
           widget.existingBudget?.categoryName ?? _selectedCategory!.name,
-      limitAmount: amount,
+      limitAmount: _parsedAmount,
       month: now.month,
       year: now.year,
       createdAt: DateTime.now(),
@@ -690,15 +787,35 @@ class _AddBudgetSheetState extends State<_AddBudgetSheet> {
 }
 
 // ============================================================
-// _CategoryPicker
+// _SectionLabel
 // ============================================================
 
-/// Widget pemilih kategori (chip wrap) untuk form budget.
-class _CategoryPicker extends StatelessWidget {
+class _SectionLabel extends StatelessWidget {
+  final String text;
+  const _SectionLabel({required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text,
+      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+          ),
+    );
+  }
+}
+
+// ============================================================
+// _CategoryGrid - RESPONSIVE
+// ============================================================
+
+/// Grid kategori yang responsive dengan proper wrapping.
+class _CategoryGrid extends StatelessWidget {
   final CategoryEntity? selectedCategory;
   final void Function(CategoryEntity) onSelect;
 
-  const _CategoryPicker({
+  const _CategoryGrid({
     required this.selectedCategory,
     required this.onSelect,
   });
@@ -708,65 +825,514 @@ class _CategoryPicker extends StatelessWidget {
     return BlocBuilder<CategoryCubit, CategoryState>(
       builder: (context, state) {
         if (state is CategoryLoading) {
-          return const Center(
-            child: Padding(
-              padding: EdgeInsets.all(16),
-              child: CircularProgressIndicator(),
-            ),
+          return const Padding(
+            padding: EdgeInsets.symmetric(vertical: 24),
+            child: Center(child: CircularProgressIndicator()),
           );
         }
 
         if (state is CategoryLoaded) {
           if (state.categories.isEmpty) {
-            return const Text('Tidak ada kategori pengeluaran.');
+            return _buildEmptyCategoryHint(context);
           }
 
-          return Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: state.categories.map((cat) {
-              final isSelected = selectedCategory?.id == cat.id;
+          // ✅ RESPONSIVE: LayoutBuilder untuk adaptive columns
+          return LayoutBuilder(
+            builder: (context, constraints) {
+              // Hitung jumlah kolom berdasarkan lebar
+              // Min width per chip = 100px + spacing
+              final crossAxisCount =
+                  (constraints.maxWidth / 110).floor().clamp(3, 4);
 
-              return FilterChip(
-                selected: isSelected,
-                showCheckmark: false,
-                label: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      IconMapper.getIcon(cat.icon),
-                      size: 16,
-                      // ✅ FIX: Gunakan color kondisional
-                      color: isSelected
-                          ? Colors.white
-                          : Theme.of(context).iconTheme.color,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(cat.name),
-                  ],
+              return GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: state.categories.length,
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: crossAxisCount,
+                  crossAxisSpacing: 8,
+                  mainAxisSpacing: 8,
+                  childAspectRatio: 1.0,
                 ),
-                onSelected: (_) => onSelect(cat),
-                selectedColor: AppColors.primary,
-                labelStyle: TextStyle(
-                  color: isSelected
-                      ? Colors.white
-                      : Theme.of(context).textTheme.bodyLarge?.color,
-                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-                ),
+                itemBuilder: (context, index) {
+                  final cat = state.categories[index];
+                  final isSelected = selectedCategory?.id == cat.id;
+                  return _CategoryTile(
+                    category: cat,
+                    isSelected: isSelected,
+                    onTap: () => onSelect(cat),
+                  );
+                },
               );
-            }).toList(),
+            },
           );
         }
 
         if (state is CategoryError) {
-          return Text(
-            'Gagal memuat kategori: ${state.message}',
-            style: const TextStyle(color: AppColors.expense),
+          return Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColors.expense.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(
+              'Gagal memuat kategori: ${state.message}',
+              style: const TextStyle(color: AppColors.expense, fontSize: 12),
+            ),
           );
         }
 
         return const SizedBox.shrink();
       },
+    );
+  }
+
+  Widget _buildEmptyCategoryHint(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.warning.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: const Row(
+        children: [
+          Icon(Icons.info_outline_rounded, color: AppColors.warning, size: 20),
+          SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'Belum ada kategori pengeluaran. '
+              'Tambahkan kategori dulu di menu Kategori.',
+              style: TextStyle(fontSize: 12),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ============================================================
+// _CategoryTile - Grid Item
+// ============================================================
+
+class _CategoryTile extends StatelessWidget {
+  final CategoryEntity category;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _CategoryTile({
+    required this.category,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? AppColors.primary
+                : (isDark ? AppColors.darkSurface : AppColors.lightBackground),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: isSelected
+                  ? AppColors.primary
+                  : (isDark ? AppColors.darkBorder : AppColors.lightBorder),
+              width: isSelected ? 2 : 1,
+            ),
+            boxShadow: isSelected
+                ? [
+                    BoxShadow(
+                      color: AppColors.primary.withOpacity(0.3),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                IconMapper.getIcon(category.icon),
+                size: 22,
+                color: isSelected ? Colors.white : theme.iconTheme.color,
+              ),
+              const SizedBox(height: 4),
+              Flexible(
+                child: Text(
+                  category.name,
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                    color: isSelected
+                        ? Colors.white
+                        : theme.textTheme.bodyLarge?.color,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ============================================================
+// _CategoryInfoCard (untuk mode edit)
+// ============================================================
+
+class _CategoryInfoCard extends StatelessWidget {
+  final String categoryName;
+
+  const _CategoryInfoCard({required this.categoryName});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.primary.withOpacity(0.08),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.primary.withOpacity(0.2)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: AppColors.primary.withOpacity(0.15),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: const Icon(
+              Icons.category_rounded,
+              color: AppColors.primary,
+              size: 18,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Kategori',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontSize: 11,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  categoryName,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontSize: 15,
+                    color: AppColors.primary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ============================================================
+// _AmountInput - Auto Format
+// ============================================================
+
+class _AmountInput extends StatelessWidget {
+  final TextEditingController controller;
+  final String Function(String) onFormat;
+
+  const _AmountInput({
+    required this.controller,
+    required this.onFormat,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return TextFormField(
+      controller: controller,
+      keyboardType: TextInputType.number,
+      inputFormatters: [
+        FilteringTextInputFormatter.digitsOnly,
+        _ThousandsSeparatorFormatter(),
+      ],
+      style: theme.textTheme.headlineMedium?.copyWith(
+        fontSize: 22,
+        fontWeight: FontWeight.w700,
+        color: AppColors.primary,
+      ),
+      decoration: InputDecoration(
+        prefixIcon: Padding(
+          padding: const EdgeInsets.only(left: 16, right: 8),
+          child: Text(
+            'Rp',
+            style: theme.textTheme.titleLarge?.copyWith(
+              color: AppColors.primary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        prefixIconConstraints: const BoxConstraints(minWidth: 0),
+        hintText: '0',
+        hintStyle: theme.textTheme.headlineMedium?.copyWith(
+          fontSize: 22,
+          color: theme.hintColor.withOpacity(0.5),
+        ),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 16,
+        ),
+      ),
+      validator: (value) {
+        if (value == null || value.isEmpty) {
+          return 'Masukkan jumlah anggaran';
+        }
+        final cleaned = value.replaceAll('.', '');
+        final parsed = double.tryParse(cleaned);
+        if (parsed == null || parsed <= 0) {
+          return 'Jumlah harus lebih dari 0';
+        }
+        return null;
+      },
+    );
+  }
+}
+
+/// Formatter untuk auto-format ribuan saat mengetik.
+class _ThousandsSeparatorFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    if (newValue.text.isEmpty) return newValue;
+
+    final cleaned = newValue.text.replaceAll('.', '');
+    if (int.tryParse(cleaned) == null) return oldValue;
+
+    final buffer = StringBuffer();
+    for (int i = 0; i < cleaned.length; i++) {
+      if (i > 0 && (cleaned.length - i) % 3 == 0) buffer.write('.');
+      buffer.write(cleaned[i]);
+    }
+
+    final formatted = buffer.toString();
+    return TextEditingValue(
+      text: formatted,
+      selection: TextSelection.collapsed(offset: formatted.length),
+    );
+  }
+}
+
+// ============================================================
+// _BudgetPreview
+// ============================================================
+
+/// Preview card menampilkan simulasi budget yang akan dibuat.
+class _BudgetPreview extends StatelessWidget {
+  final double amount;
+
+  const _BudgetPreview({required this.amount});
+
+  @override
+  Widget build(BuildContext context) {
+    // Hitung breakdown per periode
+    final perWeek = amount / 4;
+    final perDay = amount / 30;
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.income.withOpacity(0.08),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.income.withOpacity(0.2)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.lightbulb_rounded,
+                color: AppColors.income,
+                size: 16,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                'Estimasi Pengeluaran',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.income,
+                    ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: _PreviewItem(
+                  label: 'Per Minggu',
+                  value: perWeek,
+                ),
+              ),
+              Container(
+                width: 1,
+                height: 32,
+                color: AppColors.income.withOpacity(0.2),
+              ),
+              Expanded(
+                child: _PreviewItem(
+                  label: 'Per Hari',
+                  value: perDay,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PreviewItem extends StatelessWidget {
+  final String label;
+  final double value;
+
+  const _PreviewItem({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Text(
+          label,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                fontSize: 10,
+              ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          CurrencyFormatter.formatCompact(value),
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontSize: 13,
+                color: AppColors.income,
+                fontWeight: FontWeight.w700,
+              ),
+        ),
+      ],
+    );
+  }
+}
+
+// ============================================================
+// _QuickAmountButtons
+// ============================================================
+
+/// Tombol quick amount untuk mengisi jumlah dengan cepat.
+class _QuickAmountButtons extends StatelessWidget {
+  final void Function(int amount) onSelect;
+
+  const _QuickAmountButtons({required this.onSelect});
+
+  static const _quickAmounts = [
+    (100000, '100rb'),
+    (500000, '500rb'),
+    (1000000, '1jt'),
+    (2000000, '2jt'),
+    (5000000, '5jt'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Nominal Cepat',
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+              ),
+        ),
+        const SizedBox(height: 8),
+        // ✅ RESPONSIVE: Wrap otomatis pindah baris
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: _quickAmounts.map((item) {
+            final (amount, label) = item;
+            return _QuickAmountChip(
+              label: label,
+              onTap: () => onSelect(amount),
+            );
+          }).toList(),
+        ),
+      ],
+    );
+  }
+}
+
+class _QuickAmountChip extends StatelessWidget {
+  final String label;
+  final VoidCallback onTap;
+
+  const _QuickAmountChip({required this.label, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 6,
+          ),
+          decoration: BoxDecoration(
+            color: AppColors.primary.withOpacity(0.08),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: AppColors.primary.withOpacity(0.2),
+            ),
+          ),
+          child: Text(
+            label,
+            style: const TextStyle(
+              color: AppColors.primary,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

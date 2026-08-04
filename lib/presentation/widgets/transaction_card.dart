@@ -10,7 +10,10 @@ import '../../domain/entites/transaction_entity.dart';
 
 /// Widget card untuk menampilkan satu item transaksi.
 ///
-/// Mendukung gesture slide-to-delete menggunakan [Slidable].
+/// Mendukung:
+/// - Slide-to-delete gesture
+/// - Adaptif Light/Dark mode
+/// - Warna semantik (hijau income, merah expense)
 class TransactionCard extends StatelessWidget {
   final TransactionEntity transaction;
   final VoidCallback? onDelete;
@@ -25,14 +28,29 @@ class TransactionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
     final isIncome = transaction.type == TransactionType.income;
     final amountColor = isIncome ? AppColors.income : AppColors.expense;
     final prefix = transaction.type.prefix;
 
+    // ✅ FIX: Warna teks eksplisit sesuai theme
+    final primaryTextColor =
+        isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
+
+    final secondaryTextColor =
+        isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
+
+    final cardBgColor = isDark ? AppColors.darkSurface : AppColors.lightSurface;
+
+    final borderColor = isDark ? AppColors.darkBorder : AppColors.lightBorder;
+
     return Slidable(
-      // === Slide Action: Delete ===
+      // ── Slide Action: Delete ──
       endActionPane: ActionPane(
         motion: const BehindMotion(),
+        extentRatio: 0.25,
         children: [
           SlidableAction(
             onPressed: (_) => onDelete?.call(),
@@ -47,71 +65,90 @@ class TransactionCard extends StatelessWidget {
         ],
       ),
 
-      // === Card Content ===
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          decoration: BoxDecoration(
-            color: AppColors.lightSurface,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.lightBorder),
-          ),
-          child: Row(
-            children: [
-              // === Icon Kategori ===
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: amountColor.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(12),
+      // ── Card Content ──
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 12,
+            ),
+            decoration: BoxDecoration(
+              color: cardBgColor,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: borderColor, width: 1),
+            ),
+            child: Row(
+              children: [
+                // ═══ Icon Kategori ═══
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: amountColor.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(
+                    IconMapper.getIcon(transaction.categoryIcon ?? 'category'),
+                    color: amountColor,
+                    size: 22,
+                  ),
                 ),
-                child: Icon(
-                  IconMapper.getIcon(transaction.categoryIcon ?? 'category'),
-                  color: amountColor,
-                  size: 22,
-                ),
-              ),
-              const SizedBox(width: 12),
+                const SizedBox(width: 12),
 
-              // === Info Transaksi ===
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      transaction.categoryName ?? 'Kategori',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontSize: 14,
-                          ),
-                    ),
-                    if (transaction.note.isNotEmpty) ...[
-                      const SizedBox(height: 2),
+                // ═══ Info Transaksi ═══
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // ✅ FIX: Warna eksplisit + font weight tegas
                       Text(
-                        transaction.note,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              fontSize: 12,
-                            ),
+                        transaction.categoryName ?? 'Kategori',
+                        style: TextStyle(
+                          color: primaryTextColor,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          height: 1.2,
+                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                    ],
-                  ],
-                ),
-              ),
 
-              // === Jumlah ===
-              Text(
-                '$prefix ${CurrencyFormatter.format(transaction.amount)}',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      color: amountColor,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                    ),
-              ),
-            ],
+                      // Note (jika ada)
+                      if (transaction.note.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          transaction.note,
+                          style: TextStyle(
+                            color: secondaryTextColor,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w400,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+
+                const SizedBox(width: 8),
+
+                // ═══ Jumlah ═══
+                Text(
+                  '$prefix ${CurrencyFormatter.format(transaction.amount)}',
+                  style: TextStyle(
+                    color: amountColor,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

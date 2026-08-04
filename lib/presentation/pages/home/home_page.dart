@@ -1,29 +1,23 @@
+import 'package:fintrack/core/constants/app_colors.dart';
 import 'package:fintrack/core/constants/app_strings.dart';
 import 'package:fintrack/core/di/injection.dart';
 import 'package:fintrack/core/utils/date_formatter.dart';
 import 'package:fintrack/presentation/cubits/transaction/transaction_cubit.dart';
 import 'package:fintrack/presentation/cubits/transaction/transaction_state.dart';
+import 'package:fintrack/presentation/pages/analytics/analytics_page.dart';
 import 'package:fintrack/presentation/pages/budget/budget_page.dart';
 import 'package:fintrack/presentation/pages/settings/settings_page.dart';
 import 'package:fintrack/presentation/widgets/confirm_dialog.dart';
-import 'package:fintrack/presentation/widgets/empty_state.dart';
 import 'package:fintrack/presentation/widgets/summary_card.dart';
 import 'package:fintrack/presentation/widgets/transaction_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../analytics/analytics_page.dart';
 import 'add_transaction/add_transaction_page.dart';
 import 'history/history_page.dart';
 import 'summary/summary_page.dart';
 
-/// Halaman utama dengan Bottom Navigation.
-///
-/// Tab yang tersedia:
-/// 0. Beranda - Ringkasan & transaksi terakhir
-/// 1. Riwayat - Semua transaksi
-/// 2. Ringkasan - Grafik & laporan
-/// 3. Anggaran - Budget per kategori
+/// Halaman utama aplikasi dengan bottom navigation.
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
@@ -63,8 +57,6 @@ class _HomePageState extends State<HomePage> {
             const BudgetPage(),
           ],
         ),
-
-        // === Bottom Navigation ===
         bottomNavigationBar: BottomNavigationBar(
           currentIndex: _currentIndex,
           onTap: (index) => setState(() => _currentIndex = index),
@@ -91,8 +83,6 @@ class _HomePageState extends State<HomePage> {
             ),
           ],
         ),
-
-        // === FAB ===
         floatingActionButton: _currentIndex == 0
             ? FloatingActionButton(
                 onPressed: () => _navigateToAddTransaction(context),
@@ -103,7 +93,7 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  void _navigateToAddTransaction(BuildContext context) async {
+  Future<void> _navigateToAddTransaction(BuildContext context) async {
     final result = await Navigator.of(context).push<bool>(
       MaterialPageRoute(builder: (_) => const AddTransactionPage()),
     );
@@ -114,7 +104,10 @@ class _HomePageState extends State<HomePage> {
   }
 }
 
-/// Konten tab Beranda.
+// ============================================================
+// _HomeContent - Konten Tab Beranda
+// ============================================================
+
 class _HomeContent extends StatelessWidget {
   final TransactionCubit transactionCubit;
 
@@ -123,73 +116,75 @@ class _HomeContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SafeArea(
-      child: BlocBuilder<TransactionCubit, TransactionState>(
-        builder: (context, state) {
-          return CustomScrollView(
-            slivers: [
-              // === App Bar Custom ===
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            AppStrings.appName,
-                            style: Theme.of(context).textTheme.headlineMedium,
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            DateFormatter.formatMonthYear(DateTime.now()),
-                            style: Theme.of(context).textTheme.bodyMedium,
-                          ),
-                        ],
-                      ),
-                      // Settings Button
-                      IconButton(
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const SettingsPage(),
-                            ),
-                          );
-                        },
-                        icon: const Icon(Icons.settings_rounded),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+      child: RefreshIndicator(
+        onRefresh: () async => transactionCubit.loadTransactions(),
+        child: BlocBuilder<TransactionCubit, TransactionState>(
+          builder: (context, state) {
+            // ✅ SIMPLIFIED: Return single scrollable list
+            return ListView(
+              // ✅ Wajib untuk RefreshIndicator selalu bisa di-pull
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: EdgeInsets.zero,
+              children: [
+                // ═══ HEADER ═══
+                _buildHeader(context),
 
-              // === Summary Card ===
-              SliverToBoxAdapter(child: _buildSummaryCard(state)),
+                // ═══ SUMMARY CARD ═══
+                _buildSummaryCard(state),
 
-              // === Section Label ===
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                  child: Text(
-                    'Transaksi Terakhir',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                ),
-              ),
+                // ═══ SECTION HEADER ═══
+                _buildSectionHeader(context, state),
 
-              // === Transaction List ===
-              _buildTransactionList(context, state),
+                // ═══ TRANSACTION LIST ═══
+                _buildTransactionSection(context, state),
 
-              // Bottom padding
-              const SliverToBoxAdapter(child: SizedBox(height: 80)),
-            ],
-          );
-        },
+                // Bottom padding
+                const SizedBox(height: 100),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
+
+  // ── Header ────────────────────────────────────────────────
+
+  Widget _buildHeader(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                AppStrings.appName,
+                style: Theme.of(context).textTheme.headlineMedium,
+              ),
+              const SizedBox(height: 2),
+              Text(
+                DateFormatter.formatMonthYear(DateTime.now()),
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+            ],
+          ),
+          IconButton(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const SettingsPage()),
+              );
+            },
+            icon: const Icon(Icons.settings_rounded),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ── Summary Card ──────────────────────────────────────────
 
   Widget _buildSummaryCard(TransactionState state) {
     if (state is TransactionLoaded) {
@@ -199,63 +194,259 @@ class _HomeContent extends StatelessWidget {
         totalExpense: state.totalExpense,
       );
     }
-    return const SummaryCard(balance: 0, totalIncome: 0, totalExpense: 0);
+    return const SummaryCard(
+      balance: 0,
+      totalIncome: 0,
+      totalExpense: 0,
+    );
   }
 
-  Widget _buildTransactionList(BuildContext context, TransactionState state) {
-    if (state is TransactionLoading) {
-      return const SliverFillRemaining(
-        child: Center(child: CircularProgressIndicator()),
-      );
-    }
+  // ── Section Header ────────────────────────────────────────
 
-    if (state is TransactionError) {
-      return SliverFillRemaining(
-        child: EmptyState(
-          icon: Icons.error_outline_rounded,
-          title: 'Terjadi Kesalahan',
-          subtitle: state.message,
-        ),
-      );
-    }
+  Widget _buildSectionHeader(BuildContext context, TransactionState state) {
+    final hasData = state is TransactionLoaded && state.transactions.isNotEmpty;
 
-    if (state is TransactionLoaded) {
-      if (state.transactions.isEmpty) {
-        return const SliverFillRemaining(
-          child: EmptyState(
-            title: AppStrings.emptyTransaction,
-            subtitle: AppStrings.emptyTransactionSub,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 16, 8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            'Transaksi Terakhir',
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
           ),
-        );
+          if (hasData)
+            TextButton.icon(
+              onPressed: () {
+                // Navigate ke tab History
+                // Tidak bisa akses parent state dari sini,
+                // jadi cukup info visual
+              },
+              icon: const Icon(Icons.arrow_forward_rounded, size: 16),
+              label: Text('${state.transactions.length} total'),
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 4,
+                ),
+                foregroundColor: AppColors.primary,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  // ── Transaction List ──────────────────────────────────────
+
+  Widget _buildTransactionSection(
+    BuildContext context,
+    TransactionState state,
+  ) {
+    // ═══ INITIAL / LOADING ═══
+    if (state is TransactionInitial || state is TransactionLoading) {
+      return Container(
+        height: 200,
+        alignment: Alignment.center,
+        child: const CircularProgressIndicator(),
+      );
+    }
+
+    // ═══ ERROR ═══
+    if (state is TransactionError) {
+      return _ErrorPlaceholder(
+        message: state.message,
+        onRetry: () => transactionCubit.loadTransactions(),
+      );
+    }
+
+    // ═══ LOADED ═══
+    if (state is TransactionLoaded) {
+      // Kosong
+      if (state.transactions.isEmpty) {
+        return _EmptyTransactionPlaceholder();
       }
 
-      final recent = state.transactions.take(10).toList();
+      // Ada data - tampilkan max 10 transaksi
+      final recentTransactions = state.transactions.take(10).toList();
 
-      return SliverPadding(
+      return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
-        sliver: SliverList.separated(
-          itemCount: recent.length,
-          separatorBuilder: (_, __) => const SizedBox(height: 8),
-          itemBuilder: (context, index) {
-            final tx = recent[index];
-            return TransactionCard(
-              transaction: tx,
-              onDelete: () async {
-                final confirmed = await ConfirmDialog.show(
+        child: Column(
+          children: [
+            for (int i = 0; i < recentTransactions.length; i++) ...[
+              TransactionCard(
+                transaction: recentTransactions[i],
+                onDelete: () => _confirmDelete(
                   context,
-                  title: AppStrings.deleteTransaction,
-                  message: AppStrings.confirmDelete,
-                );
-                if (confirmed) {
-                  transactionCubit.removeTransaction(tx.id);
-                }
-              },
-            );
-          },
+                  recentTransactions[i].id,
+                ),
+              ),
+              if (i < recentTransactions.length - 1) const SizedBox(height: 8),
+            ],
+          ],
         ),
       );
     }
 
-    return const SliverToBoxAdapter(child: SizedBox.shrink());
+    return const SizedBox.shrink();
+  }
+
+  // ── Actions ───────────────────────────────────────────────
+
+  Future<void> _confirmDelete(
+    BuildContext context,
+    String transactionId,
+  ) async {
+    final confirmed = await ConfirmDialog.show(
+      context,
+      title: AppStrings.deleteTransaction,
+      message: AppStrings.confirmDelete,
+    );
+
+    if (confirmed && context.mounted) {
+      transactionCubit.removeTransaction(transactionId);
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text(AppStrings.transactionDeleted),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.income,
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    }
+  }
+}
+
+// ============================================================
+// _EmptyTransactionPlaceholder
+// ============================================================
+
+class _EmptyTransactionPlaceholder extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.all(32),
+      decoration: BoxDecoration(
+        color: theme.cardTheme.color,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+        ),
+      ),
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: AppColors.primary.withOpacity(0.1),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.receipt_long_rounded,
+              size: 40,
+              color: AppColors.primary,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            AppStrings.emptyTransaction,
+            style: theme.textTheme.titleMedium,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            AppStrings.emptyTransactionSub,
+            style: theme.textTheme.bodyMedium,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 20),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                Icons.arrow_downward_rounded,
+                size: 16,
+                color: AppColors.primary.withOpacity(0.6),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                'Tap tombol + untuk menambahkan',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: AppColors.primary,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ============================================================
+// _ErrorPlaceholder
+// ============================================================
+
+class _ErrorPlaceholder extends StatelessWidget {
+  final String message;
+  final VoidCallback onRetry;
+
+  const _ErrorPlaceholder({
+    required this.message,
+    required this.onRetry,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: AppColors.expense.withOpacity(0.08),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.expense.withOpacity(0.3)),
+      ),
+      child: Column(
+        children: [
+          const Icon(
+            Icons.error_outline_rounded,
+            size: 40,
+            color: AppColors.expense,
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Terjadi Kesalahan',
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: AppColors.expense,
+                ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            message,
+            style: Theme.of(context).textTheme.bodyMedium,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 16),
+          ElevatedButton.icon(
+            onPressed: onRetry,
+            icon: const Icon(Icons.refresh_rounded, size: 18),
+            label: const Text('Coba Lagi'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.expense,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

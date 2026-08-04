@@ -7,8 +7,8 @@ import 'package:fintrack/presentation/cubits/transaction/transaction_state.dart'
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
-import '../../domain/entites/transaction_entity.dart';
-import '../../domain/usecases/get_transaction.dart';
+import '../lib/domain/entites/transaction_entity.dart';
+import '../lib/domain/usecases/get_transaction.dart';
 
 // ── Mock Classes ──────────────────────────────────────────────
 class MockGetTransactions extends Mock implements GetTransactions {}
