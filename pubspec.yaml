@@ -61,6 +61,8 @@ dependencies:
   flutter_local_notifications: ^22.2.0
   mocktail: ^1.0.5
   bloc_test: ^9.1.7
+  flutter_native_splash: ^2.4.4
+  flutter_launcher_icons: ^0.14.4
 
 dev_dependencies:
   flutter_test:
@@ -75,3 +77,61 @@ flutter:
   uses-material-design: true
   assets:
     - assets/fonts/
+    - assets/icon/
+
+flutter_native_splash:
+  # Warna background splash
+  color: "#FFFFFF"
+  color_dark: "#0F172A"
+
+  # Logo di tengah
+  image: "assets/icon/app_icon.png"
+  image_dark: "assets/icon/app_icon.png"
+
+  # Android 12+ splash
+  android_12:
+    image: "assets/icon/app_icon.png"
+    icon_background_color: "#FFFFFF"
+    icon_background_color_dark: "#0F172A"
+
+  # Platforms
+  android: true
+  ios: true
+  web: false
+
+# ============================================================
+# ⚠️ TARUH DI PALING BAWAH pubspec.yaml
+# ============================================================
+
+flutter_launcher_icons:
+  # ✅ Path ke gambar utama
+  image_path: "assets/icon/app_icon.png"
+
+  # ── Android ──
+  android: true
+  min_sdk_android: 21
+  # Adaptive icon (Android 8.0+)
+  adaptive_icon_background: "#2563EB"  # Warna background
+  adaptive_icon_foreground: "assets/icon/app_icon_foreground.png"
+
+  # ── iOS ──
+  ios: true
+  remove_alpha_ios: true  # iOS tidak support transparansi
+
+  # ── Web (opsional) ──
+  web:
+    generate: true
+    image_path: "assets/icon/app_icon.png"
+    background_color: "#2563EB"
+    theme_color: "#2563EB"
+
+  # ── Windows (opsional) ──
+  windows:
+    generate: true
+    image_path: "assets/icon/app_icon.png"
+    icon_size: 256
+
+  # ── macOS (opsional) ──
+  macos:
+    generate: true
+    image_path: "assets/icon/app_icon.png"

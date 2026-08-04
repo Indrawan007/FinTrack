@@ -3,6 +3,7 @@ import 'package:fintrack/core/di/injection.dart';
 import 'package:fintrack/core/services/notification_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import 'core/services/budget_notifier_service.dart';
@@ -19,7 +20,8 @@ import 'domain/usecases/manage_budget.dart';
 /// 6. Notifikasi
 /// 7. Run app
 void main() async {
-  WidgetsFlutterBinding.ensureInitialized();
+  final binding = WidgetsFlutterBinding.ensureInitialized();
+  FlutterNativeSplash.preserve(widgetsBinding: binding);
 
   // ✅ FIX: Inisialisasi locale data untuk format tanggal Indonesia
   //
@@ -52,6 +54,8 @@ void main() async {
     manageBudget: sl<ManageBudget>(),
     notificationService: NotificationService(),
   );
+
+  FlutterNativeSplash.remove();
 
   runApp(const FinTrackApp());
 }
