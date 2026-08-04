@@ -1,39 +1,52 @@
+import 'package:fintrack/core/services/backup_service.dart';
+import 'package:fintrack/core/services/export_service.dart';
+import 'package:fintrack/core/services/preference_service.dart';
 import 'package:fintrack/data/database/app_database.dart';
+import 'package:fintrack/data/database/daos/budget_dao.dart';
 import 'package:fintrack/data/database/daos/category_dao.dart';
 import 'package:fintrack/data/database/daos/transaction_dao.dart';
 import 'package:fintrack/data/repositories/category_repository_impl.dart';
 import 'package:fintrack/data/repositories/transaction_repository_impl.dart';
+import 'package:fintrack/domain/repositories/budget_repository.dart';
 import 'package:fintrack/domain/repositories/category_repository.dart';
 import 'package:fintrack/domain/repositories/transaction_repository.dart';
 import 'package:fintrack/domain/usecases/add_transaction.dart';
 import 'package:fintrack/domain/usecases/delete_transaction.dart';
 import 'package:fintrack/domain/usecases/get_summary.dart';
+import 'package:fintrack/domain/usecases/manage_budget.dart';
 import 'package:fintrack/domain/usecases/manage_category.dart';
+import 'package:fintrack/presentation/cubits/budget/budget_cubit.dart';
+import 'package:fintrack/presentation/cubits/category/category_cubit.dart';
+import 'package:fintrack/presentation/cubits/summary/summary_cubit.dart';
+import 'package:fintrack/presentation/cubits/transaction/transaction_cubit.dart';
 import 'package:get_it/get_it.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../data/repositories/budget_repository.dart';
 import '../../domain/usecases/get_transaction.dart';
-import '../../presentation/cubits/category/category_cubit.dart';
-import '../../presentation/cubits/summary/summary_cubit.dart';
-import '../../presentation/cubits/transaction/transaction_cubit.dart';
+import '../../presentation/theme/theme_cubit.dart';
 
-/// Service Locator global menggunakan GetIt.
+/// Service Locator global.
 final sl = GetIt.instance;
 
-/// Mendaftarkan semua dependency ke service locator.
-///
-/// Urutan registrasi penting:
-/// 1. External (Database)
-/// 2. DAOs
-/// 3. Repositories
-/// 4. Use Cases
-/// 5. Cubits (State Management)
+/// Inisialisasi semua dependency.
 Future<void> initDependencies() async {
   // ===== External =====
+  final sharedPrefs = await SharedPreferences.getInstance();
+  sl.registerSingleton<SharedPreferences>(sharedPrefs);
   sl.registerLazySingleton<AppDatabase>(() => AppDatabase());
+
+  // ===== Services =====
+  sl.registerLazySingleton<PreferenceService>(
+    () => PreferenceService(sl()),
+  );
+  sl.registerLazySingleton<ExportService>(() => ExportService());
+  sl.registerLazySingleton<BackupService>(() => BackupService());
 
   // ===== DAOs =====
   sl.registerLazySingleton<CategoryDao>(() => CategoryDao(sl()));
   sl.registerLazySingleton<TransactionDao>(() => TransactionDao(sl()));
+  sl.registerLazySingleton<BudgetDao>(() => BudgetDao(sl()));
 
   // ===== Repositories =====
   sl.registerLazySingleton<CategoryRepository>(
@@ -42,6 +55,9 @@ Future<void> initDependencies() async {
   sl.registerLazySingleton<TransactionRepository>(
     () => TransactionRepositoryImpl(sl()),
   );
+  sl.registerLazySingleton<BudgetRepository>(
+    () => BudgetRepositoryImpl(sl()),
+  );
 
   // ===== Use Cases =====
   sl.registerLazySingleton(() => GetTransactions(sl()));
@@ -49,9 +65,14 @@ Future<void> initDependencies() async {
   sl.registerLazySingleton(() => DeleteTransaction(sl()));
   sl.registerLazySingleton(() => GetSummary(sl()));
   sl.registerLazySingleton(() => ManageCategory(sl()));
+  sl.registerLazySingleton(() => ManageBudget(
+        budgetRepository: sl(),
+        transactionRepository: sl(),
+      ));
 
   // ===== Cubits =====
-  // Factory: instance baru setiap kali diminta
+  sl.registerLazySingleton(() => ThemeCubit(sl()));
+
   sl.registerFactory(() => TransactionCubit(
         getTransactions: sl(),
         addTransaction: sl(),
@@ -59,8 +80,9 @@ Future<void> initDependencies() async {
       ));
   sl.registerFactory(() => SummaryCubit(getSummary: sl()));
   sl.registerFactory(() => CategoryCubit(manageCategory: sl()));
+  sl.registerFactory(() => BudgetCubit(manageBudget: sl()));
 
-  // ===== Initialize Default Data =====
+  // ===== Seed Default Data =====
   final manageCategory = sl<ManageCategory>();
   await manageCategory.insertDefaults();
 }
