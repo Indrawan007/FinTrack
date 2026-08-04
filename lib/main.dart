@@ -1,21 +1,22 @@
 import 'package:fintrack/app.dart';
 import 'package:fintrack/core/di/injection.dart';
+import 'package:fintrack/core/services/notification_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 /// Entry point aplikasi FinTrack.
 ///
-/// Menjalankan inisialisasi yang diperlukan sebelum
-/// memulai render UI:
+/// Urutan inisialisasi:
 /// 1. Flutter binding
-/// 2. System UI configuration
-/// 3. Dependency injection
-/// 4. Default data seeding
+/// 2. System UI
+/// 3. Orientasi
+/// 4. Dependency Injection
+/// 5. Notifikasi
+/// 6. Default data seeding
 void main() async {
-  // Pastikan Flutter framework sudah terinisialisasi
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Konfigurasi system UI (status bar)
+  // System UI
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
@@ -29,9 +30,12 @@ void main() async {
     DeviceOrientation.portraitDown,
   ]);
 
-  // Inisialisasi dependency injection & default data
+  // Dependency Injection
   await initDependencies();
 
-  // Jalankan aplikasi
+  // Notifikasi
+  await NotificationService().initialize();
+  await NotificationService().requestPermission();
+
   runApp(const FinTrackApp());
 }
