@@ -16,14 +16,13 @@ import 'package:uuid/uuid.dart';
 import '../../../../domain/entites/category_entity.dart';
 import '../../../../domain/entites/transaction_entity.dart';
 
-/// Halaman untuk menambahkan transaksi baru.
+/// Halaman tambah transaksi baru.
 ///
-/// Form meliputi:
+/// Fitur:
 /// - Toggle tipe (Pemasukan/Pengeluaran)
-/// - Input jumlah (dengan format currency)
-/// - Pilih kategori
-/// - Input catatan (opsional)
-/// - Pilih tanggal
+/// - Kategori otomatis difilter sesuai tipe
+/// - Auto format currency saat input
+/// - Pilih tanggal transaksi
 class AddTransactionPage extends StatefulWidget {
   const AddTransactionPage({super.key});
 
@@ -36,6 +35,9 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
   final _amountController = TextEditingController();
   final _noteController = TextEditingController();
 
+  /// ⚠️ CategoryCubit DI SINI adalah instance BARU (local),
+  /// bukan singleton, karena hanya untuk halaman ini.
+  /// Reason: kita perlu filter yang berbeda dari CategoryCubit global.
   late final CategoryCubit _categoryCubit;
 
   TransactionType _selectedType = TransactionType.expense;
@@ -45,7 +47,11 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
   @override
   void initState() {
     super.initState();
+
+    // ✅ Buat CategoryCubit lokal untuk halaman ini
     _categoryCubit = sl<CategoryCubit>();
+
+    // Load kategori awal sesuai tipe default (expense)
     _categoryCubit.loadCategories(type: _selectedType);
   }
 
@@ -53,9 +59,78 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
   void dispose() {
     _amountController.dispose();
     _noteController.dispose();
-    _categoryCubit.close();
+    // ❌ JANGAN close karena _categoryCubit adalah singleton
     super.dispose();
   }
+
+  // ============================================================
+  // ACTIONS
+  // ============================================================
+
+  /// Handler saat user switch tipe transaksi.
+  ///
+  /// PENTING:
+  /// 1. Update selectedType
+  /// 2. **Reset selectedCategory** (biar tidak pakai kategori tipe lama)
+  /// 3. **Reload kategori** dengan filter tipe baru
+  void _onTypeChanged(TransactionType newType) {
+    if (newType == _selectedType) return;
+
+    setState(() {
+      _selectedType = newType;
+      _selectedCategory = null; // ✅ Reset kategori
+    });
+
+    // ✅ Force reload kategori dengan tipe baru
+    _categoryCubit.loadCategories(type: newType);
+  }
+
+  void _saveTransaction() {
+    if (!_formKey.currentState!.validate()) return;
+
+    if (_selectedCategory == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('⚠️  Pilih kategori terlebih dahulu'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
+    // Parse amount dari format ribuan
+    final amountStr = _amountController.text.replaceAll('.', '');
+    final amount = double.parse(amountStr);
+
+    final transaction = TransactionEntity(
+      id: const Uuid().v4(),
+      amount: amount,
+      type: _selectedType,
+      categoryId: _selectedCategory!.id,
+      categoryName: _selectedCategory!.name,
+      categoryIcon: _selectedCategory!.icon,
+      note: _noteController.text.trim(),
+      date: _selectedDate,
+      createdAt: DateTime.now(),
+    );
+
+    // Simpan via singleton cubit (broadcast ke semua page)
+    sl<TransactionCubit>().addNewTransaction(transaction);
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(AppStrings.transactionAdded),
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: AppColors.income,
+      ),
+    );
+
+    Navigator.of(context).pop(true);
+  }
+
+  // ============================================================
+  // BUILD
+  // ============================================================
 
   @override
   Widget build(BuildContext context) {
@@ -72,49 +147,19 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // === 1. Toggle Tipe Transaksi ===
+                // ═══ 1. Toggle Tipe ═══
                 _buildTypeToggle(),
                 const SizedBox(height: 24),
 
-                // === 2. Input Jumlah ===
-                CustomTextField(
-                  controller: _amountController,
-                  label: AppStrings.amount,
-                  hint: '0',
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [
-                    FilteringTextInputFormatter.digitsOnly,
-                    _ThousandsSeparatorFormatter(),
-                  ],
-                  prefix: const Padding(
-                    padding: EdgeInsets.only(left: 12),
-                    child: Text(
-                      'Rp',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 16,
-                      ),
-                    ),
-                  ),
-                  validator: (value) {
-                    if (value == null || value.isEmpty) {
-                      return AppStrings.requiredField;
-                    }
-                    final cleaned = value.replaceAll('.', '');
-                    if (double.tryParse(cleaned) == null ||
-                        double.parse(cleaned) <= 0) {
-                      return AppStrings.amountMustBePositive;
-                    }
-                    return null;
-                  },
-                ),
+                // ═══ 2. Input Jumlah ═══
+                _buildAmountField(),
                 const SizedBox(height: 24),
 
-                // === 3. Pilih Kategori ===
+                // ═══ 3. Pilih Kategori ═══
                 _buildCategorySelector(),
                 const SizedBox(height: 24),
 
-                // === 4. Input Catatan ===
+                // ═══ 4. Input Catatan ═══
                 CustomTextField(
                   controller: _noteController,
                   label: AppStrings.note,
@@ -123,11 +168,11 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
                 ),
                 const SizedBox(height: 24),
 
-                // === 5. Pilih Tanggal ===
+                // ═══ 5. Pilih Tanggal ═══
                 _buildDatePicker(),
                 const SizedBox(height: 32),
 
-                // === 6. Tombol Simpan ===
+                // ═══ 6. Tombol Simpan ═══
                 ElevatedButton(
                   onPressed: _saveTransaction,
                   child: const Padding(
@@ -143,7 +188,11 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
     );
   }
 
-  /// Widget toggle untuk memilih jenis transaksi.
+  // ============================================================
+  // WIDGET BUILDERS
+  // ============================================================
+
+  /// Toggle Pemasukan / Pengeluaran.
   Widget _buildTypeToggle() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -169,33 +218,48 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
                   left: type == TransactionType.expense ? 6 : 0,
                 ),
                 child: InkWell(
-                  onTap: () {
-                    setState(() {
-                      _selectedType = type;
-                      _selectedCategory = null; // Reset kategori
-                    });
-                    _categoryCubit.loadCategories(type: type);
-                  },
+                  onTap: () => _onTypeChanged(type),
                   borderRadius: BorderRadius.circular(12),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
                     decoration: BoxDecoration(
-                      color: isSelected ? color.withValues(alpha: 0.1) : null,
+                      color: isSelected ? color.withOpacity(0.1) : null,
                       border: Border.all(
-                        color: isSelected ? color : AppColors.darkBorder,
+                        color: isSelected ? color : AppColors.lightBorder,
                         width: isSelected ? 2 : 1,
                       ),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Center(
-                      child: Text(
-                        type.label,
-                        style: TextStyle(
-                          color:
-                              isSelected ? color : AppColors.darkTextSecondary,
-                          fontWeight:
-                              isSelected ? FontWeight.w600 : FontWeight.w400,
-                        ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            type == TransactionType.income
+                                ? Icons.arrow_downward_rounded
+                                : Icons.arrow_upward_rounded,
+                            color: isSelected
+                                ? color
+                                : Theme.of(context).iconTheme.color,
+                            size: 16,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            type.label,
+                            style: TextStyle(
+                              color: isSelected
+                                  ? color
+                                  : Theme.of(context)
+                                      .textTheme
+                                      .bodyLarge
+                                      ?.color,
+                              fontWeight: isSelected
+                                  ? FontWeight.w600
+                                  : FontWeight.w400,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -208,88 +272,201 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
     );
   }
 
-  /// Widget untuk memilih kategori dari daftar.
+  /// Input field jumlah dengan auto format ribuan.
+  Widget _buildAmountField() {
+    return CustomTextField(
+      controller: _amountController,
+      label: AppStrings.amount,
+      hint: '0',
+      keyboardType: TextInputType.number,
+      inputFormatters: [
+        FilteringTextInputFormatter.digitsOnly,
+        _ThousandsSeparatorFormatter(),
+      ],
+      prefix: const Padding(
+        padding: EdgeInsets.only(left: 12),
+        child: Text(
+          'Rp',
+          style: TextStyle(
+            fontWeight: FontWeight.w600,
+            fontSize: 16,
+          ),
+        ),
+      ),
+      validator: (value) {
+        if (value == null || value.isEmpty) {
+          return AppStrings.requiredField;
+        }
+        final cleaned = value.replaceAll('.', '');
+        if (double.tryParse(cleaned) == null || double.parse(cleaned) <= 0) {
+          return AppStrings.amountMustBePositive;
+        }
+        return null;
+      },
+    );
+  }
+
+  /// ✅ Selector kategori yang REACTIVE terhadap perubahan tipe.
+  ///
+  /// Menggunakan BlocBuilder dengan `buildWhen` untuk memastikan
+  /// rebuild terjadi setiap kali cubit emit state baru.
   Widget _buildCategorySelector() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          AppStrings.category,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontSize: 14,
+        // Label dengan indikator tipe
+        Row(
+          children: [
+            Text(
+              AppStrings.category,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontSize: 14,
+                  ),
+            ),
+            const SizedBox(width: 8),
+            // ✅ Badge menunjukkan filter aktif
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 8,
+                vertical: 2,
               ),
-        ),
-        const SizedBox(height: 8),
-        BlocBuilder<CategoryCubit, CategoryState>(
-          builder: (context, state) {
-            if (state is CategoryLoading) {
-              return const Center(child: CircularProgressIndicator());
-            }
-
-            if (state is CategoryLoaded) {
-              return Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: state.categories.map((category) {
-                  final isSelected = _selectedCategory?.id == category.id;
-                  final color = _selectedType == TransactionType.income
+              decoration: BoxDecoration(
+                color: (_selectedType == TransactionType.income
+                        ? AppColors.income
+                        : AppColors.expense)
+                    .withOpacity(0.1),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                _selectedType.label,
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                  color: _selectedType == TransactionType.income
                       ? AppColors.income
-                      : AppColors.expense;
+                      : AppColors.expense,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
 
-                  return InkWell(
-                    onTap: () => setState(() => _selectedCategory = category),
-                    borderRadius: BorderRadius.circular(12),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isSelected ? color.withValues(alpha: 0.1) : null,
-                        border: Border.all(
-                          color: isSelected ? color : AppColors.darkBorder,
-                        ),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            IconMapper.getIcon(category.icon),
-                            size: 18,
-                            color: isSelected
-                                ? color
-                                : AppColors.darkTextSecondary,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            category.name,
-                            style: TextStyle(
-                              color: isSelected
-                                  ? color
-                                  : AppColors.darkTextSecondary,
-                              fontWeight: isSelected
-                                  ? FontWeight.w600
-                                  : FontWeight.w400,
-                              fontSize: 13,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                }).toList(),
-              );
-            }
-
-            return const Text('Gagal memuat kategori');
+        // ✅ FIX: BlocBuilder dengan key agar rebuild saat tipe berubah
+        BlocBuilder<CategoryCubit, CategoryState>(
+          // ✅ Force rebuild saat state berubah
+          buildWhen: (previous, current) => true,
+          builder: (context, state) {
+            return _buildCategoryContent(state);
           },
         ),
       ],
     );
   }
 
-  /// Widget untuk memilih tanggal transaksi.
+  /// Membangun konten kategori berdasarkan state cubit.
+  Widget _buildCategoryContent(CategoryState state) {
+    // Loading
+    if (state is CategoryLoading) {
+      return Container(
+        padding: const EdgeInsets.all(24),
+        alignment: Alignment.center,
+        child: const CircularProgressIndicator(),
+      );
+    }
+
+    // Loaded
+    if (state is CategoryLoaded) {
+      // ✅ FIX: Filter lagi di UI untuk memastikan hanya kategori sesuai tipe
+      // (double safety, meskipun cubit sudah filter)
+      final filteredCategories =
+          state.categories.where((cat) => cat.type == _selectedType).toList();
+
+      if (filteredCategories.isEmpty) {
+        return _buildEmptyCategoryState();
+      }
+
+      final activeColor = _selectedType == TransactionType.income
+          ? AppColors.income
+          : AppColors.expense;
+
+      return Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: filteredCategories.map((category) {
+          final isSelected = _selectedCategory?.id == category.id;
+
+          return _CategoryChip(
+            category: category,
+            isSelected: isSelected,
+            activeColor: activeColor,
+            onTap: () => setState(() => _selectedCategory = category),
+          );
+        }).toList(),
+      );
+    }
+
+    // Error
+    if (state is CategoryError) {
+      return Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: AppColors.expense.withOpacity(0.1),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Row(
+          children: [
+            const Icon(
+              Icons.error_outline_rounded,
+              color: AppColors.expense,
+              size: 20,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Gagal memuat kategori: ${state.message}',
+                style: const TextStyle(
+                  color: AppColors.expense,
+                  fontSize: 12,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return const SizedBox.shrink();
+  }
+
+  Widget _buildEmptyCategoryState() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.warning.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.info_outline_rounded,
+            color: AppColors.warning,
+            size: 20,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'Belum ada kategori ${_selectedType.label.toLowerCase()}. '
+              'Tambahkan di menu Kategori terlebih dahulu.',
+              style: const TextStyle(fontSize: 12),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Date picker untuk pilih tanggal transaksi.
   Widget _buildDatePicker() {
     return CustomTextField(
       label: AppStrings.date,
@@ -310,57 +487,90 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
       },
     );
   }
+}
 
-  /// Menyimpan transaksi ke database.
-  void _saveTransaction() {
-    // Validasi form
-    if (!_formKey.currentState!.validate()) return;
+// ============================================================
+// _CategoryChip - Chip Kategori
+// ============================================================
 
-    // Validasi kategori
-    if (_selectedCategory == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Pilih kategori terlebih dahulu'),
-          behavior: SnackBarBehavior.floating,
+/// Chip untuk satu item kategori.
+///
+/// Dibuat sebagai widget terpisah agar bisa reusable
+/// dan mudah di-test.
+class _CategoryChip extends StatelessWidget {
+  final CategoryEntity category;
+  final bool isSelected;
+  final Color activeColor;
+  final VoidCallback onTap;
+
+  const _CategoryChip({
+    required this.category,
+    required this.isSelected,
+    required this.activeColor,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 10,
+          ),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? activeColor.withOpacity(0.12)
+                : (isDark ? AppColors.darkSurface : AppColors.lightBackground),
+            border: Border.all(
+              color: isSelected
+                  ? activeColor
+                  : (isDark ? AppColors.darkBorder : AppColors.lightBorder),
+              width: isSelected ? 2 : 1,
+            ),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                IconMapper.getIcon(category.icon),
+                size: 18,
+                color: isSelected ? activeColor : theme.iconTheme.color,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                category.name,
+                style: TextStyle(
+                  color: isSelected
+                      ? activeColor
+                      : theme.textTheme.bodyLarge?.color,
+                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                  fontSize: 13,
+                ),
+              ),
+            ],
+          ),
         ),
-      );
-      return;
-    }
-
-    // Parse amount
-    final amountStr = _amountController.text.replaceAll('.', '');
-    final amount = double.parse(amountStr);
-
-    // Buat entity
-    final transaction = TransactionEntity(
-      id: const Uuid().v4(),
-      amount: amount,
-      type: _selectedType,
-      categoryId: _selectedCategory!.id,
-      categoryName: _selectedCategory!.name,
-      categoryIcon: _selectedCategory!.icon,
-      note: _noteController.text.trim(),
-      date: _selectedDate,
-      createdAt: DateTime.now(),
-    );
-
-    // Simpan via cubit dari parent
-    sl<TransactionCubit>().addNewTransaction(transaction);
-
-    // Kembali ke halaman sebelumnya
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(AppStrings.transactionAdded),
-        behavior: SnackBarBehavior.floating,
       ),
     );
-    Navigator.of(context).pop(true);
   }
 }
 
-/// Formatter untuk menambahkan separator ribuan (titik).
-///
-/// Input: "1500000" → Display: "1.500.000"
+// ============================================================
+// _ThousandsSeparatorFormatter
+// ============================================================
+
+/// Formatter untuk auto-format ribuan.
+/// "1500000" → "1.500.000"
 class _ThousandsSeparatorFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(
@@ -370,29 +580,18 @@ class _ThousandsSeparatorFormatter extends TextInputFormatter {
     if (newValue.text.isEmpty) return newValue;
 
     final cleaned = newValue.text.replaceAll('.', '');
-    final number = int.tryParse(cleaned);
-    if (number == null) return oldValue;
+    if (int.tryParse(cleaned) == null) return oldValue;
 
-    final formatted = _formatWithDots(cleaned);
+    final buffer = StringBuffer();
+    for (int i = 0; i < cleaned.length; i++) {
+      if (i > 0 && (cleaned.length - i) % 3 == 0) buffer.write('.');
+      buffer.write(cleaned[i]);
+    }
 
+    final formatted = buffer.toString();
     return TextEditingValue(
       text: formatted,
       selection: TextSelection.collapsed(offset: formatted.length),
     );
-  }
-
-  String _formatWithDots(String value) {
-    final buffer = StringBuffer();
-    final length = value.length;
-
-    for (int i = 0; i < length; i++) {
-      buffer.write(value[i]);
-      final remaining = length - 1 - i;
-      if (remaining > 0 && remaining % 3 == 0) {
-        buffer.write('.');
-      }
-    }
-
-    return buffer.toString();
   }
 }

@@ -26,6 +26,11 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
+  /// Konstanta jumlah maksimum transaksi yang ditampilkan di Home.
+  ///
+  /// Sisanya bisa dilihat di halaman Riwayat.
+  static const int _maxRecentTransactions = 5;
+
   late final TransactionCubit _transactionCubit;
   int _currentIndex = 0;
 
@@ -37,11 +42,6 @@ class _HomePageState extends State<HomePage> {
   }
 
   @override
-  void dispose() {
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     return BlocProvider.value(
       value: _transactionCubit,
@@ -49,7 +49,11 @@ class _HomePageState extends State<HomePage> {
         body: IndexedStack(
           index: _currentIndex,
           children: [
-            _HomeContent(transactionCubit: _transactionCubit),
+            _HomeContent(
+              transactionCubit: _transactionCubit,
+              maxTransactions: _maxRecentTransactions,
+              onSeeAllTap: () => setState(() => _currentIndex = 1),
+            ),
             const HistoryPage(),
             const SummaryPage(),
             const AnalyticsPage(),
@@ -109,8 +113,14 @@ class _HomePageState extends State<HomePage> {
 
 class _HomeContent extends StatelessWidget {
   final TransactionCubit transactionCubit;
+  final int maxTransactions;
+  final VoidCallback onSeeAllTap;
 
-  const _HomeContent({required this.transactionCubit});
+  const _HomeContent({
+    required this.transactionCubit,
+    required this.maxTransactions,
+    required this.onSeeAllTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -119,25 +129,14 @@ class _HomeContent extends StatelessWidget {
         onRefresh: () async => transactionCubit.loadTransactions(),
         child: BlocBuilder<TransactionCubit, TransactionState>(
           builder: (context, state) {
-            // ✅ SIMPLIFIED: Return single scrollable list
             return ListView(
-              // ✅ Wajib untuk RefreshIndicator selalu bisa di-pull
               physics: const AlwaysScrollableScrollPhysics(),
               padding: EdgeInsets.zero,
               children: [
-                // ═══ HEADER ═══
                 _buildHeader(context),
-
-                // ═══ SUMMARY CARD ═══
                 _buildSummaryCard(state),
-
-                // ═══ SECTION HEADER ═══
                 _buildSectionHeader(context, state),
-
-                // ═══ TRANSACTION LIST ═══
                 _buildTransactionSection(context, state),
-
-                // Bottom padding
                 const SizedBox(height: 100),
               ],
             );
@@ -203,35 +202,63 @@ class _HomeContent extends StatelessWidget {
   // ── Section Header ────────────────────────────────────────
 
   Widget _buildSectionHeader(BuildContext context, TransactionState state) {
+    // Hanya tampil jika ada data
     final hasData = state is TransactionLoaded && state.transactions.isNotEmpty;
+    final totalCount = hasData ? state.transactions.length : 0;
+
+    // ✅ Cek apakah ada transaksi lebih dari batas
+    final hasMoreThanLimit = totalCount > maxTransactions;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 16, 8),
+      padding: const EdgeInsets.fromLTRB(20, 12, 12, 8),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            'Transaksi Terakhir',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
+          // Title kiri
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Transaksi Terakhir',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
                 ),
+                // ✅ Info jumlah transaksi
+                if (hasData)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      hasMoreThanLimit
+                          ? 'Menampilkan $maxTransactions dari $totalCount transaksi'
+                          : '$totalCount transaksi bulan ini',
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            fontSize: 11,
+                          ),
+                    ),
+                  ),
+              ],
+            ),
           ),
-          if (hasData)
+
+          // ✅ Tombol "Lihat Semua" hanya jika ada lebih dari batas
+          if (hasMoreThanLimit)
             TextButton.icon(
-              onPressed: () {
-                // Navigate ke tab History
-                // Tidak bisa akses parent state dari sini,
-                // jadi cukup info visual
-              },
+              onPressed: onSeeAllTap,
               icon: const Icon(Icons.arrow_forward_rounded, size: 16),
-              label: Text('${state.transactions.length} total'),
+              label: const Text('Lihat Semua'),
               style: TextButton.styleFrom(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 8,
                   vertical: 4,
                 ),
                 foregroundColor: AppColors.primary,
+                textStyle: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
         ],
@@ -269,13 +296,15 @@ class _HomeContent extends StatelessWidget {
         return _EmptyTransactionPlaceholder();
       }
 
-      // Ada data - tampilkan max 10 transaksi
-      final recentTransactions = state.transactions.take(10).toList();
+      // ✅ FIX: Ambil hanya maxTransactions (5) transaksi terbaru
+      final recentTransactions =
+          state.transactions.take(maxTransactions).toList();
 
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Column(
           children: [
+            // Daftar transaksi
             for (int i = 0; i < recentTransactions.length; i++) ...[
               TransactionCard(
                 transaction: recentTransactions[i],
@@ -285,6 +314,15 @@ class _HomeContent extends StatelessWidget {
                 ),
               ),
               if (i < recentTransactions.length - 1) const SizedBox(height: 8),
+            ],
+
+            // ✅ Card "Lihat Semua" jika ada transaksi lebih
+            if (state.transactions.length > maxTransactions) ...[
+              const SizedBox(height: 12),
+              _SeeAllTransactionsCard(
+                remainingCount: state.transactions.length - maxTransactions,
+                onTap: onSeeAllTap,
+              ),
             ],
           ],
         ),
@@ -318,6 +356,103 @@ class _HomeContent extends StatelessWidget {
         ),
       );
     }
+  }
+}
+
+// ============================================================
+// _SeeAllTransactionsCard - Card untuk navigasi ke Riwayat
+// ============================================================
+
+/// Card menarik yang muncul di bawah list transaksi
+/// jika masih ada transaksi lain yang belum ditampilkan.
+class _SeeAllTransactionsCard extends StatelessWidget {
+  final int remainingCount;
+  final VoidCallback onTap;
+
+  const _SeeAllTransactionsCard({
+    required this.remainingCount,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 14,
+          ),
+          decoration: BoxDecoration(
+            color: AppColors.primary.withOpacity(0.08),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: AppColors.primary.withOpacity(0.2),
+              width: 1,
+            ),
+          ),
+          child: Row(
+            children: [
+              // Icon
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withOpacity(0.15),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.history_rounded,
+                  color: AppColors.primary,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 12),
+
+              // Text
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Lihat $remainingCount Transaksi Lainnya',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Buka halaman Riwayat untuk melihat semua',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontSize: 11,
+                        color: isDark
+                            ? AppColors.darkTextSecondary
+                            : AppColors.lightTextSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // Arrow
+              Icon(
+                Icons.arrow_forward_ios_rounded,
+                color: AppColors.primary,
+                size: 14,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 
