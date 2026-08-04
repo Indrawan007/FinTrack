@@ -1,21 +1,39 @@
 import 'package:equatable/equatable.dart';
 
-/// Entity yang merepresentasikan budget/anggaran per kategori.
+/// Enum status budget berdasarkan waktu.
+enum BudgetStatus {
+  /// Budget sedang aktif (dalam rentang waktu)
+  active,
+
+  /// Budget sudah berakhir (past endDate)
+  expired,
+
+  /// Budget akan dimulai (belum sampai startDate)
+  upcoming,
+}
+
+/// Entity budget dengan rentang waktu custom.
 ///
-/// User dapat menetapkan batas pengeluaran per kategori
-/// untuk membantu kontrol keuangan.
-///
-/// Contoh:
-/// - Budget "Makanan" = Rp 1.500.000/bulan
-/// - Budget "Transportasi" = Rp 500.000/bulan
+/// Perubahan dari versi sebelumnya:
+/// - Ganti `month` & `year` → `startDate` & `endDate`
+/// - Tambah `status` untuk tracking
+/// - Tambah `isArchived` untuk soft delete
 class BudgetEntity extends Equatable {
   final String id;
   final String categoryId;
   final String? categoryName;
-  final double limitAmount; // Batas anggaran
-  final double spentAmount; // Yang sudah dikeluarkan
-  final int month; // Bulan (1-12)
-  final int year;
+  final double limitAmount;
+  final double spentAmount;
+
+  /// Tanggal mulai berlaku budget
+  final DateTime startDate;
+
+  /// Tanggal berakhir budget
+  final DateTime endDate;
+
+  /// Apakah budget sudah diarsipkan (soft delete)
+  final bool isArchived;
+
   final DateTime createdAt;
 
   const BudgetEntity({
@@ -24,25 +42,56 @@ class BudgetEntity extends Equatable {
     this.categoryName,
     required this.limitAmount,
     this.spentAmount = 0,
-    required this.month,
-    required this.year,
+    required this.startDate,
+    required this.endDate,
+    this.isArchived = false,
     required this.createdAt,
   });
 
-  /// Sisa anggaran yang tersedia.
+  // ── Computed Properties ─────────────────────────────────
+
   double get remainingAmount => limitAmount - spentAmount;
 
-  /// Persentase penggunaan anggaran (0.0 - 1.0+).
   double get usagePercentage {
     if (limitAmount <= 0) return 0;
     return spentAmount / limitAmount;
   }
 
-  /// Apakah anggaran sudah melebihi batas.
   bool get isOverBudget => spentAmount > limitAmount;
 
-  /// Apakah anggaran mendekati batas (>= 80%).
   bool get isNearLimit => usagePercentage >= 0.8 && !isOverBudget;
+
+  /// Status berdasarkan waktu saat ini.
+  BudgetStatus get status {
+    final now = DateTime.now();
+    if (now.isBefore(startDate)) return BudgetStatus.upcoming;
+    if (now.isAfter(endDate)) return BudgetStatus.expired;
+    return BudgetStatus.active;
+  }
+
+  bool get isActive => status == BudgetStatus.active;
+  bool get isExpired => status == BudgetStatus.expired;
+
+  /// Berapa hari lagi budget berakhir (untuk yang aktif).
+  int get daysRemaining {
+    if (isExpired) return 0;
+    final now = DateTime.now();
+    return endDate.difference(now).inDays;
+  }
+
+  /// Total durasi budget dalam hari.
+  int get totalDays => endDate.difference(startDate).inDays + 1;
+
+  /// Progress waktu (0.0 - 1.0)
+  double get timeProgress {
+    final now = DateTime.now();
+    if (now.isBefore(startDate)) return 0;
+    if (now.isAfter(endDate)) return 1;
+
+    final elapsed = now.difference(startDate).inSeconds;
+    final total = endDate.difference(startDate).inSeconds;
+    return elapsed / total;
+  }
 
   @override
   List<Object?> get props => [
@@ -51,8 +100,9 @@ class BudgetEntity extends Equatable {
         categoryName,
         limitAmount,
         spentAmount,
-        month,
-        year,
+        startDate,
+        endDate,
+        isArchived,
         createdAt,
       ];
 
@@ -62,8 +112,9 @@ class BudgetEntity extends Equatable {
     String? categoryName,
     double? limitAmount,
     double? spentAmount,
-    int? month,
-    int? year,
+    DateTime? startDate,
+    DateTime? endDate,
+    bool? isArchived,
     DateTime? createdAt,
   }) {
     return BudgetEntity(
@@ -72,8 +123,9 @@ class BudgetEntity extends Equatable {
       categoryName: categoryName ?? this.categoryName,
       limitAmount: limitAmount ?? this.limitAmount,
       spentAmount: spentAmount ?? this.spentAmount,
-      month: month ?? this.month,
-      year: year ?? this.year,
+      startDate: startDate ?? this.startDate,
+      endDate: endDate ?? this.endDate,
+      isArchived: isArchived ?? this.isArchived,
       createdAt: createdAt ?? this.createdAt,
     );
   }

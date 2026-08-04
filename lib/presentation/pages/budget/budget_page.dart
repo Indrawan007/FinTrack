@@ -1,11 +1,14 @@
 import 'package:fintrack/core/constants/app_colors.dart';
 import 'package:fintrack/core/constants/app_enums.dart';
 import 'package:fintrack/core/di/injection.dart';
+import 'package:fintrack/core/services/budget_notifier_service.dart';
 import 'package:fintrack/core/utils/currency_formatter.dart';
+import 'package:fintrack/core/utils/date_formatter.dart';
 import 'package:fintrack/presentation/cubits/budget/budget_cubit.dart';
 import 'package:fintrack/presentation/cubits/budget/budget_state.dart';
 import 'package:fintrack/presentation/cubits/category/category_cubit.dart';
 import 'package:fintrack/presentation/cubits/category/category_state.dart';
+import 'package:fintrack/presentation/widgets/budget_summary_dialog.dart';
 import 'package:fintrack/presentation/widgets/confirm_dialog.dart';
 import 'package:fintrack/presentation/widgets/empty_state.dart';
 import 'package:fintrack/presentation/widgets/icon_mapper.dart';
@@ -14,7 +17,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:uuid/uuid.dart';
 
-import '../../../core/services/bidget_notifier_service.dart';
 import '../../../domain/entites/budget_entity.dart';
 import '../../../domain/entites/category_entity.dart';
 
@@ -37,11 +39,6 @@ class _BudgetPageState extends State<BudgetPage> {
   }
 
   @override
-  void dispose() {
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     return BlocProvider.value(
       value: _budgetCubit,
@@ -49,12 +46,11 @@ class _BudgetPageState extends State<BudgetPage> {
         appBar: AppBar(
           title: const Text('Anggaran'),
           actions: [
-            // ✅ Tombol test notifikasi
+            // Test notifikasi manual
             IconButton(
               icon: const Icon(Icons.notifications_active_rounded),
               tooltip: 'Cek Notifikasi',
               onPressed: () async {
-                // Reset flag & cek ulang
                 await sl<BudgetNotifierService>().resetAllFlags();
                 await sl<BudgetNotifierService>().checkAllBudgets();
 
@@ -76,7 +72,23 @@ class _BudgetPageState extends State<BudgetPage> {
             ),
           ],
         ),
-        body: BlocBuilder<BudgetCubit, BudgetState>(
+        body: BlocConsumer<BudgetCubit, BudgetState>(
+          listener: (context, state) {
+            // Show dialog summary untuk budget yang baru expired
+            if (state is BudgetLoaded && state.recentlyExpired.isNotEmpty) {
+              Future.delayed(const Duration(milliseconds: 500), () {
+                if (context.mounted) {
+                  BudgetSummaryDialog.show(
+                    context,
+                    expiredBudgets: state.recentlyExpired,
+                    onDismiss: () {
+                      context.read<BudgetCubit>().dismissExpiredSummary();
+                    },
+                  );
+                }
+              });
+            }
+          },
           builder: (context, state) {
             return switch (state) {
               BudgetLoading() => const Center(
@@ -104,15 +116,12 @@ class _BudgetPageState extends State<BudgetPage> {
     );
   }
 
-  /// Tampilkan bottom sheet tambah/edit budget.
   void _showAddBudgetSheet(BuildContext context, {BudgetEntity? budget}) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      // ✅ Enable drag to dismiss
       enableDrag: true,
-      // ✅ Batasi tinggi maksimal 90% dari layar
       constraints: BoxConstraints(
         maxHeight: MediaQuery.of(context).size.height * 0.9,
       ),
@@ -133,12 +142,9 @@ class _BudgetPageState extends State<BudgetPage> {
       message: 'Hapus anggaran untuk kategori "${budget.categoryName}"?',
     );
 
+    // ✅ FIX: deleteBudget hanya butuh ID, tidak perlu month/year
     if (confirmed && context.mounted) {
-      _budgetCubit.deleteBudget(
-        budget.id,
-        month: budget.month,
-        year: budget.year,
-      );
+      _budgetCubit.deleteBudget(budget.id);
     }
   }
 }
@@ -235,6 +241,8 @@ class _BudgetCard extends StatelessWidget {
       child: Column(
         children: [
           _buildHeader(context, theme, progressColor),
+          const SizedBox(height: 10),
+          _buildTimeInfo(context, theme),
           const SizedBox(height: 14),
           _buildProgressBar(context, theme, progressColor),
         ],
@@ -285,6 +293,48 @@ class _BudgetCard extends StatelessWidget {
           _StatusBadge(label: 'Hampir', color: AppColors.warning),
         _CardActionMenu(onEdit: onEdit, onDelete: onDelete),
       ],
+    );
+  }
+
+  Widget _buildTimeInfo(BuildContext context, ThemeData theme) {
+    final daysLeft = budget.daysRemaining;
+    final isUrgent = daysLeft <= 3 && daysLeft > 0;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: AppColors.primary.withOpacity(0.06),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.schedule_rounded,
+            size: 12,
+            color: AppColors.primary,
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              '${DateFormatter.formatShort(budget.startDate)} - '
+              '${DateFormatter.formatShort(budget.endDate)}',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontSize: 10,
+                color: AppColors.primary,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+          Text(
+            daysLeft > 0 ? '$daysLeft hari lagi' : 'Berakhir',
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+              color: isUrgent ? AppColors.expense : AppColors.primary,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -484,17 +534,9 @@ class _EmptyBudgetState extends StatelessWidget {
 }
 
 // ============================================================
-// _AddBudgetSheet - RESPONSIVE VERSION
+// _AddBudgetSheet
 // ============================================================
 
-/// Bottom sheet responsive untuk tambah/edit anggaran.
-///
-/// Fitur:
-/// - Scrollable saat konten panjang (support keyboard)
-/// - Adaptive height (max 90% layar)
-/// - Grid category picker dengan proper wrapping
-/// - Live preview amount saat mengetik
-/// - Format currency real-time
 class _AddBudgetSheet extends StatefulWidget {
   final BudgetEntity? existingBudget;
 
@@ -513,6 +555,10 @@ class _AddBudgetSheetState extends State<_AddBudgetSheet> {
 
   CategoryEntity? _selectedCategory;
 
+  // Date range state
+  late DateTime _startDate;
+  late DateTime _endDate;
+
   bool get _isEditing => widget.existingBudget != null;
 
   @override
@@ -522,12 +568,19 @@ class _AddBudgetSheetState extends State<_AddBudgetSheet> {
     _categoryCubit.loadCategories(type: TransactionType.expense);
 
     if (_isEditing) {
+      final b = widget.existingBudget!;
       _amountController.text = _formatNumber(
-        widget.existingBudget!.limitAmount.toInt().toString(),
+        b.limitAmount.toInt().toString(),
       );
+      _startDate = b.startDate;
+      _endDate = b.endDate;
+    } else {
+      // Default: bulan berjalan
+      final now = DateTime.now();
+      _startDate = DateTime(now.year, now.month, 1);
+      _endDate = DateTime(now.year, now.month + 1, 0);
     }
 
-    // Listener untuk refresh preview saat amount berubah
     _amountController.addListener(() => setState(() {}));
   }
 
@@ -535,11 +588,9 @@ class _AddBudgetSheetState extends State<_AddBudgetSheet> {
   void dispose() {
     _amountController.dispose();
     _scrollController.dispose();
-    _categoryCubit.close();
     super.dispose();
   }
 
-  /// Format angka dengan separator titik (1000000 → 1.000.000)
   String _formatNumber(String value) {
     if (value.isEmpty) return '';
     final buffer = StringBuffer();
@@ -551,7 +602,6 @@ class _AddBudgetSheetState extends State<_AddBudgetSheet> {
     return buffer.toString();
   }
 
-  /// Parse amount dari input ke double
   double get _parsedAmount {
     final cleaned = _amountController.text.replaceAll('.', '');
     return double.tryParse(cleaned) ?? 0;
@@ -572,33 +622,23 @@ class _AddBudgetSheetState extends State<_AddBudgetSheet> {
             top: Radius.circular(24),
           ),
         ),
-        // ✅ RESPONSIVE: Adaptive padding untuk keyboard
         child: Padding(
-          padding: EdgeInsets.only(
-            bottom: mediaQuery.viewInsets.bottom,
-          ),
+          padding: EdgeInsets.only(bottom: mediaQuery.viewInsets.bottom),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // ═══ HANDLE BAR ═══
               _buildHandleBar(isDark),
-
-              // ═══ HEADER ═══
               _buildHeader(theme),
-
-              // ═══ CONTENT (Scrollable) ═══
               Flexible(
                 child: Form(
                   key: _formKey,
                   child: SingleChildScrollView(
                     controller: _scrollController,
-                    // ✅ RESPONSIVE: Physics untuk smooth scroll
                     physics: const ClampingScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        // Category picker (hanya saat tambah baru)
                         if (!_isEditing) ...[
                           _SectionLabel(text: 'Kategori Pengeluaran'),
                           const SizedBox(height: 10),
@@ -609,7 +649,6 @@ class _AddBudgetSheetState extends State<_AddBudgetSheet> {
                           ),
                           const SizedBox(height: 20),
                         ] else ...[
-                          // Info kategori saat mode edit
                           _CategoryInfoCard(
                             categoryName:
                                 widget.existingBudget!.categoryName ?? '',
@@ -617,36 +656,55 @@ class _AddBudgetSheetState extends State<_AddBudgetSheet> {
                           const SizedBox(height: 20),
                         ],
 
-                        // Amount input
-                        _SectionLabel(text: 'Batas Anggaran Bulanan'),
+                        // Amount
+                        _SectionLabel(text: 'Batas Anggaran'),
                         const SizedBox(height: 10),
-                        _AmountInput(
-                          controller: _amountController,
-                          onFormat: _formatNumber,
-                        ),
+                        _AmountInput(controller: _amountController),
 
-                        // ═══ PREVIEW BUDGET ═══
-                        if (_parsedAmount > 0) ...[
-                          const SizedBox(height: 16),
-                          _BudgetPreview(amount: _parsedAmount),
-                        ],
-
-                        // Quick amount buttons
-                        const SizedBox(height: 16),
-                        _QuickAmountButtons(
-                          onSelect: (amount) {
-                            _amountController.text = _formatNumber(
-                              amount.toString(),
-                            );
+                        // Date Range
+                        const SizedBox(height: 20),
+                        _SectionLabel(text: 'Rentang Waktu'),
+                        const SizedBox(height: 10),
+                        _DateRangePicker(
+                          startDate: _startDate,
+                          endDate: _endDate,
+                          onChanged: (start, end) {
+                            setState(() {
+                              _startDate = start;
+                              _endDate = end;
+                            });
                           },
                         ),
+
+                        const SizedBox(height: 12),
+                        _QuickRangePresets(onSelect: (start, end) {
+                          setState(() {
+                            _startDate = start;
+                            _endDate = end;
+                          });
+                        }),
+
+                        // Preview
+                        if (_parsedAmount > 0) ...[
+                          const SizedBox(height: 16),
+                          _BudgetPreview(
+                            amount: _parsedAmount,
+                            startDate: _startDate,
+                            endDate: _endDate,
+                          ),
+                        ],
+
+                        const SizedBox(height: 16),
+                        _QuickAmountButtons(onSelect: (amount) {
+                          _amountController.text = _formatNumber(
+                            amount.toString(),
+                          );
+                        }),
                       ],
                     ),
                   ),
                 ),
               ),
-
-              // ═══ BOTTOM ACTION BUTTONS ═══
               _buildBottomActions(context, theme, isDark),
             ],
           ),
@@ -654,10 +712,6 @@ class _AddBudgetSheetState extends State<_AddBudgetSheet> {
       ),
     );
   }
-
-  // ============================================================
-  // BUILDERS
-  // ============================================================
 
   Widget _buildHandleBar(bool isDark) {
     return Container(
@@ -699,7 +753,7 @@ class _AddBudgetSheetState extends State<_AddBudgetSheet> {
                 ),
                 Text(
                   _isEditing
-                      ? 'Perbarui batas anggaran bulan ini'
+                      ? 'Perbarui anggaran yang ada'
                       : 'Tetapkan batas pengeluaran per kategori',
                   style: theme.textTheme.bodyMedium?.copyWith(fontSize: 12),
                 ),
@@ -771,10 +825,6 @@ class _AddBudgetSheetState extends State<_AddBudgetSheet> {
     );
   }
 
-  // ============================================================
-  // ACTIONS
-  // ============================================================
-
   void _saveBudget() {
     if (!_formKey.currentState!.validate()) return;
 
@@ -783,21 +833,29 @@ class _AddBudgetSheetState extends State<_AddBudgetSheet> {
         const SnackBar(
           content: Text('⚠️  Pilih kategori terlebih dahulu'),
           behavior: SnackBarBehavior.floating,
-          duration: Duration(seconds: 2),
         ),
       );
       return;
     }
 
-    final now = DateTime.now();
+    if (_endDate.isBefore(_startDate)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('⚠️  Tanggal akhir harus setelah tanggal mulai'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
     final budget = BudgetEntity(
       id: widget.existingBudget?.id ?? const Uuid().v4(),
       categoryId: widget.existingBudget?.categoryId ?? _selectedCategory!.id,
       categoryName:
           widget.existingBudget?.categoryName ?? _selectedCategory!.name,
       limitAmount: _parsedAmount,
-      month: now.month,
-      year: now.year,
+      startDate: _startDate,
+      endDate: _endDate,
       createdAt: DateTime.now(),
     );
 
@@ -827,10 +885,9 @@ class _SectionLabel extends StatelessWidget {
 }
 
 // ============================================================
-// _CategoryGrid - RESPONSIVE
+// _CategoryGrid
 // ============================================================
 
-/// Grid kategori yang responsive dengan proper wrapping.
 class _CategoryGrid extends StatelessWidget {
   final CategoryEntity? selectedCategory;
   final void Function(CategoryEntity) onSelect;
@@ -853,14 +910,11 @@ class _CategoryGrid extends StatelessWidget {
 
         if (state is CategoryLoaded) {
           if (state.categories.isEmpty) {
-            return _buildEmptyCategoryHint(context);
+            return _buildEmptyHint();
           }
 
-          // ✅ RESPONSIVE: LayoutBuilder untuk adaptive columns
           return LayoutBuilder(
             builder: (context, constraints) {
-              // Hitung jumlah kolom berdasarkan lebar
-              // Min width per chip = 100px + spacing
               final crossAxisCount =
                   (constraints.maxWidth / 110).floor().clamp(3, 4);
 
@@ -888,26 +942,12 @@ class _CategoryGrid extends StatelessWidget {
           );
         }
 
-        if (state is CategoryError) {
-          return Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppColors.expense.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Text(
-              'Gagal memuat kategori: ${state.message}',
-              style: const TextStyle(color: AppColors.expense, fontSize: 12),
-            ),
-          );
-        }
-
         return const SizedBox.shrink();
       },
     );
   }
 
-  Widget _buildEmptyCategoryHint(BuildContext context) {
+  Widget _buildEmptyHint() {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -920,8 +960,7 @@ class _CategoryGrid extends StatelessWidget {
           SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Belum ada kategori pengeluaran. '
-              'Tambahkan kategori dulu di menu Kategori.',
+              'Belum ada kategori pengeluaran.',
               style: TextStyle(fontSize: 12),
             ),
           ),
@@ -930,10 +969,6 @@ class _CategoryGrid extends StatelessWidget {
     );
   }
 }
-
-// ============================================================
-// _CategoryTile - Grid Item
-// ============================================================
 
 class _CategoryTile extends StatelessWidget {
   final CategoryEntity category;
@@ -1012,13 +1047,8 @@ class _CategoryTile extends StatelessWidget {
   }
 }
 
-// ============================================================
-// _CategoryInfoCard (untuk mode edit)
-// ============================================================
-
 class _CategoryInfoCard extends StatelessWidget {
   final String categoryName;
-
   const _CategoryInfoCard({required this.categoryName});
 
   @override
@@ -1053,9 +1083,7 @@ class _CategoryInfoCard extends StatelessWidget {
               children: [
                 Text(
                   'Kategori',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontSize: 11,
-                  ),
+                  style: theme.textTheme.bodyMedium?.copyWith(fontSize: 11),
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -1075,17 +1103,13 @@ class _CategoryInfoCard extends StatelessWidget {
 }
 
 // ============================================================
-// _AmountInput - Auto Format
+// _AmountInput
 // ============================================================
 
 class _AmountInput extends StatelessWidget {
   final TextEditingController controller;
-  final String Function(String) onFormat;
 
-  const _AmountInput({
-    required this.controller,
-    required this.onFormat,
-  });
+  const _AmountInput({required this.controller});
 
   @override
   Widget build(BuildContext context) {
@@ -1120,15 +1144,11 @@ class _AmountInput extends StatelessWidget {
           fontSize: 22,
           color: theme.hintColor.withOpacity(0.5),
         ),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 16,
-        ),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       ),
       validator: (value) {
-        if (value == null || value.isEmpty) {
-          return 'Masukkan jumlah anggaran';
-        }
+        if (value == null || value.isEmpty) return 'Masukkan jumlah';
         final cleaned = value.replaceAll('.', '');
         final parsed = double.tryParse(cleaned);
         if (parsed == null || parsed <= 0) {
@@ -1140,7 +1160,6 @@ class _AmountInput extends StatelessWidget {
   }
 }
 
-/// Formatter untuk auto-format ribuan saat mengetik.
 class _ThousandsSeparatorFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(
@@ -1148,7 +1167,6 @@ class _ThousandsSeparatorFormatter extends TextInputFormatter {
     TextEditingValue newValue,
   ) {
     if (newValue.text.isEmpty) return newValue;
-
     final cleaned = newValue.text.replaceAll('.', '');
     if (int.tryParse(cleaned) == null) return oldValue;
 
@@ -1167,20 +1185,279 @@ class _ThousandsSeparatorFormatter extends TextInputFormatter {
 }
 
 // ============================================================
-// _BudgetPreview
+// _DateRangePicker
 // ============================================================
 
-/// Preview card menampilkan simulasi budget yang akan dibuat.
-class _BudgetPreview extends StatelessWidget {
-  final double amount;
+class _DateRangePicker extends StatelessWidget {
+  final DateTime startDate;
+  final DateTime endDate;
+  final void Function(DateTime start, DateTime end) onChanged;
 
-  const _BudgetPreview({required this.amount});
+  const _DateRangePicker({
+    required this.startDate,
+    required this.endDate,
+    required this.onChanged,
+  });
 
   @override
   Widget build(BuildContext context) {
-    // Hitung breakdown per periode
-    final perWeek = amount / 4;
-    final perDay = amount / 30;
+    final duration = endDate.difference(startDate).inDays + 1;
+
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: _DateCard(
+                label: 'Dari',
+                date: startDate,
+                onTap: () => _pickStartDate(context),
+              ),
+            ),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 8),
+              child: Icon(
+                Icons.arrow_forward_rounded,
+                size: 18,
+                color: AppColors.primary,
+              ),
+            ),
+            Expanded(
+              child: _DateCard(
+                label: 'Sampai',
+                date: endDate,
+                onTap: () => _pickEndDate(context),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            color: AppColors.primary.withOpacity(0.08),
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.schedule_rounded,
+                size: 14,
+                color: AppColors.primary,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                'Durasi: $duration hari',
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.primary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _pickStartDate(BuildContext context) async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: startDate,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2030),
+      locale: const Locale('id', 'ID'),
+    );
+    if (picked != null) {
+      final newEnd = picked.isAfter(endDate)
+          ? picked.add(const Duration(days: 30))
+          : endDate;
+      onChanged(picked, newEnd);
+    }
+  }
+
+  Future<void> _pickEndDate(BuildContext context) async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: endDate,
+      firstDate: startDate,
+      lastDate: DateTime(2030),
+      locale: const Locale('id', 'ID'),
+    );
+    if (picked != null) {
+      onChanged(startDate, picked);
+    }
+  }
+}
+
+class _DateCard extends StatelessWidget {
+  final String label;
+  final DateTime date;
+  final VoidCallback onTap;
+
+  const _DateCard({
+    required this.label,
+    required this.date,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final borderColor = isDark ? AppColors.darkBorder : AppColors.lightBorder;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            border: Border.all(color: borderColor),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    Icons.calendar_today_rounded,
+                    size: 12,
+                    color: theme.textTheme.bodyMedium?.color,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    label,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                '${date.day}/${date.month}/${date.year}',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.primary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ============================================================
+// _QuickRangePresets
+// ============================================================
+
+class _QuickRangePresets extends StatelessWidget {
+  final void Function(DateTime start, DateTime end) onSelect;
+
+  const _QuickRangePresets({required this.onSelect});
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+
+    final presets = [
+      (
+        'Minggu ini',
+        now.subtract(Duration(days: now.weekday - 1)),
+        now.add(Duration(days: 7 - now.weekday)),
+      ),
+      (
+        'Bulan ini',
+        DateTime(now.year, now.month, 1),
+        DateTime(now.year, now.month + 1, 0),
+      ),
+      (
+        '3 Bulan',
+        now,
+        DateTime(now.year, now.month + 3, now.day),
+      ),
+      (
+        '1 Tahun',
+        now,
+        DateTime(now.year + 1, now.month, now.day),
+      ),
+    ];
+
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: presets.map((preset) {
+        final (label, start, end) = preset;
+        return _PresetChip(label: label, onTap: () => onSelect(start, end));
+      }).toList(),
+    );
+  }
+}
+
+class _PresetChip extends StatelessWidget {
+  final String label;
+  final VoidCallback onTap;
+
+  const _PresetChip({required this.label, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            color: AppColors.primary.withOpacity(0.08),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.primary.withOpacity(0.2)),
+          ),
+          child: Text(
+            label,
+            style: const TextStyle(
+              color: AppColors.primary,
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ============================================================
+// _BudgetPreview
+// ============================================================
+
+class _BudgetPreview extends StatelessWidget {
+  final double amount;
+  final DateTime startDate;
+  final DateTime endDate;
+
+  const _BudgetPreview({
+    required this.amount,
+    required this.startDate,
+    required this.endDate,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final totalDays = endDate.difference(startDate).inDays + 1;
+    final perDay = totalDays > 0 ? amount / totalDays : 0.0;
+    final perWeek = perDay * 7;
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -1214,10 +1491,7 @@ class _BudgetPreview extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: _PreviewItem(
-                  label: 'Per Minggu',
-                  value: perWeek,
-                ),
+                child: _PreviewItem(label: 'Per Minggu', value: perWeek),
               ),
               Container(
                 width: 1,
@@ -1225,10 +1499,7 @@ class _BudgetPreview extends StatelessWidget {
                 color: AppColors.income.withOpacity(0.2),
               ),
               Expanded(
-                child: _PreviewItem(
-                  label: 'Per Hari',
-                  value: perDay,
-                ),
+                child: _PreviewItem(label: 'Per Hari', value: perDay),
               ),
             ],
           ),
@@ -1250,9 +1521,7 @@ class _PreviewItem extends StatelessWidget {
       children: [
         Text(
           label,
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                fontSize: 10,
-              ),
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontSize: 10),
         ),
         const SizedBox(height: 2),
         Text(
@@ -1272,7 +1541,6 @@ class _PreviewItem extends StatelessWidget {
 // _QuickAmountButtons
 // ============================================================
 
-/// Tombol quick amount untuk mengisi jumlah dengan cepat.
 class _QuickAmountButtons extends StatelessWidget {
   final void Function(int amount) onSelect;
 
@@ -1299,7 +1567,6 @@ class _QuickAmountButtons extends StatelessWidget {
               ),
         ),
         const SizedBox(height: 8),
-        // ✅ RESPONSIVE: Wrap otomatis pindah baris
         Wrap(
           spacing: 6,
           runSpacing: 6,
@@ -1324,24 +1591,17 @@ class _QuickAmountChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(20),
         child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 12,
-            vertical: 6,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           decoration: BoxDecoration(
             color: AppColors.primary.withOpacity(0.08),
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: AppColors.primary.withOpacity(0.2),
-            ),
+            border: Border.all(color: AppColors.primary.withOpacity(0.2)),
           ),
           child: Text(
             label,

@@ -1,13 +1,13 @@
 import '../../domain/entites/budget_entity.dart';
 
-/// Model data untuk budget yang digunakan di data layer.
 class BudgetModel {
   final String id;
   final String categoryId;
   final String? categoryName;
   final double limitAmount;
-  final int month;
-  final int year;
+  final String startDate;
+  final String endDate;
+  final int isArchived;
   final String createdAt;
 
   const BudgetModel({
@@ -15,8 +15,9 @@ class BudgetModel {
     required this.categoryId,
     this.categoryName,
     required this.limitAmount,
-    required this.month,
-    required this.year,
+    required this.startDate,
+    required this.endDate,
+    required this.isArchived,
     required this.createdAt,
   });
 
@@ -26,8 +27,9 @@ class BudgetModel {
       categoryId: map['category_id'] as String,
       categoryName: map['category_name'] as String?,
       limitAmount: (map['limit_amount'] as num).toDouble(),
-      month: map['month'] as int,
-      year: map['year'] as int,
+      startDate: map['start_date'] as String,
+      endDate: map['end_date'] as String,
+      isArchived: (map['is_archived'] as int?) ?? 0,
       createdAt: map['created_at'] as String,
     );
   }
@@ -38,8 +40,9 @@ class BudgetModel {
       categoryId: entity.categoryId,
       categoryName: entity.categoryName,
       limitAmount: entity.limitAmount,
-      month: entity.month,
-      year: entity.year,
+      startDate: entity.startDate.toIso8601String(),
+      endDate: entity.endDate.toIso8601String(),
+      isArchived: entity.isArchived ? 1 : 0,
       createdAt: entity.createdAt.toIso8601String(),
     );
   }
@@ -49,8 +52,9 @@ class BudgetModel {
       'id': id,
       'category_id': categoryId,
       'limit_amount': limitAmount,
-      'month': month,
-      'year': year,
+      'start_date': startDate,
+      'end_date': endDate,
+      'is_archived': isArchived,
       'created_at': createdAt,
     };
   }
@@ -61,8 +65,9 @@ class BudgetModel {
       categoryId: categoryId,
       categoryName: categoryName,
       limitAmount: limitAmount,
-      month: month,
-      year: year,
+      startDate: DateTime.parse(startDate),
+      endDate: DateTime.parse(endDate),
+      isArchived: isArchived == 1,
       createdAt: DateTime.parse(createdAt),
     );
   }

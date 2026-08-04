@@ -2,7 +2,6 @@ import 'package:equatable/equatable.dart';
 
 import '../../../domain/entites/budget_entity.dart';
 
-/// State untuk BudgetCubit.
 sealed class BudgetState extends Equatable {
   const BudgetState();
 
@@ -21,23 +20,36 @@ class BudgetLoading extends BudgetState {
 class BudgetLoaded extends BudgetState {
   final List<BudgetEntity> budgets;
 
-  const BudgetLoaded(this.budgets);
+  /// Budget yang baru saja expired & di-archive (untuk summary).
+  final List<BudgetEntity> recentlyExpired;
 
-  /// Budget yang sudah melebihi limit.
+  const BudgetLoaded({
+    required this.budgets,
+    this.recentlyExpired = const [],
+  });
+
   List<BudgetEntity> get overBudgets =>
       budgets.where((b) => b.isOverBudget).toList();
 
-  /// Budget yang mendekati limit (>= 80%).
   List<BudgetEntity> get nearLimitBudgets =>
       budgets.where((b) => b.isNearLimit).toList();
 
+  BudgetLoaded copyWith({
+    List<BudgetEntity>? budgets,
+    List<BudgetEntity>? recentlyExpired,
+  }) {
+    return BudgetLoaded(
+      budgets: budgets ?? this.budgets,
+      recentlyExpired: recentlyExpired ?? this.recentlyExpired,
+    );
+  }
+
   @override
-  List<Object?> get props => [budgets];
+  List<Object?> get props => [budgets, recentlyExpired];
 }
 
 class BudgetError extends BudgetState {
   final String message;
-
   const BudgetError(this.message);
 
   @override

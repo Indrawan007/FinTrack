@@ -6,6 +6,13 @@ import 'package:fintrack/domain/repositories/transaction_repository.dart';
 import '../../domain/entites/transaction_entity.dart';
 
 /// Implementasi konkret dari [TransactionRepository].
+///
+/// Bertugas sebagai jembatan antara domain layer (entities)
+/// dan data layer (models + database).
+///
+/// Konversi dilakukan otomatis:
+/// - Entity → Model saat write ke DB
+/// - Model → Entity saat read dari DB
 class TransactionRepositoryImpl implements TransactionRepository {
   final TransactionDao _dao;
 
@@ -17,11 +24,8 @@ class TransactionRepositoryImpl implements TransactionRepository {
     DateTime? endDate,
     TransactionType? type,
   }) async {
-    final typeStr = type == TransactionType.income
-        ? 'income'
-        : type == TransactionType.expense
-            ? 'expense'
-            : null;
+    // Konversi TransactionType enum ke String untuk query DB
+    final typeStr = _typeToString(type);
 
     final models = await _dao.getAll(
       startDate: startDate?.toIso8601String(),
@@ -88,5 +92,21 @@ class TransactionRepositoryImpl implements TransactionRepository {
       startDate: startDate.toIso8601String(),
       endDate: endDate.toIso8601String(),
     );
+  }
+
+  // ============================================================
+  // PRIVATE HELPERS
+  // ============================================================
+
+  /// Konversi [TransactionType] enum ke String untuk query DB.
+  String? _typeToString(TransactionType? type) {
+    switch (type) {
+      case TransactionType.income:
+        return 'income';
+      case TransactionType.expense:
+        return 'expense';
+      case null:
+        return null;
+    }
   }
 }

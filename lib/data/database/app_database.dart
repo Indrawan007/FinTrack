@@ -1,19 +1,18 @@
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 
-/// Database manager dengan skema yang diperbarui.
+/// Singleton database manager dengan migration support.
 ///
-/// Versi 2: Menambahkan tabel `budgets`.
-///
-/// Tabel:
+/// Version history:
 /// - v1: categories, transactions
-/// - v2: budgets (NEW)
+/// - v2: + budgets (month/year based)
+/// - v3: budgets refactored to date range (start_date/end_date)
 class AppDatabase {
   static final AppDatabase _instance = AppDatabase._internal();
   static Database? _database;
 
-  // Versi database saat ini
-  static const int _currentVersion = 2;
+  // ✅ PENTING: Bump versi setiap kali schema berubah
+  static const int _currentVersion = 3;
 
   AppDatabase._internal();
 
@@ -34,26 +33,50 @@ class AppDatabase {
       version: _currentVersion,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
+      // ✅ Enable foreign keys
+      onConfigure: (db) async {
+        await db.execute('PRAGMA foreign_keys = ON');
+      },
     );
   }
 
-  /// Membuat semua tabel dari awal (fresh install).
+  // ============================================================
+  // FRESH INSTALL
+  // ============================================================
+
+  /// Dipanggil hanya saat database pertama kali dibuat.
   Future<void> _onCreate(Database db, int version) async {
+    // Buat semua tabel langsung dengan schema TERBARU (v3)
     await _createCategoriesTable(db);
     await _createTransactionsTable(db);
-    await _createBudgetsTable(db);
+    await _createBudgetsTableV3(db);
     await _createIndexes(db);
   }
 
-  /// Migrasi database dari versi lama ke versi baru.
-  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
-    // v1 → v2: Tambah tabel budgets
+  // ============================================================
+  // MIGRATION
+  // ============================================================
+
+  /// Handle upgrade dari versi lama ke versi baru.
+  Future<void> _onUpgrade(
+    Database db,
+    int oldVersion,
+    int newVersion,
+  ) async {
+    // v1 → v2: Tambah tabel budgets (schema lama dengan month/year)
     if (oldVersion < 2) {
-      await _createBudgetsTable(db);
+      await _createBudgetsTableV2(db);
+    }
+
+    // v2 → v3: Refactor budgets dari month/year ke start_date/end_date
+    if (oldVersion < 3) {
+      await _migrateBudgetsToV3(db);
     }
   }
 
-  // ===== TABLE CREATION =====
+  // ============================================================
+  // TABLE CREATION
+  // ============================================================
 
   Future<void> _createCategoriesTable(Database db) async {
     await db.execute('''
@@ -83,7 +106,8 @@ class AppDatabase {
     ''');
   }
 
-  Future<void> _createBudgetsTable(Database db) async {
+  /// Schema budget v2 (LAMA) - untuk migration path.
+  Future<void> _createBudgetsTableV2(Database db) async {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS budgets (
         id TEXT PRIMARY KEY,
@@ -95,6 +119,23 @@ class AppDatabase {
         FOREIGN KEY (category_id) REFERENCES categories(id)
           ON DELETE CASCADE,
         UNIQUE(category_id, month, year)
+      )
+    ''');
+  }
+
+  /// Schema budget v3 (BARU) - dengan date range.
+  Future<void> _createBudgetsTableV3(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS budgets (
+        id TEXT PRIMARY KEY,
+        category_id TEXT NOT NULL,
+        limit_amount REAL NOT NULL CHECK(limit_amount > 0),
+        start_date TEXT NOT NULL,
+        end_date TEXT NOT NULL,
+        is_archived INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        FOREIGN KEY (category_id) REFERENCES categories(id)
+          ON DELETE CASCADE
       )
     ''');
   }
@@ -113,14 +154,120 @@ class AppDatabase {
       'ON transactions(category_id)',
     );
     await db.execute(
-      'CREATE INDEX IF NOT EXISTS idx_budgets_period '
-      'ON budgets(month, year)',
+      'CREATE INDEX IF NOT EXISTS idx_budgets_dates '
+      'ON budgets(start_date, end_date)',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_budgets_archived '
+      'ON budgets(is_archived)',
     );
   }
+
+  // ============================================================
+  // MIGRATION LOGIC
+  // ============================================================
+
+  /// Migrasi v2 → v3: Convert month/year → start_date/end_date.
+  ///
+  /// Strategy:
+  /// 1. Backup data lama ke variable
+  /// 2. Drop table lama
+  /// 3. Create table baru dengan schema v3
+  /// 4. Insert data lama dengan konversi field
+  Future<void> _migrateBudgetsToV3(Database db) async {
+    try {
+      // ═══ 1. Cek apakah tabel budgets ada ═══
+      final tables = await db.rawQuery(
+        "SELECT name FROM sqlite_master "
+        "WHERE type='table' AND name='budgets'",
+      );
+
+      if (tables.isEmpty) {
+        // Tabel belum ada → create baru dengan schema v3
+        await _createBudgetsTableV3(db);
+        return;
+      }
+
+      // ═══ 2. Cek apakah tabel sudah pakai schema v3 ═══
+      final columns = await db.rawQuery('PRAGMA table_info(budgets)');
+      final columnNames = columns.map((c) => c['name'] as String).toSet();
+
+      // Jika sudah punya start_date → sudah v3, skip
+      if (columnNames.contains('start_date')) {
+        return;
+      }
+
+      // ═══ 3. Backup data lama (schema v2) ═══
+      List<Map<String, Object?>> oldData = [];
+      if (columnNames.contains('month') && columnNames.contains('year')) {
+        oldData = await db.query('budgets');
+      }
+
+      // ═══ 4. Drop table lama ═══
+      await db.execute('DROP TABLE IF EXISTS budgets');
+
+      // ═══ 5. Create table baru ═══
+      await _createBudgetsTableV3(db);
+
+      // ═══ 6. Migrasi data lama ═══
+      for (final row in oldData) {
+        final month = row['month'] as int?;
+        final year = row['year'] as int?;
+
+        if (month == null || year == null) continue;
+
+        // Konversi month/year → date range
+        final startDate = DateTime(year, month, 1);
+        final endDate = DateTime(year, month + 1, 0, 23, 59, 59);
+
+        await db.insert('budgets', {
+          'id': row['id'],
+          'category_id': row['category_id'],
+          'limit_amount': row['limit_amount'],
+          'start_date': startDate.toIso8601String(),
+          'end_date': endDate.toIso8601String(),
+          'is_archived': 0,
+          'created_at': row['created_at'] ?? DateTime.now().toIso8601String(),
+        });
+      }
+
+      // ═══ 7. Buat index baru ═══
+      await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_budgets_dates '
+        'ON budgets(start_date, end_date)',
+      );
+      await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_budgets_archived '
+        'ON budgets(is_archived)',
+      );
+    } catch (e) {
+      // Log error tapi jangan crash
+      // ignore: avoid_print
+      print('[Migration] Error migrating to v3: $e');
+
+      // Fallback: recreate table fresh
+      await db.execute('DROP TABLE IF EXISTS budgets');
+      await _createBudgetsTableV3(db);
+    }
+  }
+
+  // ============================================================
+  // UTILITIES
+  // ============================================================
 
   Future<void> close() async {
     final db = await database;
     await db.close();
+    _database = null;
+  }
+
+  /// Hapus database (untuk debugging).
+  ///
+  /// ⚠️ Semua data akan hilang!
+  Future<void> deleteDatabase() async {
+    final dbPath = await getDatabasesPath();
+    final path = join(dbPath, 'fintrack.db');
+    await databaseFactory.deleteDatabase(path);
     _database = null;
   }
 }

@@ -11,18 +11,12 @@ import '../../domain/entites/budget_entity.dart';
 ///
 /// Cara kerja:
 /// 1. Listen [DataChangeNotifier] untuk deteksi perubahan transaksi
-/// 2. Setiap ada perubahan → cek semua budget bulan ini
+/// 2. Setiap ada perubahan → cek semua budget aktif
 /// 3. Kirim notifikasi jika ada budget yang:
 ///    - 🟡 Hampir habis (≥ 80%)
 ///    - 🔴 Melebihi limit (> 100%)
 /// 4. Anti-spam: tidak notifikasi ulang kategori yang sama
 ///    dalam threshold yang sama pada hari yang sama
-///
-/// Cara penggunaan:
-/// ```dart
-/// // Di main.dart, setelah initDependencies
-/// await BudgetNotifierService().initialize();
-/// ```
 class BudgetNotifierService {
   // ── Singleton ─────────────────────────────────────────────
   static final BudgetNotifierService _instance =
@@ -51,10 +45,6 @@ class BudgetNotifierService {
   // INITIALIZATION
   // ============================================================
 
-  /// Inisialisasi service.
-  ///
-  /// [manageBudget] dan [notificationService] biasanya di-inject
-  /// dari service locator.
   Future<void> initialize({
     required ManageBudget manageBudget,
     required NotificationService notificationService,
@@ -65,13 +55,12 @@ class BudgetNotifierService {
     _notificationService = notificationService;
     _prefs = await SharedPreferences.getInstance();
 
-    // ✅ Listen perubahan transaksi
+    // Listen perubahan transaksi
     _subscription = DataChangeNotifier().stream.listen(_onDataChange);
 
     _isInitialized = true;
   }
 
-  /// Dispose subscription (dipanggil saat app terminate).
   void dispose() {
     _subscription?.cancel();
   }
@@ -80,13 +69,10 @@ class BudgetNotifierService {
   // EVENT HANDLER
   // ============================================================
 
-  /// Handler saat ada perubahan data.
-  ///
-  /// Trigger pengecekan budget hanya untuk event terkait transaksi.
   void _onDataChange(DataChangeType type) {
     if (type == DataChangeType.transactionAdded ||
         type == DataChangeType.transactionUpdated) {
-      // Delay sedikit agar database sudah update penuh
+      // Delay agar database sudah update penuh
       Future.delayed(
         const Duration(milliseconds: 300),
         checkAllBudgets,
@@ -98,21 +84,22 @@ class BudgetNotifierService {
   // MAIN LOGIC
   // ============================================================
 
-  /// Cek semua budget bulan ini dan kirim notifikasi jika perlu.
-  ///
-  /// Dipanggil otomatis saat ada transaksi baru,
-  /// atau bisa dipanggil manual dari UI.
+  /// Cek semua budget aktif dan kirim notifikasi jika perlu.
   Future<void> checkAllBudgets() async {
     if (!_isInitialized) return;
 
     try {
-      final now = DateTime.now();
-      final budgets = await _manageBudget.getBudgetsWithUsage(
-        month: now.month,
-        year: now.year,
-      );
+      // ✅ FIX: Gunakan getActiveBudgetsWithUsage() sesuai API baru
+      // Method ini otomatis:
+      // - Ambil budget yang masih aktif (belum expired/archived)
+      // - Hitung spentAmount aktual dari transaksi dalam periodenya
+      final budgets = await _manageBudget.getActiveBudgetsWithUsage();
 
+      // Loop dan cek setiap budget
       for (final budget in budgets) {
+        // Skip budget yang belum aktif (upcoming)
+        if (!budget.isActive) continue;
+
         await _checkSingleBudget(budget);
       }
     } catch (e) {
@@ -134,17 +121,14 @@ class BudgetNotifierService {
         threshold: 'over',
       );
 
-      // Cek apakah sudah pernah notifikasi hari ini
       if (!_shouldNotify(key)) return;
 
-      // Kirim notifikasi over budget
       await _notificationService.showBudgetWarning(
         categoryName: categoryName,
         percentage: percentage,
         isOverBudget: true,
       );
 
-      // Tandai sudah notifikasi
       await _markNotified(key);
       return;
     }
@@ -169,7 +153,7 @@ class BudgetNotifierService {
     }
 
     // ═══ CASE 3: Di bawah threshold ═══
-    // Reset flag notifikasi agar bisa trigger lagi jika naik ke > 80%
+    // Reset flag agar bisa trigger lagi jika naik ke > 80%
     if (percentage < _warningThreshold) {
       await _resetNotificationFlags(categoryName);
     }
@@ -216,9 +200,9 @@ class BudgetNotifierService {
     }
   }
 
-  /// Reset semua flag notifikasi (utility method).
+  /// Reset semua flag notifikasi.
   ///
-  /// Berguna jika ingin re-trigger semua notifikasi.
+  /// Berguna jika ingin re-trigger semua notifikasi untuk testing.
   Future<void> resetAllFlags() async {
     final keys = _prefs.getKeys();
     for (final key in keys) {

@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
-import 'core/services/bidget_notifier_service.dart';
+import 'core/services/budget_notifier_service.dart';
 import 'domain/usecases/manage_budget.dart';
 
 /// Entry point aplikasi FinTrack.

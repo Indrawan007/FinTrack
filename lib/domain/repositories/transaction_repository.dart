@@ -2,46 +2,69 @@ import 'package:fintrack/core/constants/app_enums.dart';
 
 import '../entites/transaction_entity.dart';
 
-/// Kontrak repository untuk operasi transaksi.
+/// Kontrak repository untuk operasi transaksi keuangan.
 ///
-/// Didefinisikan di domain layer agar tidak bergantung
-/// pada implementasi database tertentu (Dependency Inversion).
+/// Didefinisikan di domain layer agar tidak bergantung pada
+/// implementasi database tertentu (Dependency Inversion Principle).
+///
+/// Implementasi konkret ada di [TransactionRepositoryImpl].
 abstract class TransactionRepository {
   /// Mengambil semua transaksi dengan filter opsional.
   ///
-  /// [startDate] dan [endDate] untuk filter rentang tanggal.
-  /// [type] untuk filter jenis transaksi.
+  /// Parameter opsional:
+  /// - [startDate]: Filter tanggal mulai (inclusive)
+  /// - [endDate]  : Filter tanggal akhir (inclusive)
+  /// - [type]     : Filter jenis transaksi (income/expense)
+  ///
+  /// Return: List transaksi diurutkan dari terbaru ke terlama.
   Future<List<TransactionEntity>> getTransactions({
     DateTime? startDate,
     DateTime? endDate,
     TransactionType? type,
   });
 
-  /// Mengambil transaksi berdasarkan [id].
+  /// Mengambil satu transaksi berdasarkan [id].
+  ///
+  /// Return `null` jika tidak ditemukan.
   Future<TransactionEntity?> getTransactionById(String id);
 
-  /// Menyimpan transaksi baru.
+  /// Menyimpan transaksi baru ke database.
+  ///
+  /// Throws [Exception] jika terjadi error saat insert.
   Future<void> addTransaction(TransactionEntity transaction);
 
   /// Memperbarui transaksi yang sudah ada.
+  ///
+  /// Transaksi dicari berdasarkan `transaction.id`.
   Future<void> updateTransaction(TransactionEntity transaction);
 
   /// Menghapus transaksi berdasarkan [id].
   Future<void> deleteTransaction(String id);
 
-  /// Mendapatkan total pemasukan dalam rentang waktu.
+  /// Menghitung total pemasukan dalam rentang waktu.
+  ///
+  /// Return 0.0 jika tidak ada data.
   Future<double> getTotalIncome({
     required DateTime startDate,
     required DateTime endDate,
   });
 
-  /// Mendapatkan total pengeluaran dalam rentang waktu.
+  /// Menghitung total pengeluaran dalam rentang waktu.
+  ///
+  /// Return 0.0 jika tidak ada data.
   Future<double> getTotalExpense({
     required DateTime startDate,
     required DateTime endDate,
   });
 
-  /// Mendapatkan pengeluaran per kategori untuk chart.
+  /// Mendapatkan agregasi pengeluaran per kategori.
+  ///
+  /// Return: Map dengan key = nama kategori, value = total amount.
+  /// Diurutkan dari nominal terbesar.
+  ///
+  /// Digunakan untuk:
+  /// - Pie chart distribusi pengeluaran
+  /// - Hitung usage budget per kategori
   Future<Map<String, double>> getExpenseByCategory({
     required DateTime startDate,
     required DateTime endDate,

@@ -12,18 +12,13 @@ class BudgetCubit extends Cubit<BudgetState> {
 
   StreamSubscription<DataChangeType>? _dataChangeSubscription;
 
-  int? _lastMonth;
-  int? _lastYear;
-
   BudgetCubit({required ManageBudget manageBudget})
       : _manageBudget = manageBudget,
         super(const BudgetInitial()) {
-    // ✅ Listen perubahan data
     _dataChangeSubscription = DataChangeNotifier().stream.listen(_onDataChange);
   }
 
   void _onDataChange(DataChangeType type) {
-    // Refresh budget saat transaksi berubah (untuk update spentAmount)
     if (type == DataChangeType.transactionAdded ||
         type == DataChangeType.transactionDeleted ||
         type == DataChangeType.transactionUpdated ||
@@ -32,53 +27,53 @@ class BudgetCubit extends Cubit<BudgetState> {
     }
   }
 
-  /// Memuat budget beserta penggunaan aktual.
-  Future<void> loadBudgets({int? month, int? year}) async {
+  /// Muat semua budget aktif.
+  Future<void> loadBudgets() async {
     emit(const BudgetLoading());
 
     try {
-      final now = DateTime.now();
-      final m = month ?? now.month;
-      final y = year ?? now.year;
+      // ✅ Cleanup budget expired dulu & dapatkan summary
+      final expiredBudgets = await _manageBudget.cleanupExpiredBudgets();
 
-      _lastMonth = m;
-      _lastYear = y;
+      // Muat budget aktif yang tersisa
+      final budgets = await _manageBudget.getActiveBudgetsWithUsage();
 
-      final budgets = await _manageBudget.getBudgetsWithUsage(
-        month: m,
-        year: y,
-      );
-      emit(BudgetLoaded(budgets));
+      emit(BudgetLoaded(
+        budgets: budgets,
+        recentlyExpired: expiredBudgets,
+      ));
     } catch (e) {
       emit(BudgetError('Gagal memuat anggaran: ${e.toString()}'));
     }
   }
 
-  /// Reload dengan filter terakhir.
-  Future<void> reload() async {
-    await loadBudgets(month: _lastMonth, year: _lastYear);
-  }
+  Future<void> reload() => loadBudgets();
 
   Future<void> saveBudget(BudgetEntity budget) async {
     try {
       await _manageBudget.saveBudget(budget);
       await reload();
-
-      // ✅ Broadcast
       DataChangeNotifier().notify(DataChangeType.budgetChanged);
     } catch (e) {
       emit(BudgetError('Gagal menyimpan anggaran: ${e.toString()}'));
     }
   }
 
-  Future<void> deleteBudget(String id, {int? month, int? year}) async {
+  Future<void> deleteBudget(String id) async {
     try {
       await _manageBudget.deleteBudget(id);
       await reload();
-
       DataChangeNotifier().notify(DataChangeType.budgetChanged);
     } catch (e) {
       emit(BudgetError('Gagal menghapus anggaran: ${e.toString()}'));
+    }
+  }
+
+  /// Dismiss summary message yang sudah dibaca user.
+  void dismissExpiredSummary() {
+    if (state is BudgetLoaded) {
+      final current = state as BudgetLoaded;
+      emit(current.copyWith(recentlyExpired: []));
     }
   }
 

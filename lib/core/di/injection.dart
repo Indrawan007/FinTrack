@@ -24,10 +24,10 @@ import 'package:fintrack/presentation/cubits/trend/trend_cubit.dart';
 import 'package:get_it/get_it.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../data/repositories/budget_repository.dart';
+import '../../data/repositories/budget_repository_impl.dart';
 import '../../domain/usecases/get_transaction.dart';
 import '../../presentation/theme/theme_cubit.dart';
-import '../services/bidget_notifier_service.dart';
+import '../services/budget_notifier_service.dart';
 
 /// Service Locator global.
 final sl = GetIt.instance;
