@@ -64,67 +64,34 @@ class _BudgetPageState extends State<BudgetPage> {
         ),
         body: BlocBuilder<BudgetCubit, BudgetState>(
           builder: (context, state) {
-            if (state is BudgetLoading) {
-              return const Center(child: CircularProgressIndicator());
-            }
-
-            if (state is BudgetError) {
-              return EmptyState(
-                icon: Icons.error_outline_rounded,
-                title: 'Terjadi Kesalahan',
-                subtitle: state.message,
-              );
-            }
-
-            if (state is BudgetLoaded) {
-              if (state.budgets.isEmpty) {
-                return _EmptyBudgetState(
-                  onAddTap: () => _showAddBudgetSheet(context),
-                );
-              }
-
-              return ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  // === Warning Alerts ===
-                  if (state.overBudgets.isNotEmpty)
-                    _BudgetAlert(
-                      message:
-                          '${state.overBudgets.length} kategori melebihi anggaran!',
-                      color: AppColors.expense,
-                      icon: Icons.warning_rounded,
+            return switch (state) {
+              BudgetLoading() => const Center(
+                  child: CircularProgressIndicator(),
+                ),
+              BudgetError(:final message) => EmptyState(
+                  icon: Icons.error_outline_rounded,
+                  title: 'Terjadi Kesalahan',
+                  subtitle: message,
+                ),
+              BudgetLoaded(:final budgets) => budgets.isEmpty
+                  ? _EmptyBudgetState(
+                      onAddTap: () => _showAddBudgetSheet(context),
+                    )
+                  : _BudgetListView(
+                      state: state,
+                      onEdit: (budget) =>
+                          _showAddBudgetSheet(context, budget: budget),
+                      onDelete: (budget) => _confirmDelete(context, budget),
                     ),
-                  if (state.nearLimitBudgets.isNotEmpty)
-                    _BudgetAlert(
-                      message:
-                          '${state.nearLimitBudgets.length} kategori mendekati batas anggaran.',
-                      color: AppColors.warning,
-                      icon: Icons.info_rounded,
-                    ),
-                  const SizedBox(height: 8),
-
-                  // === Budget Cards ===
-                  ...state.budgets.map(
-                    (budget) => Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: _BudgetCard(
-                        budget: budget,
-                        onEdit: () =>
-                            _showAddBudgetSheet(context, budget: budget),
-                        onDelete: () => _confirmDelete(context, budget),
-                      ),
-                    ),
-                  ),
-                ],
-              );
-            }
-
-            return const SizedBox.shrink();
+              _ => const SizedBox.shrink(),
+            };
           },
         ),
       ),
     );
   }
+
+  // ── Navigation ──────────────────────────────────────────────
 
   void _showAddBudgetSheet(BuildContext context, {BudgetEntity? budget}) {
     showModalBottomSheet(
@@ -138,14 +105,17 @@ class _BudgetPageState extends State<BudgetPage> {
     );
   }
 
-  void _confirmDelete(BuildContext context, BudgetEntity budget) async {
+  Future<void> _confirmDelete(
+    BuildContext context,
+    BudgetEntity budget,
+  ) async {
     final confirmed = await ConfirmDialog.show(
       context,
       title: 'Hapus Anggaran',
       message: 'Hapus anggaran untuk kategori "${budget.categoryName}"?',
     );
 
-    if (confirmed) {
+    if (confirmed && context.mounted) {
       _budgetCubit.deleteBudget(
         budget.id,
         month: budget.month,
@@ -156,10 +126,66 @@ class _BudgetPageState extends State<BudgetPage> {
 }
 
 // ============================================================
-// INTERNAL WIDGETS
+// _BudgetListView
 // ============================================================
 
-/// Card untuk satu item budget dengan progress bar.
+/// Widget daftar budget beserta alert.
+class _BudgetListView extends StatelessWidget {
+  final BudgetLoaded state;
+  final void Function(BudgetEntity) onEdit;
+  final void Function(BudgetEntity) onDelete;
+
+  const _BudgetListView({
+    required this.state,
+    required this.onEdit,
+    required this.onDelete,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        // ── Alerts ──
+        if (state.overBudgets.isNotEmpty)
+          _BudgetAlert(
+            message: '${state.overBudgets.length} kategori melebihi anggaran!',
+            color: AppColors.expense,
+            icon: Icons.warning_rounded,
+          ),
+        if (state.nearLimitBudgets.isNotEmpty)
+          _BudgetAlert(
+            message:
+                '${state.nearLimitBudgets.length} kategori mendekati batas anggaran.',
+            color: AppColors.warning,
+            icon: Icons.info_rounded,
+          ),
+        const SizedBox(height: 8),
+
+        // ── Budget Cards ──
+        ...state.budgets.map(
+          (budget) => Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: _BudgetCard(
+              budget: budget,
+              onEdit: () => onEdit(budget),
+              onDelete: () => onDelete(budget),
+            ),
+          ),
+        ),
+
+        // Bottom spacing agar tidak tertutup nav bar
+        const SizedBox(height: 80),
+      ],
+    );
+  }
+}
+
+// ============================================================
+// _BudgetCard
+// ============================================================
+
+/// Card satu item budget dengan progress bar penggunaan.
 class _BudgetCard extends StatelessWidget {
   final BudgetEntity budget;
   final VoidCallback onEdit;
@@ -173,160 +199,210 @@ class _BudgetCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final percentage = budget.usagePercentage.clamp(0.0, 1.0);
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
+    // Warna progress bergantung kondisi anggaran
     final progressColor = budget.isOverBudget
         ? AppColors.expense
         : budget.isNearLimit
             ? AppColors.warning
             : AppColors.income;
 
+    // Warna border card
+    final borderColor = budget.isOverBudget
+        ? AppColors.expense.withOpacity(0.4)
+        : isDark
+            ? AppColors.darkBorder
+            : AppColors.lightBorder;
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Theme.of(context).cardTheme.color,
+        color: theme.cardTheme.color,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: budget.isOverBudget
-              ? AppColors.expense.withOpacity(0.3)
-              : Theme.of(context).brightness == Brightness.dark
-                  ? AppColors.darkBorder
-                  : AppColors.lightBorder,
-        ),
+        border: Border.all(color: borderColor),
       ),
       child: Column(
         children: [
-          // === Header Row ===
-          Row(
-            children: [
-              // Icon
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: progressColor.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(
-                  Icons.category_rounded,
-                  color: progressColor,
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: 12),
+          // ── Header ──
+          _buildHeader(context, theme, progressColor),
+          const SizedBox(height: 14),
 
-              // Category Name & Amounts
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      budget.categoryName ?? 'Kategori',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontSize: 15,
-                          ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${CurrencyFormatter.format(budget.spentAmount)} '
-                      'dari ${CurrencyFormatter.format(budget.limitAmount)}',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            fontSize: 12,
-                          ),
-                    ),
-                  ],
-                ),
-              ),
-
-              // Status Badge
-              if (budget.isOverBudget)
-                _StatusBadge(
-                  label: 'Melebihi',
-                  color: AppColors.expense,
-                )
-              else if (budget.isNearLimit)
-                _StatusBadge(
-                  label: 'Hampir',
-                  color: AppColors.warning,
-                ),
-
-              // Action Menu
-              PopupMenuButton<String>(
-                onSelected: (value) {
-                  if (value == 'edit') onEdit();
-                  if (value == 'delete') onDelete();
-                },
-                itemBuilder: (_) => [
-                  const PopupMenuItem(
-                    value: 'edit',
-                    child: Row(
-                      children: [
-                        Icon(Icons.edit_rounded, size: 18),
-                        SizedBox(width: 8),
-                        Text('Edit'),
-                      ],
-                    ),
-                  ),
-                  const PopupMenuItem(
-                    value: 'delete',
-                    child: Row(
-                      children: [
-                        Icon(Icons.delete_rounded,
-                            size: 18, color: AppColors.expense),
-                        SizedBox(width: 8),
-                        Text('Hapus',
-                            style: TextStyle(color: AppColors.expense)),
-                      ],
-                    ),
-                  ),
-                ],
-                child: const Icon(Icons.more_vert_rounded, size: 20),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-
-          // === Progress Bar ===
-          Column(
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(
-                  value: percentage,
-                  backgroundColor: progressColor.withOpacity(0.15),
-                  color: progressColor,
-                  minHeight: 8,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    '${(budget.usagePercentage * 100).toStringAsFixed(1)}% digunakan',
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          fontSize: 11,
-                          color: progressColor,
-                        ),
-                  ),
-                  Text(
-                    budget.isOverBudget
-                        ? 'Kelebihan: ${CurrencyFormatter.format(budget.spentAmount - budget.limitAmount)}'
-                        : 'Sisa: ${CurrencyFormatter.format(budget.remainingAmount)}',
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          fontSize: 11,
-                          color: progressColor,
-                          fontWeight: FontWeight.w600,
-                        ),
-                  ),
-                ],
-              ),
-            ],
-          ),
+          // ── Progress Bar ──
+          _buildProgressBar(context, theme, progressColor),
         ],
       ),
     );
   }
+
+  Widget _buildHeader(
+    BuildContext context,
+    ThemeData theme,
+    Color progressColor,
+  ) {
+    return Row(
+      children: [
+        // Icon kategori
+        Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: progressColor.withOpacity(0.12),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(
+            Icons.category_rounded,
+            color: progressColor,
+            size: 20,
+          ),
+        ),
+        const SizedBox(width: 12),
+
+        // Nama kategori & jumlah
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                budget.categoryName ?? 'Kategori',
+                style: theme.textTheme.titleMedium?.copyWith(fontSize: 15),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                '${CurrencyFormatter.format(budget.spentAmount)} '
+                'dari ${CurrencyFormatter.format(budget.limitAmount)}',
+                // ✅ FIX: Gunakan theme.textTheme bukan AppColors
+                style: theme.textTheme.bodyMedium?.copyWith(fontSize: 12),
+              ),
+            ],
+          ),
+        ),
+
+        // Status badge
+        if (budget.isOverBudget)
+          _StatusBadge(label: 'Melebihi', color: AppColors.expense)
+        else if (budget.isNearLimit)
+          _StatusBadge(label: 'Hampir', color: AppColors.warning),
+
+        // Action menu
+        _CardActionMenu(onEdit: onEdit, onDelete: onDelete),
+      ],
+    );
+  }
+
+  Widget _buildProgressBar(
+    BuildContext context,
+    ThemeData theme,
+    Color progressColor,
+  ) {
+    final percentage = budget.usagePercentage.clamp(0.0, 1.0);
+
+    return Column(
+      children: [
+        // Bar
+        ClipRRect(
+          borderRadius: BorderRadius.circular(6),
+          child: LinearProgressIndicator(
+            value: percentage,
+            backgroundColor: progressColor.withOpacity(0.15),
+            valueColor: AlwaysStoppedAnimation<Color>(progressColor),
+            minHeight: 8,
+          ),
+        ),
+        const SizedBox(height: 8),
+
+        // Label bawah progress bar
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              '${(budget.usagePercentage * 100).toStringAsFixed(1)}% digunakan',
+              // ✅ FIX: Warna dari progressColor melalui theme
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontSize: 11,
+                color: progressColor,
+              ),
+            ),
+            Text(
+              budget.isOverBudget
+                  ? 'Lebih: ${CurrencyFormatter.format(budget.spentAmount - budget.limitAmount)}'
+                  : 'Sisa: ${CurrencyFormatter.format(budget.remainingAmount)}',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontSize: 11,
+                color: progressColor,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
 }
 
+// ============================================================
+// _CardActionMenu
+// ============================================================
+
+/// Popup menu aksi (Edit / Hapus) pada card budget.
+class _CardActionMenu extends StatelessWidget {
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
+
+  const _CardActionMenu({required this.onEdit, required this.onDelete});
+
+  @override
+  Widget build(BuildContext context) {
+    // ✅ FIX: Gunakan theme.iconTheme.color bukan AppColors.textSecondary
+    final iconColor = Theme.of(context).iconTheme.color;
+
+    return PopupMenuButton<_CardAction>(
+      onSelected: (action) {
+        switch (action) {
+          case _CardAction.edit:
+            onEdit();
+          case _CardAction.delete:
+            onDelete();
+        }
+      },
+      icon: Icon(Icons.more_vert_rounded, size: 20, color: iconColor),
+      itemBuilder: (_) => [
+        const PopupMenuItem(
+          value: _CardAction.edit,
+          child: Row(
+            children: [
+              Icon(Icons.edit_rounded, size: 18),
+              SizedBox(width: 10),
+              Text('Edit'),
+            ],
+          ),
+        ),
+        PopupMenuItem(
+          value: _CardAction.delete,
+          child: Row(
+            children: [
+              Icon(Icons.delete_rounded, size: 18, color: AppColors.expense),
+              const SizedBox(width: 10),
+              Text(
+                'Hapus',
+                style: TextStyle(color: AppColors.expense),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Enum untuk aksi popup menu card budget.
+enum _CardAction { edit, delete }
+
+// ============================================================
+// _StatusBadge
+// ============================================================
+
+/// Badge status kecil (Melebihi / Hampir) di pojok card.
 class _StatusBadge extends StatelessWidget {
   final String label;
   final Color color;
@@ -336,9 +412,10 @@ class _StatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
+      margin: const EdgeInsets.only(right: 4),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withOpacity(0.12),
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: color.withOpacity(0.3)),
       ),
@@ -354,6 +431,11 @@ class _StatusBadge extends StatelessWidget {
   }
 }
 
+// ============================================================
+// _BudgetAlert
+// ============================================================
+
+/// Banner peringatan di atas daftar budget.
 class _BudgetAlert extends StatelessWidget {
   final String message;
   final Color color;
@@ -395,6 +477,11 @@ class _BudgetAlert extends StatelessWidget {
   }
 }
 
+// ============================================================
+// _EmptyBudgetState
+// ============================================================
+
+/// Widget state kosong saat belum ada budget yang dibuat.
 class _EmptyBudgetState extends StatelessWidget {
   final VoidCallback onAddTap;
 
@@ -402,27 +489,36 @@ class _EmptyBudgetState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        const EmptyState(
-          icon: Icons.savings_rounded,
-          title: 'Belum Ada Anggaran',
-          subtitle:
-              'Tetapkan anggaran per kategori untuk mengontrol pengeluaran',
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const EmptyState(
+              icon: Icons.savings_rounded,
+              title: 'Belum Ada Anggaran',
+              subtitle:
+                  'Tetapkan anggaran per kategori untuk mengontrol pengeluaran',
+            ),
+            const SizedBox(height: 24),
+            ElevatedButton.icon(
+              onPressed: onAddTap,
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('Buat Anggaran'),
+            ),
+          ],
         ),
-        const SizedBox(height: 16),
-        ElevatedButton.icon(
-          onPressed: onAddTap,
-          icon: const Icon(Icons.add_rounded),
-          label: const Text('Buat Anggaran'),
-        ),
-      ],
+      ),
     );
   }
 }
 
-/// Bottom sheet untuk menambah/edit budget.
+// ============================================================
+// _AddBudgetSheet
+// ============================================================
+
+/// Bottom sheet untuk menambah atau mengedit budget.
 class _AddBudgetSheet extends StatefulWidget {
   final BudgetEntity? existingBudget;
 
@@ -438,7 +534,7 @@ class _AddBudgetSheetState extends State<_AddBudgetSheet> {
   late final CategoryCubit _categoryCubit;
   CategoryEntity? _selectedCategory;
 
-  bool get isEditing => widget.existingBudget != null;
+  bool get _isEditing => widget.existingBudget != null;
 
   @override
   void initState() {
@@ -446,7 +542,8 @@ class _AddBudgetSheetState extends State<_AddBudgetSheet> {
     _categoryCubit = sl<CategoryCubit>();
     _categoryCubit.loadCategories(type: TransactionType.expense);
 
-    if (isEditing) {
+    // Pre-fill jika mode edit
+    if (_isEditing) {
       _amountController.text =
           widget.existingBudget!.limitAmount.toStringAsFixed(0);
     }
@@ -461,18 +558,22 @@ class _AddBudgetSheetState extends State<_AddBudgetSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
     return BlocProvider.value(
       value: _categoryCubit,
       child: Container(
         decoration: BoxDecoration(
-          color: Theme.of(context).scaffoldBackgroundColor,
+          // ✅ FIX: Gunakan theme.scaffoldBackgroundColor
+          color: theme.scaffoldBackgroundColor,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
         ),
         padding: EdgeInsets.only(
           left: 20,
           right: 20,
           top: 20,
-          bottom: MediaQuery.of(context).viewInsets.bottom + 20,
+          bottom: MediaQuery.of(context).viewInsets.bottom + 24,
         ),
         child: Form(
           key: _formKey,
@@ -486,77 +587,40 @@ class _AddBudgetSheetState extends State<_AddBudgetSheet> {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: AppColors.lightBorder,
+                    // ✅ FIX: Gunakan theme-aware color
+                    color:
+                        isDark ? AppColors.darkBorder : AppColors.lightBorder,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
               ),
               const SizedBox(height: 16),
 
-              // Title
+              // ── Title ──
               Text(
-                isEditing ? 'Edit Anggaran' : 'Tambah Anggaran',
-                style: Theme.of(context).textTheme.titleLarge,
+                _isEditing ? 'Edit Anggaran' : 'Tambah Anggaran',
+                style: theme.textTheme.titleLarge,
               ),
               const SizedBox(height: 20),
 
-              // Category Picker
-              if (!isEditing) ...[
+              // ── Category Picker (hanya saat tambah baru) ──
+              if (!_isEditing) ...[
                 Text(
                   'Kategori Pengeluaran',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontSize: 14,
-                      ),
+                  style: theme.textTheme.titleMedium?.copyWith(fontSize: 14),
                 ),
                 const SizedBox(height: 8),
-                BlocBuilder<CategoryCubit, CategoryState>(
-                  builder: (context, state) {
-                    if (state is CategoryLoaded) {
-                      return Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: state.categories.map((cat) {
-                          final isSelected = _selectedCategory?.id == cat.id;
-                          return FilterChip(
-                            selected: isSelected,
-                            label: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  IconMapper.getIcon(cat.icon),
-                                  size: 16,
-                                  color: isSelected
-                                      ? Colors.white
-                                      : AppColors.textSecondary,
-                                ),
-                                const SizedBox(width: 4),
-                                Text(cat.name),
-                              ],
-                            ),
-                            onSelected: (_) =>
-                                setState(() => _selectedCategory = cat),
-                            selectedColor: AppColors.primary,
-                            labelStyle: TextStyle(
-                              color: isSelected
-                                  ? Colors.white
-                                  : AppColors.textPrimary,
-                            ),
-                          );
-                        }).toList(),
-                      );
-                    }
-                    return const CircularProgressIndicator();
-                  },
+                _CategoryPicker(
+                  selectedCategory: _selectedCategory,
+                  onSelect: (cat) => setState(() => _selectedCategory = cat),
                 ),
                 const SizedBox(height: 16),
               ],
 
-              // Amount Input
+              // ── Amount Input ──
               Text(
                 'Batas Anggaran',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontSize: 14,
-                    ),
+                style: theme.textTheme.titleMedium?.copyWith(fontSize: 14),
               ),
               const SizedBox(height: 8),
               TextFormField(
@@ -565,14 +629,14 @@ class _AddBudgetSheetState extends State<_AddBudgetSheet> {
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 decoration: const InputDecoration(
                   prefixText: 'Rp ',
-                  hintText: '1.000.000',
+                  hintText: '1000000',
                 ),
                 validator: (value) {
                   if (value == null || value.isEmpty) {
                     return 'Masukkan jumlah anggaran';
                   }
-                  if (double.tryParse(value) == null ||
-                      double.parse(value) <= 0) {
+                  final parsed = double.tryParse(value);
+                  if (parsed == null || parsed <= 0) {
                     return 'Jumlah harus lebih dari 0';
                   }
                   return null;
@@ -580,10 +644,10 @@ class _AddBudgetSheetState extends State<_AddBudgetSheet> {
               ),
               const SizedBox(height: 24),
 
-              // Save Button
+              // ── Save Button ──
               ElevatedButton(
                 onPressed: _saveBudget,
-                child: Text(isEditing ? 'Perbarui' : 'Simpan'),
+                child: Text(_isEditing ? 'Perbarui' : 'Simpan Anggaran'),
               ),
             ],
           ),
@@ -595,7 +659,8 @@ class _AddBudgetSheetState extends State<_AddBudgetSheet> {
   void _saveBudget() {
     if (!_formKey.currentState!.validate()) return;
 
-    if (!isEditing && _selectedCategory == null) {
+    // Validasi kategori (hanya saat tambah baru)
+    if (!_isEditing && _selectedCategory == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Pilih kategori terlebih dahulu'),
@@ -621,5 +686,87 @@ class _AddBudgetSheetState extends State<_AddBudgetSheet> {
 
     context.read<BudgetCubit>().saveBudget(budget);
     Navigator.pop(context);
+  }
+}
+
+// ============================================================
+// _CategoryPicker
+// ============================================================
+
+/// Widget pemilih kategori (chip wrap) untuk form budget.
+class _CategoryPicker extends StatelessWidget {
+  final CategoryEntity? selectedCategory;
+  final void Function(CategoryEntity) onSelect;
+
+  const _CategoryPicker({
+    required this.selectedCategory,
+    required this.onSelect,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<CategoryCubit, CategoryState>(
+      builder: (context, state) {
+        if (state is CategoryLoading) {
+          return const Center(
+            child: Padding(
+              padding: EdgeInsets.all(16),
+              child: CircularProgressIndicator(),
+            ),
+          );
+        }
+
+        if (state is CategoryLoaded) {
+          if (state.categories.isEmpty) {
+            return const Text('Tidak ada kategori pengeluaran.');
+          }
+
+          return Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: state.categories.map((cat) {
+              final isSelected = selectedCategory?.id == cat.id;
+
+              return FilterChip(
+                selected: isSelected,
+                showCheckmark: false,
+                label: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      IconMapper.getIcon(cat.icon),
+                      size: 16,
+                      // ✅ FIX: Gunakan color kondisional
+                      color: isSelected
+                          ? Colors.white
+                          : Theme.of(context).iconTheme.color,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(cat.name),
+                  ],
+                ),
+                onSelected: (_) => onSelect(cat),
+                selectedColor: AppColors.primary,
+                labelStyle: TextStyle(
+                  color: isSelected
+                      ? Colors.white
+                      : Theme.of(context).textTheme.bodyLarge?.color,
+                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                ),
+              );
+            }).toList(),
+          );
+        }
+
+        if (state is CategoryError) {
+          return Text(
+            'Gagal memuat kategori: ${state.message}',
+            style: const TextStyle(color: AppColors.expense),
+          );
+        }
+
+        return const SizedBox.shrink();
+      },
+    );
   }
 }

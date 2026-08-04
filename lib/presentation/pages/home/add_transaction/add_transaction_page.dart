@@ -182,7 +182,7 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
                     decoration: BoxDecoration(
                       color: isSelected ? color.withValues(alpha: 0.1) : null,
                       border: Border.all(
-                        color: isSelected ? color : AppColors.border,
+                        color: isSelected ? color : AppColors.darkBorder,
                         width: isSelected ? 2 : 1,
                       ),
                       borderRadius: BorderRadius.circular(12),
@@ -191,7 +191,8 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
                       child: Text(
                         type.label,
                         style: TextStyle(
-                          color: isSelected ? color : AppColors.textSecondary,
+                          color:
+                              isSelected ? color : AppColors.darkTextSecondary,
                           fontWeight:
                               isSelected ? FontWeight.w600 : FontWeight.w400,
                         ),
@@ -246,7 +247,7 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
                       decoration: BoxDecoration(
                         color: isSelected ? color.withValues(alpha: 0.1) : null,
                         border: Border.all(
-                          color: isSelected ? color : AppColors.border,
+                          color: isSelected ? color : AppColors.darkBorder,
                         ),
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -256,14 +257,17 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
                           Icon(
                             IconMapper.getIcon(category.icon),
                             size: 18,
-                            color: isSelected ? color : AppColors.textSecondary,
+                            color: isSelected
+                                ? color
+                                : AppColors.darkTextSecondary,
                           ),
                           const SizedBox(width: 6),
                           Text(
                             category.name,
                             style: TextStyle(
-                              color:
-                                  isSelected ? color : AppColors.textSecondary,
+                              color: isSelected
+                                  ? color
+                                  : AppColors.darkTextSecondary,
                               fontWeight: isSelected
                                   ? FontWeight.w600
                                   : FontWeight.w400,

@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:excel/excel.dart';
 import 'package:fintrack/core/constants/app_enums.dart';
 import 'package:fintrack/domain/usecases/get_summary.dart';
-import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
@@ -15,29 +14,11 @@ import '../../domain/entites/transaction_entity.dart';
 
 /// Service untuk mengekspor data ke format PDF dan Excel.
 ///
-/// Mendukung dua format export:
-/// - PDF: Laporan visual dengan tabel dan ringkasan
-/// - Excel: Data mentah yang bisa diolah lebih lanjut
-///
-/// Penggunaan:
-/// ```dart
-/// final service = ExportService();
-///
-/// // Export PDF
-/// await service.exportToPdf(
-///   transactions: transactions,
-///   summary: summary,
-///   period: 'Januari 2024',
-/// );
-///
-/// // Export Excel
-/// await service.exportToExcel(
-///   transactions: transactions,
-///   period: 'Januari 2024',
-/// );
-/// ```
+/// Mendukung dua format:
+/// - [exportToPdf] : Laporan visual siap cetak
+/// - [exportToExcel]: Spreadsheet untuk analisis lebih lanjut
 class ExportService {
-  // Warna tema PDF
+  // === PDF Color Palette ===
   static final _primaryColor = PdfColor.fromHex('#2563EB');
   static final _incomeColor = PdfColor.fromHex('#10B981');
   static final _expenseColor = PdfColor.fromHex('#EF4444');
@@ -46,27 +27,37 @@ class ExportService {
   static final _textPrimary = PdfColor.fromHex('#1E293B');
   static final _textSecondary = PdfColor.fromHex('#64748B');
 
-  // Number formatter
+  // === Formatter ===
   static final _currencyFormat = NumberFormat.currency(
     locale: 'id_ID',
     symbol: 'Rp ',
     decimalDigits: 0,
   );
 
+  static final _dateFormat = DateFormat('dd/MM/yyyy');
+  static final _dateTimeFormat = DateFormat('dd/MM/yyyy HH:mm');
+
   // ============================================================
-  // PDF EXPORT
+  // PUBLIC: PDF EXPORT
   // ============================================================
 
-  /// Mengekspor laporan ke format PDF dan membagikannya.
+  /// Mengekspor laporan keuangan ke format PDF.
   ///
-  /// [transactions] - Daftar transaksi yang akan diekspor
-  /// [summary] - Ringkasan keuangan (total income/expense/balance)
-  /// [period] - Label periode laporan (e.g. "Januari 2024")
+  /// Membuat dokumen PDF dengan:
+  /// - Header berisi nama app dan periode
+  /// - Kartu ringkasan (income, expense, balance)
+  /// - Tabel lengkap semua transaksi
+  /// - Footer otomatis
+  ///
+  /// [transactions] : Daftar transaksi yang diekspor
+  /// [summary]      : Ringkasan keuangan (total & per kategori)
+  /// [period]       : Label periode, e.g. "Januari 2024"
   Future<void> exportToPdf({
     required List<TransactionEntity> transactions,
     required FinancialSummary summary,
     required String period,
   }) async {
+    // Load font Google (Inter)
     final pdf = pw.Document(
       theme: pw.ThemeData.withFont(
         base: await PdfGoogleFonts.interRegular(),
@@ -75,47 +66,45 @@ class ExportService {
       ),
     );
 
-    // Buat halaman laporan
     pdf.addPage(
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
         margin: const pw.EdgeInsets.all(32),
+        footer: (context) => _buildPdfFooter(context),
         build: (context) => [
-          // Header
           _buildPdfHeader(period),
           pw.SizedBox(height: 24),
-
-          // Summary Cards
-          _buildPdfSummary(summary),
+          _buildPdfSummary(summary), // ✅ Passing summary
           pw.SizedBox(height: 24),
-
-          // Tabel Transaksi
           _buildPdfTransactionTable(transactions),
-          pw.SizedBox(height: 16),
-
-          // Footer
-          _buildPdfFooter(),
         ],
       ),
     );
 
-    // Simpan ke file sementara
-    final output = await getTemporaryDirectory();
-    final fileName = 'FinTrack_Laporan_$period.pdf'.replaceAll(' ', '_');
-    final file = File('${output.path}/$fileName');
+    // Simpan ke temporary directory
+    final tempDir = await getTemporaryDirectory();
+    final safeperiod = period.replaceAll(' ', '_');
+    final fileName = 'FinTrack_Laporan_$safeperiod.pdf';
+    final file = File('${tempDir.path}/$fileName');
     await file.writeAsBytes(await pdf.save());
 
-    // Share file
+    // Bagikan file
     await Share.shareXFiles(
       [XFile(file.path)],
       subject: 'Laporan Keuangan FinTrack - $period',
+      text: 'Laporan keuangan FinTrack periode $period.',
     );
   }
 
-  /// Membangun header PDF.
+  // ============================================================
+  // PRIVATE: PDF BUILDERS
+  // ============================================================
+
+  /// Membangun header halaman PDF.
   pw.Widget _buildPdfHeader(String period) {
     return pw.Container(
-      padding: const pw.EdgeInsets.all(16),
+      width: double.infinity,
+      padding: const pw.EdgeInsets.all(20),
       decoration: pw.BoxDecoration(
         color: _primaryColor,
         borderRadius: pw.BorderRadius.circular(12),
@@ -123,6 +112,7 @@ class ExportService {
       child: pw.Row(
         mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
         children: [
+          // Kiri: Nama app
           pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
@@ -130,20 +120,21 @@ class ExportService {
                 'FinTrack',
                 style: pw.TextStyle(
                   color: PdfColors.white,
-                  fontSize: 24,
+                  fontSize: 26,
                   fontWeight: pw.FontWeight.bold,
                 ),
               ),
               pw.SizedBox(height: 4),
               pw.Text(
                 'Laporan Keuangan',
-                style: pw.TextStyle(
-                  color: PdfColors.white70,
-                  fontSize: 14,
+                style: const pw.TextStyle(
+                  color: PdfColors.white,
+                  fontSize: 13,
                 ),
               ),
             ],
           ),
+          // Kanan: Periode & tanggal cetak
           pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.end,
             children: [
@@ -157,9 +148,9 @@ class ExportService {
               ),
               pw.SizedBox(height: 4),
               pw.Text(
-                'Dibuat: ${DateFormat('dd/MM/yyyy HH:mm').format(DateTime.now())}',
+                'Dicetak: ${_dateTimeFormat.format(DateTime.now())}',
                 style: const pw.TextStyle(
-                  color: PdfColors.white70,
+                  color: PdfColors.white,
                   fontSize: 10,
                 ),
               ),
@@ -170,11 +161,14 @@ class ExportService {
     );
   }
 
-  /// Membangun section ringkasan keuangan di PDF.
+  /// Membangun section ringkasan keuangan (3 kartu).
+  ///
+  /// Menerima [summary] sebagai parameter untuk menghindari
+  /// ketergantungan pada variabel luar (closure).
   pw.Widget _buildPdfSummary(FinancialSummary summary) {
     return pw.Row(
       children: [
-        Expanded(
+        pw.Expanded(
           child: _buildPdfSummaryCard(
             label: 'Total Pemasukan',
             amount: summary.totalIncome,
@@ -182,7 +176,7 @@ class ExportService {
           ),
         ),
         pw.SizedBox(width: 12),
-        Expanded(
+        pw.Expanded(
           child: _buildPdfSummaryCard(
             label: 'Total Pengeluaran',
             amount: summary.totalExpense,
@@ -190,9 +184,9 @@ class ExportService {
           ),
         ),
         pw.SizedBox(width: 12),
-        Expanded(
+        pw.Expanded(
           child: _buildPdfSummaryCard(
-            label: 'Saldo',
+            label: 'Saldo Bersih',
             amount: summary.balance,
             color: summary.balance >= 0 ? _incomeColor : _expenseColor,
           ),
@@ -201,15 +195,16 @@ class ExportService {
     );
   }
 
+  /// Membangun satu kartu ringkasan PDF.
   pw.Widget _buildPdfSummaryCard({
     required String label,
     required double amount,
     required PdfColor color,
   }) {
     return pw.Container(
-      padding: const pw.EdgeInsets.all(12),
+      padding: const pw.EdgeInsets.all(14),
       decoration: pw.BoxDecoration(
-        border: pw.Border.all(color: _borderColor),
+        border: pw.Border.all(color: _borderColor, width: 0.8),
         borderRadius: pw.BorderRadius.circular(8),
       ),
       child: pw.Column(
@@ -227,7 +222,7 @@ class ExportService {
             _currencyFormat.format(amount),
             style: pw.TextStyle(
               color: color,
-              fontSize: 14,
+              fontSize: 13,
               fontWeight: pw.FontWeight.bold,
             ),
           ),
@@ -236,65 +231,73 @@ class ExportService {
     );
   }
 
-  /// Membangun tabel transaksi di PDF.
+  /// Membangun tabel transaksi lengkap di PDF.
   pw.Widget _buildPdfTransactionTable(List<TransactionEntity> transactions) {
     return pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
+        // Section title
         pw.Text(
-          'Daftar Transaksi',
+          'Daftar Transaksi (${transactions.length} transaksi)',
           style: pw.TextStyle(
-            fontSize: 16,
+            fontSize: 15,
             fontWeight: pw.FontWeight.bold,
             color: _textPrimary,
           ),
         ),
         pw.SizedBox(height: 12),
+
+        // Tabel
         pw.Table(
-          border: pw.TableBorder.all(color: _borderColor, width: 0.5),
+          border: pw.TableBorder.all(
+            color: _borderColor,
+            width: 0.5,
+          ),
           columnWidths: {
-            0: const pw.FlexColumnWidth(2), // Tanggal
-            1: const pw.FlexColumnWidth(2), // Kategori
-            2: const pw.FlexColumnWidth(3), // Catatan
-            3: const pw.FlexColumnWidth(2), // Jenis
-            4: const pw.FlexColumnWidth(2.5), // Jumlah
+            0: const pw.FixedColumnWidth(60), // No
+            1: const pw.FlexColumnWidth(1.8), // Tanggal
+            2: const pw.FlexColumnWidth(1.8), // Kategori
+            3: const pw.FlexColumnWidth(2.5), // Catatan
+            4: const pw.FlexColumnWidth(1.4), // Jenis
+            5: const pw.FlexColumnWidth(2.2), // Jumlah
           },
           children: [
-            // Header row
+            // ── Header ──
             pw.TableRow(
               decoration: pw.BoxDecoration(color: _primaryColor),
               children: [
-                _buildTableHeaderCell('Tanggal'),
-                _buildTableHeaderCell('Kategori'),
-                _buildTableHeaderCell('Catatan'),
-                _buildTableHeaderCell('Jenis'),
-                _buildTableHeaderCell('Jumlah'),
+                _pdfHeaderCell('No'),
+                _pdfHeaderCell('Tanggal'),
+                _pdfHeaderCell('Kategori'),
+                _pdfHeaderCell('Catatan'),
+                _pdfHeaderCell('Jenis'),
+                _pdfHeaderCell('Jumlah'),
               ],
             ),
-            // Data rows
+
+            // ── Data Rows ──
             ...transactions.asMap().entries.map((entry) {
               final index = entry.key;
               final tx = entry.value;
-              final isEven = index % 2 == 0;
               final isIncome = tx.type == TransactionType.income;
+              final amountColor = isIncome ? _incomeColor : _expenseColor;
+              final rowBg = index.isEven ? _lightGray : PdfColors.white;
 
               return pw.TableRow(
-                decoration: isEven ? pw.BoxDecoration(color: _lightGray) : null,
+                decoration: pw.BoxDecoration(color: rowBg),
                 children: [
-                  _buildTableCell(
-                    DateFormat('dd/MM/yyyy').format(tx.date),
+                  _pdfDataCell('${index + 1}'),
+                  _pdfDataCell(_dateFormat.format(tx.date)),
+                  _pdfDataCell(tx.categoryName ?? '-'),
+                  _pdfDataCell(tx.note.isEmpty ? '-' : tx.note),
+                  _pdfDataCell(
+                    isIncome ? 'Masuk' : 'Keluar',
+                    textColor: amountColor,
                   ),
-                  _buildTableCell(tx.categoryName ?? '-'),
-                  _buildTableCell(
-                    tx.note.isEmpty ? '-' : tx.note,
-                  ),
-                  _buildTableCell(
-                    isIncome ? 'Pemasukan' : 'Pengeluaran',
-                    color: isIncome ? _incomeColor : _expenseColor,
-                  ),
-                  _buildTableCell(
-                    '${isIncome ? '+' : '-'} ${_currencyFormat.format(tx.amount)}',
-                    color: isIncome ? _incomeColor : _expenseColor,
+                  _pdfDataCell(
+                    '${isIncome ? '+' : '-'} '
+                    '${_currencyFormat.format(tx.amount)}',
+                    textColor: amountColor,
                     bold: true,
                   ),
                 ],
@@ -306,7 +309,33 @@ class ExportService {
     );
   }
 
-  pw.Widget _buildTableHeaderCell(String text) {
+  /// Membangun footer halaman PDF dengan nomor halaman.
+  pw.Widget _buildPdfFooter(pw.Context context) {
+    return pw.Container(
+      padding: const pw.EdgeInsets.symmetric(vertical: 10),
+      decoration: const pw.BoxDecoration(
+        border: pw.Border(
+          top: pw.BorderSide(color: PdfColors.grey300, width: 0.5),
+        ),
+      ),
+      child: pw.Row(
+        mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+        children: [
+          pw.Text(
+            'FinTrack - Laporan Keuangan Offline',
+            style: const pw.TextStyle(color: PdfColors.grey, fontSize: 9),
+          ),
+          pw.Text(
+            'Halaman ${context.pageNumber} dari ${context.pagesCount}',
+            style: const pw.TextStyle(color: PdfColors.grey, fontSize: 9),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Cell header tabel PDF.
+  pw.Widget _pdfHeaderCell(String text) {
     return pw.Padding(
       padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 10),
       child: pw.Text(
@@ -320,9 +349,10 @@ class ExportService {
     );
   }
 
-  pw.Widget _buildTableCell(
+  /// Cell data tabel PDF.
+  pw.Widget _pdfDataCell(
     String text, {
-    PdfColor? color,
+    PdfColor? textColor,
     bool bold = false,
   }) {
     return pw.Padding(
@@ -330,7 +360,7 @@ class ExportService {
       child: pw.Text(
         text,
         style: pw.TextStyle(
-          color: color ?? _textPrimary,
+          color: textColor ?? _textPrimary,
           fontSize: 9,
           fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal,
         ),
@@ -338,45 +368,19 @@ class ExportService {
     );
   }
 
-  pw.Widget _buildPdfFooter() {
-    return pw.Container(
-      padding: const pw.EdgeInsets.symmetric(vertical: 12),
-      decoration: const pw.BoxDecoration(
-        border: pw.Border(
-          top: pw.BorderSide(color: PdfColors.grey300),
-        ),
-      ),
-      child: pw.Row(
-        mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-        children: [
-          pw.Text(
-            'Dibuat oleh FinTrack',
-            style: const pw.TextStyle(
-              color: PdfColors.grey,
-              fontSize: 9,
-            ),
-          ),
-          pw.Text(
-            'Laporan ini dibuat secara otomatis',
-            style: const pw.TextStyle(
-              color: PdfColors.grey,
-              fontSize: 9,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   // ============================================================
-  // EXCEL EXPORT
+  // PUBLIC: EXCEL EXPORT
   // ============================================================
 
   /// Mengekspor data transaksi ke format Excel (.xlsx).
   ///
-  /// Membuat 2 sheet:
-  /// - 'Transaksi': Data semua transaksi
-  /// - 'Ringkasan': Agregasi per kategori
+  /// Struktur workbook:
+  /// - Sheet **"Transaksi"** : Semua data transaksi dengan format
+  /// - Sheet **"Ringkasan"**  : Agregasi per kategori & overview
+  ///
+  /// [transactions] : Daftar transaksi
+  /// [summary]      : Ringkasan keuangan
+  /// [period]       : Label periode laporan
   Future<void> exportToExcel({
     required List<TransactionEntity> transactions,
     required FinancialSummary summary,
@@ -384,196 +388,367 @@ class ExportService {
   }) async {
     final excel = Excel.createExcel();
 
-    // Hapus default sheet
+    // Hapus sheet default yang dibuat otomatis
     excel.delete('Sheet1');
 
-    // Sheet 1: Semua Transaksi
-    _buildTransactionSheet(excel, transactions);
+    // ── Buat sheet-sheet ──
+    _buildTransactionSheet(
+      excel: excel,
+      transactions: transactions,
+      summary: summary, // ✅ Passing summary
+    );
+    _buildSummarySheet(
+      excel: excel,
+      summary: summary, // ✅ Passing summary
+      period: period,
+    );
 
-    // Sheet 2: Ringkasan
-    _buildSummarySheet(excel, summary, period);
+    // Simpan ke file
+    final tempDir = await getTemporaryDirectory();
+    final safePeriod = period.replaceAll(' ', '_');
+    final fileName = 'FinTrack_Laporan_$safePeriod.xlsx';
+    final file = File('${tempDir.path}/$fileName');
 
-    // Simpan file
-    final output = await getTemporaryDirectory();
-    final fileName = 'FinTrack_Laporan_$period.xlsx'.replaceAll(' ', '_');
-    final file = File('${output.path}/$fileName');
-    await file.writeAsBytes(excel.save()!);
+    final bytes = excel.save();
+    if (bytes == null) {
+      throw Exception('Gagal menyimpan file Excel');
+    }
+    await file.writeAsBytes(bytes);
 
-    // Share file
+    // Bagikan file
     await Share.shareXFiles(
       [XFile(file.path)],
       subject: 'Laporan Keuangan FinTrack - $period',
+      text: 'Data transaksi FinTrack periode $period.',
     );
   }
 
-  /// Membangun sheet 'Transaksi' di Excel.
-  void _buildTransactionSheet(
-    Excel excel,
-    List<TransactionEntity> transactions,
-  ) {
+  // ============================================================
+  // PRIVATE: EXCEL BUILDERS
+  // ============================================================
+
+  /// Membangun sheet "Transaksi" berisi semua data transaksi.
+  ///
+  /// Menerima [summary] sebagai parameter eksplisit untuk
+  /// menghitung baris total di bagian bawah tabel.
+  void _buildTransactionSheet({
+    required Excel excel,
+    required List<TransactionEntity> transactions,
+    required FinancialSummary summary, // ✅ Parameter eksplisit
+  }) {
     final sheet = excel['Transaksi'];
 
-    // Definisi style
+    // ── Cell Styles ──
     final headerStyle = CellStyle(
       bold: true,
       horizontalAlign: HorizontalAlign.Center,
       backgroundColorHex: ExcelColor.fromHexString('#2563EB'),
       fontColorHex: ExcelColor.fromHexString('#FFFFFF'),
     );
-
-    final incomeStyle = CellStyle(
+    final totalLabelStyle = CellStyle(
+      bold: true,
+      backgroundColorHex: ExcelColor.fromHexString('#F1F5F9'),
+    );
+    final incomeTotalStyle = CellStyle(
+      bold: true,
       fontColorHex: ExcelColor.fromHexString('#10B981'),
-      bold: true,
     );
-
-    final expenseStyle = CellStyle(
+    final expenseTotalStyle = CellStyle(
+      bold: true,
       fontColorHex: ExcelColor.fromHexString('#EF4444'),
-      bold: true,
+    );
+    final incomeRowStyle = CellStyle(
+      fontColorHex: ExcelColor.fromHexString('#10B981'),
+    );
+    final expenseRowStyle = CellStyle(
+      fontColorHex: ExcelColor.fromHexString('#EF4444'),
     );
 
-    // Header row
-    final headers = [
+    // ── Header Row (Row 0) ──
+    const headers = [
       'No',
       'Tanggal',
       'Kategori',
       'Jenis',
       'Catatan',
-      'Jumlah (Rp)',
+      'Jumlah (Rp)'
     ];
-
-    for (int i = 0; i < headers.length; i++) {
+    for (int col = 0; col < headers.length; col++) {
       final cell = sheet.cell(
-        CellIndex.indexByColumnRow(columnIndex: i, rowIndex: 0),
+        CellIndex.indexByColumnRow(columnIndex: col, rowIndex: 0),
       );
-      cell.value = TextCellValue(headers[i]);
+      cell.value = TextCellValue(headers[col]);
       cell.cellStyle = headerStyle;
     }
 
-    // Set column widths
+    // ── Column Widths ──
     sheet.setColumnWidth(0, 6); // No
     sheet.setColumnWidth(1, 15); // Tanggal
-    sheet.setColumnWidth(2, 18); // Kategori
+    sheet.setColumnWidth(2, 20); // Kategori
     sheet.setColumnWidth(3, 14); // Jenis
-    sheet.setColumnWidth(4, 30); // Catatan
-    sheet.setColumnWidth(5, 18); // Jumlah
+    sheet.setColumnWidth(4, 35); // Catatan
+    sheet.setColumnWidth(5, 20); // Jumlah
 
-    // Data rows
+    // ── Data Rows ──
     for (int i = 0; i < transactions.length; i++) {
       final tx = transactions[i];
       final row = i + 1;
       final isIncome = tx.type == TransactionType.income;
+      final rowStyle = isIncome ? incomeRowStyle : expenseRowStyle;
 
-      _setCell(sheet, 0, row, TextCellValue('${i + 1}'));
-      _setCell(
+      _setCellValue(sheet, 0, row, TextCellValue('${i + 1}'));
+      _setCellValue(
         sheet,
         1,
         row,
-        TextCellValue(DateFormat('dd/MM/yyyy').format(tx.date)),
+        TextCellValue(_dateFormat.format(tx.date)),
       );
-      _setCell(sheet, 2, row, TextCellValue(tx.categoryName ?? '-'));
-      _setCell(
+      _setCellValue(
+        sheet,
+        2,
+        row,
+        TextCellValue(tx.categoryName ?? '-'),
+      );
+      _setCellValue(
         sheet,
         3,
         row,
         TextCellValue(isIncome ? 'Pemasukan' : 'Pengeluaran'),
-        style: isIncome ? incomeStyle : expenseStyle,
+        style: rowStyle,
       );
-      _setCell(
+      _setCellValue(
         sheet,
         4,
         row,
         TextCellValue(tx.note.isEmpty ? '-' : tx.note),
       );
-      _setCell(
-        sheet,
-        5,
-        row,
+      _setCellValue(
+        sheet, 5, row,
+        // Income positif, expense negatif untuk kalkulasi Excel
         DoubleCellValue(isIncome ? tx.amount : -tx.amount),
-        style: isIncome ? incomeStyle : expenseStyle,
+        style: rowStyle,
       );
     }
 
-    // Total row
-    final totalRow = transactions.length + 2;
-    final totalCell = sheet.cell(
-      CellIndex.indexByColumnRow(columnIndex: 4, rowIndex: totalRow),
-    );
-    totalCell.value = const TextCellValue('TOTAL');
-    totalCell.cellStyle = CellStyle(bold: true);
+    // ── Total Row ──
+    final totalRow = transactions.length + 2; // Satu baris kosong pemisah
 
-    final totalAmountCell = sheet.cell(
-      CellIndex.indexByColumnRow(columnIndex: 5, rowIndex: totalRow),
+    _setCellValue(
+      sheet,
+      4,
+      totalRow,
+      TextCellValue('TOTAL PEMASUKAN'),
+      style: totalLabelStyle,
     );
-    totalAmountCell.value = DoubleCellValue(
-      summary.totalIncome - summary.totalExpense,
+    _setCellValue(
+      sheet, 5, totalRow,
+      DoubleCellValue(summary.totalIncome), // ✅ Gunakan parameter summary
+      style: incomeTotalStyle,
     );
-    totalAmountCell.cellStyle = CellStyle(bold: true);
+
+    _setCellValue(
+      sheet,
+      4,
+      totalRow + 1,
+      TextCellValue('TOTAL PENGELUARAN'),
+      style: totalLabelStyle,
+    );
+    _setCellValue(
+      sheet, 5, totalRow + 1,
+      DoubleCellValue(summary.totalExpense), // ✅ Gunakan parameter summary
+      style: expenseTotalStyle,
+    );
+
+    _setCellValue(
+      sheet,
+      4,
+      totalRow + 2,
+      TextCellValue('SALDO BERSIH'),
+      style: totalLabelStyle,
+    );
+
+    final balanceStyle = CellStyle(
+      bold: true,
+      fontColorHex: ExcelColor.fromHexString(
+        summary.balance >= 0 ? '#10B981' : '#EF4444',
+      ),
+    );
+    _setCellValue(
+      sheet, 5, totalRow + 2,
+      DoubleCellValue(summary.balance), // ✅ Gunakan parameter summary
+      style: balanceStyle,
+    );
   }
 
-  /// Membangun sheet 'Ringkasan' di Excel.
-  void _buildSummarySheet(
-    Excel excel,
-    FinancialSummary summary,
-    String period,
-  ) {
+  /// Membangun sheet "Ringkasan" berisi agregasi keuangan.
+  ///
+  /// [summary] diterima sebagai parameter eksplisit,
+  /// bukan diakses dari scope luar (clean code).
+  void _buildSummarySheet({
+    required Excel excel,
+    required FinancialSummary summary, // ✅ FIX: Parameter eksplisit
+    required String period,
+  }) {
     final sheet = excel['Ringkasan'];
 
-    final headerStyle = CellStyle(
+    // ── Styles ──
+    final titleStyle = CellStyle(
+      bold: true,
+      fontSize: 16,
+      fontColorHex: ExcelColor.fromHexString('#1E293B'),
+    );
+    final sectionHeaderStyle = CellStyle(
       bold: true,
       backgroundColorHex: ExcelColor.fromHexString('#2563EB'),
       fontColorHex: ExcelColor.fromHexString('#FFFFFF'),
     );
-
     final labelStyle = CellStyle(bold: true);
+    final incomeStyle = CellStyle(
+      fontColorHex: ExcelColor.fromHexString('#10B981'),
+      bold: true,
+    );
+    final expenseStyle = CellStyle(
+      fontColorHex: ExcelColor.fromHexString('#EF4444'),
+      bold: true,
+    );
 
-    // Title
-    _setCell(sheet, 0, 0, TextCellValue('LAPORAN KEUANGAN FINTRACK'));
-    _setCell(sheet, 0, 1, TextCellValue('Periode: $period'));
+    // ── Column Widths ──
+    sheet.setColumnWidth(0, 28);
+    sheet.setColumnWidth(1, 22);
+    sheet.setColumnWidth(2, 14);
 
-    // Ringkasan Utama
-    _setCell(sheet, 0, 3, TextCellValue('RINGKASAN'), style: headerStyle);
-    _setCell(sheet, 1, 3, TextCellValue('NOMINAL'), style: headerStyle);
+    // ── Title ──
+    _setCellValue(
+      sheet,
+      0,
+      0,
+      TextCellValue('LAPORAN KEUANGAN FINTRACK'),
+      style: titleStyle,
+    );
+    _setCellValue(sheet, 0, 1, TextCellValue('Periode: $period'));
+    _setCellValue(
+      sheet,
+      0,
+      2,
+      TextCellValue('Dibuat: ${_dateTimeFormat.format(DateTime.now())}'),
+    );
 
-    _setCell(sheet, 0, 4, TextCellValue('Total Pemasukan'), style: labelStyle);
-    _setCell(sheet, 1, 4, DoubleCellValue(summary.totalIncome));
+    // ── Section: Ringkasan Utama (baris 4-7) ──
+    _setCellValue(sheet, 0, 4, TextCellValue('KETERANGAN'),
+        style: sectionHeaderStyle);
+    _setCellValue(sheet, 1, 4, TextCellValue('NOMINAL (Rp)'),
+        style: sectionHeaderStyle);
 
-    _setCell(sheet, 0, 5, TextCellValue('Total Pengeluaran'),
+    _setCellValue(sheet, 0, 5, TextCellValue('Total Pemasukan'),
         style: labelStyle);
-    _setCell(sheet, 1, 5, DoubleCellValue(summary.totalExpense));
+    _setCellValue(
+      sheet, 1, 5,
+      DoubleCellValue(summary.totalIncome), // ✅ Gunakan parameter
+      style: incomeStyle,
+    );
 
-    _setCell(sheet, 0, 6, TextCellValue('Saldo Bersih'), style: labelStyle);
-    _setCell(sheet, 1, 6, DoubleCellValue(summary.balance));
+    _setCellValue(sheet, 0, 6, TextCellValue('Total Pengeluaran'),
+        style: labelStyle);
+    _setCellValue(
+      sheet, 1, 6,
+      DoubleCellValue(summary.totalExpense), // ✅ Gunakan parameter
+      style: expenseStyle,
+    );
 
-    // Pengeluaran per Kategori
-    _setCell(sheet, 0, 8, TextCellValue('PENGELUARAN PER KATEGORI'),
-        style: headerStyle);
-    _setCell(sheet, 1, 8, TextCellValue('NOMINAL'), style: headerStyle);
-    _setCell(sheet, 2, 8, TextCellValue('PERSENTASE'), style: headerStyle);
+    _setCellValue(sheet, 0, 7, TextCellValue('Saldo Bersih'),
+        style: labelStyle);
+    final balanceStyle = CellStyle(
+      bold: true,
+      fontColorHex: ExcelColor.fromHexString(
+        summary.balance >= 0 ? '#10B981' : '#EF4444',
+      ),
+    );
+    _setCellValue(
+      sheet, 1, 7,
+      DoubleCellValue(summary.balance), // ✅ Gunakan parameter
+      style: balanceStyle,
+    );
 
-    int row = 9;
+    // ── Section: Pengeluaran per Kategori (mulai baris 9) ──
+    _setCellValue(
+      sheet,
+      0,
+      9,
+      TextCellValue('KATEGORI PENGELUARAN'),
+      style: sectionHeaderStyle,
+    );
+    _setCellValue(
+      sheet,
+      1,
+      9,
+      TextCellValue('NOMINAL (Rp)'),
+      style: sectionHeaderStyle,
+    );
+    _setCellValue(
+      sheet,
+      2,
+      9,
+      TextCellValue('PERSENTASE'),
+      style: sectionHeaderStyle,
+    );
+
+    // ── Data per Kategori ──
+    int currentRow = 10;
     for (final entry in summary.expenseByCategory.entries) {
-      final percentage = summary.totalExpense > 0
+      final percentage = summary.totalExpense > 0 // ✅ Gunakan parameter
           ? (entry.value / summary.totalExpense * 100)
           : 0.0;
 
-      _setCell(sheet, 0, row, TextCellValue(entry.key));
-      _setCell(sheet, 1, row, DoubleCellValue(entry.value));
-      _setCell(
+      _setCellValue(sheet, 0, currentRow, TextCellValue(entry.key));
+      _setCellValue(
+        sheet,
+        1,
+        currentRow,
+        DoubleCellValue(entry.value),
+        style: expenseStyle,
+      );
+      _setCellValue(
         sheet,
         2,
-        row,
+        currentRow,
         TextCellValue('${percentage.toStringAsFixed(1)}%'),
       );
-      row++;
+
+      currentRow++;
     }
 
-    // Column widths
-    sheet.setColumnWidth(0, 25);
-    sheet.setColumnWidth(1, 18);
-    sheet.setColumnWidth(2, 12);
+    // ── Baris Total Kategori ──
+    if (summary.expenseByCategory.isNotEmpty) {
+      _setCellValue(
+        sheet,
+        0,
+        currentRow + 1,
+        TextCellValue('TOTAL'),
+        style: CellStyle(bold: true),
+      );
+      _setCellValue(
+        sheet, 1, currentRow + 1,
+        DoubleCellValue(summary.totalExpense), // ✅ Gunakan parameter
+        style: expenseStyle,
+      );
+      _setCellValue(
+        sheet,
+        2,
+        currentRow + 1,
+        TextCellValue('100%'),
+        style: CellStyle(bold: true),
+      );
+    }
   }
 
-  void _setCell(
+  // ============================================================
+  // HELPER
+  // ============================================================
+
+  /// Helper untuk mengisi nilai cell Excel.
+  ///
+  /// Memisahkan logika set value & style agar tidak berulang.
+  void _setCellValue(
     Sheet sheet,
     int col,
     int row,
@@ -584,15 +759,8 @@ class ExportService {
       CellIndex.indexByColumnRow(columnIndex: col, rowIndex: row),
     );
     cell.value = value;
-    if (style != null) cell.cellStyle = style;
+    if (style != null) {
+      cell.cellStyle = style;
+    }
   }
-}
-
-// Helper extension untuk pw.Expanded
-extension _ExpandedHelper on pw.Widget {
-  pw.Expanded get expanded => pw.Expanded(child: this);
-}
-
-extension IntExtension on int {
-  pw.Expanded get expanded => pw.Expanded(flex: this, child: pw.SizedBox());
 }

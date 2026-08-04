@@ -83,7 +83,7 @@ class SettingsPage extends StatelessWidget {
           const SizedBox(height: 8),
           _SettingCard(
             icon: Icons.info_rounded,
-            iconColor: AppColors.textSecondary,
+            iconColor: AppColors.darkTextSecondary,
             title: 'FinTrack',
             subtitle: 'Versi 1.0.0 • Aplikasi Pencatatan Keuangan Offline',
             onTap: () {},

@@ -46,12 +46,11 @@ dependencies:
 
   # File System
   path_provider: ^2.1.2
-  share_plus: ^7.2.2
+  share_plus: ^10.0.2
   permission_handler: ^11.3.0
 
   # Backup/Restore
-  file_picker: ^8.0.3
-
+  file_picker: ^8.1.2
   # Preferences (Dark Mode, Settings)
   shared_preferences: ^2.2.3
 
