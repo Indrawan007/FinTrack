@@ -256,6 +256,7 @@ class _TrendLineChartState extends State<TrendLineChart> {
   }
 
   /// Membangun label sumbu X sesuai [dateRange].
+  /// Label sumbu X berdasarkan DateRange.
   Widget _buildBottomLabel(int index, Color labelColor) {
     if (index < 0 || index >= widget.points.length) {
       return const SizedBox.shrink();
@@ -270,12 +271,16 @@ class _TrendLineChartState extends State<TrendLineChart> {
         const days = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
         label = days[(date.weekday - 1) % 7];
         break;
+
       case DateRange.monthly:
-        // "Mg 1", "Mg 2", "Mg 3", "Mg 4"
-        label = 'Mg ${index + 1}';
+        // ✅ FIX: "M1", "M2" bukan "Mg 1", "Mg 2"
+        // Hitung nomor minggu dari tanggal awal bulan
+        final weekNum = ((date.day - 1) / 7).floor() + 1;
+        label = 'M$weekNum';
         break;
+
       case DateRange.yearly:
-        // "Jan", "Feb", ..., "Des"
+        // ✅ FIX: Nama bulan sesuai date.month
         const months = [
           'Jan',
           'Feb',
@@ -292,6 +297,7 @@ class _TrendLineChartState extends State<TrendLineChart> {
         ];
         label = months[(date.month - 1) % 12];
         break;
+
       default:
         label = '${index + 1}';
     }

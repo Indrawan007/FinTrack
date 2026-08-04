@@ -42,7 +42,6 @@ class _BalanceBarChartState extends State<BalanceBarChart> {
     final labelColor =
         isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
 
-    // ✅ FIX: Siapkan warna tooltip sebagai variable
     final tooltipBgColor =
         isDark ? AppColors.darkSurface : AppColors.lightSurface;
 
@@ -56,14 +55,12 @@ class _BalanceBarChartState extends State<BalanceBarChart> {
           enabled: true,
           touchCallback: (FlTouchEvent event, BarTouchResponse? response) {
             setState(() {
-              // Reset saat jari diangkat
               if (event is FlTapUpEvent ||
                   event is FlLongPressEnd ||
                   event is FlPanEndEvent) {
                 _touchedGroupIndex = -1;
                 return;
               }
-              // Set index group yang di-touch
               if (response?.spot != null) {
                 _touchedGroupIndex = response!.spot!.touchedBarGroupIndex;
               }
@@ -71,21 +68,16 @@ class _BalanceBarChartState extends State<BalanceBarChart> {
           },
           handleBuiltInTouches: true,
           touchTooltipData: BarTouchTooltipData(
-            // ✅ FIX: 'tooltipColor' menggantikan 'getTooltipColor'
             tooltipBgColor: tooltipBgColor,
-
-            // ✅ FIX: 'tooltipBorder' tetap sama namanya
             tooltipBorder: BorderSide(
               color: tooltipBorderColor,
               width: 1,
             ),
-
             tooltipRoundedRadius: 10,
             tooltipPadding: const EdgeInsets.symmetric(
               horizontal: 12,
               vertical: 8,
             ),
-
             getTooltipItem: (
               BarChartGroupData group,
               int groupIndex,
@@ -122,7 +114,6 @@ class _BalanceBarChartState extends State<BalanceBarChart> {
 
         // ── Titles ───────────────────────────────────────────
         titlesData: FlTitlesData(
-          // Bawah: label periode
           bottomTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
@@ -132,10 +123,15 @@ class _BalanceBarChartState extends State<BalanceBarChart> {
                 if (index < 0 || index >= widget.points.length) {
                   return const SizedBox.shrink();
                 }
+
+                // ✅ FIX: Panggil method class-level, bukan local function
+                final date = widget.points[index].date;
+                final label = _formatBottomLabel(date);
+
                 return Padding(
                   padding: const EdgeInsets.only(top: 6),
                   child: Text(
-                    'W${index + 1}',
+                    label,
                     style: TextStyle(
                       color: labelColor,
                       fontSize: 10,
@@ -146,14 +142,12 @@ class _BalanceBarChartState extends State<BalanceBarChart> {
               },
             ),
           ),
-          // Kiri: label jumlah
           leftTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
               reservedSize: 56,
               interval: widget.maxValue > 0 ? widget.maxValue / 4 : 250,
               getTitlesWidget: (value, meta) {
-                // Sembunyikan 0 & max agar tidak terpotong
                 if (value == 0 || value == meta.max) {
                   return const SizedBox.shrink();
                 }
@@ -168,7 +162,6 @@ class _BalanceBarChartState extends State<BalanceBarChart> {
               },
             ),
           ),
-          // Sembunyikan axis kanan & atas
           rightTitles: const AxisTitles(
             sideTitles: SideTitles(showTitles: false),
           ),
@@ -188,8 +181,53 @@ class _BalanceBarChartState extends State<BalanceBarChart> {
   }
 
   // ============================================================
-  // HELPERS
+  // HELPERS (Class-level methods)
   // ============================================================
+
+  /// ✅ FIX: Method class-level agar bisa dipanggil dari mana saja.
+  ///
+  /// Format label sumbu X berdasarkan konteks periode data.
+  /// Otomatis mendeteksi apakah data mingguan, bulanan, atau tahunan
+  /// berdasarkan selisih hari antara titik pertama & terakhir.
+  String _formatBottomLabel(DateTime date) {
+    if (widget.points.length <= 1) return _formatDate(date);
+
+    final firstDate = widget.points.first.date;
+    final lastDate = widget.points.last.date;
+    final diffDays = lastDate.difference(firstDate).inDays;
+
+    if (diffDays <= 8) {
+      // Weekly range → nama hari
+      const days = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+      return days[(date.weekday - 1) % 7];
+    } else if (diffDays <= 35) {
+      // Monthly range → "M1", "M2", dst.
+      final weekNum = ((date.day - 1) / 7).floor() + 1;
+      return 'M$weekNum';
+    } else {
+      // Yearly range → nama bulan singkat
+      const months = [
+        'Jan',
+        'Feb',
+        'Mar',
+        'Apr',
+        'Mei',
+        'Jun',
+        'Jul',
+        'Agu',
+        'Sep',
+        'Okt',
+        'Nov',
+        'Des',
+      ];
+      return months[(date.month - 1) % 12];
+    }
+  }
+
+  /// Format tanggal singkat: "4/8"
+  String _formatDate(DateTime date) {
+    return '${date.day}/${date.month}';
+  }
 
   /// Membangun semua group bar dari data [widget.points].
   List<BarChartGroupData> _buildBarGroups() {
@@ -201,23 +239,19 @@ class _BalanceBarChartState extends State<BalanceBarChart> {
       return BarChartGroupData(
         x: index,
         groupVertically: false,
-        // Jarak antar bar dalam satu group
         barsSpace: 4,
         barRods: [
-          // ── Income Bar (kiri) ──
           _buildRod(
             value: point.income,
             color: AppColors.income,
             isTouched: isTouched,
           ),
-          // ── Expense Bar (kanan) ──
           _buildRod(
             value: point.expense,
             color: AppColors.expense,
             isTouched: isTouched,
           ),
         ],
-        // Garis vertikal di bawah group saat di-touch
         showingTooltipIndicators: isTouched ? [0, 1] : [],
       );
     }).toList();
@@ -231,13 +265,11 @@ class _BalanceBarChartState extends State<BalanceBarChart> {
   }) {
     return BarChartRodData(
       toY: value,
-      // Bar yang di-touch lebih opaque
       color: color.withOpacity(isTouched ? 1.0 : 0.72),
       width: 12,
       borderRadius: const BorderRadius.vertical(
         top: Radius.circular(5),
       ),
-      // Gradient subtle pada bar
       gradient: LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,

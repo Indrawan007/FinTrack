@@ -514,6 +514,9 @@ class _PeriodSummaryTable extends StatelessWidget {
               final balance = (p.income as double) - (p.expense as double);
               final isPositive = balance >= 0;
 
+              // ✅ FIX: Label berdasarkan tanggal, bukan "Periode X"
+              final label = _formatPeriodLabel(p.date as DateTime, points);
+
               return Column(
                 children: [
                   Padding(
@@ -524,7 +527,7 @@ class _PeriodSummaryTable extends StatelessWidget {
                     child: Row(
                       children: [
                         Text(
-                          'Periode ${index + 1}',
+                          label,
                           style: theme.textTheme.bodyMedium?.copyWith(
                             fontWeight: FontWeight.w500,
                           ),
@@ -573,6 +576,27 @@ class _PeriodSummaryTable extends StatelessWidget {
         ),
       ],
     );
+  }
+
+  /// Format label periode berdasarkan konteks.
+  String _formatPeriodLabel(DateTime date, List<dynamic> allPoints) {
+    if (allPoints.length <= 1) return DateFormatter.formatShort(date);
+
+    final firstDate = (allPoints.first.date as DateTime);
+    final lastDate = (allPoints.last.date as DateTime);
+    final diffDays = lastDate.difference(firstDate).inDays;
+
+    if (diffDays <= 8) {
+      // Weekly → nama hari + tanggal
+      return DateFormatter.formatRelative(date);
+    } else if (diffDays <= 35) {
+      // Monthly → "Minggu 1", "Minggu 2"
+      final weekNum = ((date.day - 1) / 7).floor() + 1;
+      return 'Minggu $weekNum';
+    } else {
+      // Yearly → nama bulan
+      return DateFormatter.formatMonthYear(date);
+    }
   }
 }
 
