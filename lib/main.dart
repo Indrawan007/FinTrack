@@ -3,10 +3,26 @@ import 'package:fintrack/core/di/injection.dart';
 import 'package:fintrack/core/services/notification_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 /// Entry point aplikasi FinTrack.
+///
+/// Urutan inisialisasi:
+/// 1. Flutter binding
+/// 2. Locale data (untuk format tanggal Bahasa Indonesia)
+/// 3. System UI configuration
+/// 4. Screen orientation
+/// 5. Dependency Injection
+/// 6. Notifikasi
+/// 7. Run app
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // ✅ FIX: Inisialisasi locale data untuk format tanggal Indonesia
+  //
+  // Diperlukan untuk menggunakan DateFormat dengan locale 'id_ID'
+  // seperti: DateFormat('EEEE, d MMMM yyyy', 'id_ID').format(date)
+  await initializeDateFormatting('id_ID', null);
 
   // System UI
   SystemChrome.setSystemUIOverlayStyle(
@@ -22,10 +38,10 @@ void main() async {
     DeviceOrientation.portraitDown,
   ]);
 
-  // Dependency Injection & seed data
+  // Dependency Injection
   await initDependencies();
 
-  // ✅ Inisialisasi notifikasi
+  // Notifikasi
   await NotificationService().initialize();
   await NotificationService().requestPermission();
 
