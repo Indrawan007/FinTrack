@@ -27,6 +27,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../data/repositories/budget_repository.dart';
 import '../../domain/usecases/get_transaction.dart';
 import '../../presentation/theme/theme_cubit.dart';
+import '../services/bidget_notifier_service.dart';
 
 /// Service Locator global.
 final sl = GetIt.instance;
@@ -86,6 +87,9 @@ Future<void> initDependencies() async {
   sl.registerLazySingleton(() => CategoryCubit(manageCategory: sl()));
   sl.registerLazySingleton(() => BudgetCubit(manageBudget: sl()));
   sl.registerLazySingleton(() => TrendCubit(getTrend: sl()));
+  sl.registerLazySingleton<BudgetNotifierService>(
+    () => BudgetNotifierService(),
+  );
 
   // ===== Seed Default Data =====
   final manageCategory = sl<ManageCategory>();

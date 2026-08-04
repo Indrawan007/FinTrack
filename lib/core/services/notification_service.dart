@@ -80,6 +80,7 @@ class NotificationService {
   // BUDGET NOTIFICATIONS
   // ============================================================
 
+  /// Tampilkan notifikasi peringatan anggaran.
   Future<void> showBudgetWarning({
     required String categoryName,
     required double percentage,
@@ -101,15 +102,22 @@ class NotificationService {
         : 'Kategori "$categoryName" sudah '
             '${percentage.toStringAsFixed(1)}% dari batas anggaran.';
 
-    await _showInstant(
+    // ✅ Payload untuk deep link ke Budget page
+    const payload = 'navigate:budget';
+
+    await _plugin.show(
       id: notifId,
       title: title,
       body: body,
-      channelId: _budgetChannelId,
-      channelName: _budgetChannelName,
-      importance: isOverBudget ? Importance.high : Importance.defaultImportance,
-      priority: isOverBudget ? Priority.high : Priority.defaultPriority,
-      color: isOverBudget ? const Color(0xFFEF4444) : const Color(0xFFF59E0B),
+      notificationDetails: _buildDetails(
+        channelId: _budgetChannelId,
+        channelName: _budgetChannelName,
+        importance:
+            isOverBudget ? Importance.high : Importance.defaultImportance,
+        priority: isOverBudget ? Priority.high : Priority.defaultPriority,
+        color: isOverBudget ? const Color(0xFFEF4444) : const Color(0xFFF59E0B),
+      ),
+      payload: payload,
     );
   }
 

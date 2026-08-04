@@ -5,6 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
+import 'core/services/bidget_notifier_service.dart';
+import 'domain/usecases/manage_budget.dart';
+
 /// Entry point aplikasi FinTrack.
 ///
 /// Urutan inisialisasi:
@@ -44,6 +47,11 @@ void main() async {
   // Notifikasi
   await NotificationService().initialize();
   await NotificationService().requestPermission();
+
+  await sl<BudgetNotifierService>().initialize(
+    manageBudget: sl<ManageBudget>(),
+    notificationService: NotificationService(),
+  );
 
   runApp(const FinTrackApp());
 }

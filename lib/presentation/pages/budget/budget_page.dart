@@ -14,6 +14,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../core/services/bidget_notifier_service.dart';
 import '../../../domain/entites/budget_entity.dart';
 import '../../../domain/entites/category_entity.dart';
 
@@ -48,6 +49,26 @@ class _BudgetPageState extends State<BudgetPage> {
         appBar: AppBar(
           title: const Text('Anggaran'),
           actions: [
+            // ✅ Tombol test notifikasi
+            IconButton(
+              icon: const Icon(Icons.notifications_active_rounded),
+              tooltip: 'Cek Notifikasi',
+              onPressed: () async {
+                // Reset flag & cek ulang
+                await sl<BudgetNotifierService>().resetAllFlags();
+                await sl<BudgetNotifierService>().checkAllBudgets();
+
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('✓ Pengecekan anggaran selesai'),
+                      behavior: SnackBarBehavior.floating,
+                      duration: Duration(seconds: 2),
+                    ),
+                  );
+                }
+              },
+            ),
             IconButton(
               icon: const Icon(Icons.add_rounded),
               tooltip: 'Tambah Anggaran',
