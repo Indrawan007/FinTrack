@@ -5,14 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 /// Entry point aplikasi FinTrack.
-///
-/// Urutan inisialisasi:
-/// 1. Flutter binding
-/// 2. System UI
-/// 3. Orientasi
-/// 4. Dependency Injection
-/// 5. Notifikasi
-/// 6. Default data seeding
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -24,16 +16,16 @@ void main() async {
     ),
   );
 
-  // Orientasi portrait only
+  // Portrait only
   await SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
   ]);
 
-  // Dependency Injection
+  // Dependency Injection & seed data
   await initDependencies();
 
-  // Notifikasi
+  // ✅ Inisialisasi notifikasi
   await NotificationService().initialize();
   await NotificationService().requestPermission();
 

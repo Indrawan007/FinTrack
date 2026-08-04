@@ -12,6 +12,7 @@ import 'package:fintrack/presentation/widgets/transaction_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../analytics/analytics_page.dart';
 import 'add_transaction/add_transaction_page.dart';
 import 'history/history_page.dart';
 import 'summary/summary_page.dart';
@@ -58,6 +59,7 @@ class _HomePageState extends State<HomePage> {
             _HomeContent(transactionCubit: _transactionCubit),
             const HistoryPage(),
             const SummaryPage(),
+            const AnalyticsPage(),
             const BudgetPage(),
           ],
         ),
@@ -78,6 +80,10 @@ class _HomePageState extends State<HomePage> {
             BottomNavigationBarItem(
               icon: Icon(Icons.pie_chart_rounded),
               label: AppStrings.navSummary,
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.analytics_rounded),
+              label: 'Analitik',
             ),
             BottomNavigationBarItem(
               icon: Icon(Icons.savings_rounded),

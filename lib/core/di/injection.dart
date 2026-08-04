@@ -24,6 +24,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../data/repositories/budget_repository.dart';
 import '../../domain/usecases/get_transaction.dart';
+import '../../domain/usecases/get_trend.dart';
+import '../../presentation/cubits/trend/trend_cubit.dart';
 import '../../presentation/theme/theme_cubit.dart';
 
 /// Service Locator global.
@@ -69,6 +71,7 @@ Future<void> initDependencies() async {
         budgetRepository: sl(),
         transactionRepository: sl(),
       ));
+  sl.registerLazySingleton(() => GetTrend(sl()));
 
   // ===== Cubits =====
   sl.registerLazySingleton(() => ThemeCubit(sl()));
@@ -81,6 +84,7 @@ Future<void> initDependencies() async {
   sl.registerFactory(() => SummaryCubit(getSummary: sl()));
   sl.registerFactory(() => CategoryCubit(manageCategory: sl()));
   sl.registerFactory(() => BudgetCubit(manageBudget: sl()));
+  sl.registerFactory(() => TrendCubit(getTrend: sl()));
 
   // ===== Seed Default Data =====
   final manageCategory = sl<ManageCategory>();
