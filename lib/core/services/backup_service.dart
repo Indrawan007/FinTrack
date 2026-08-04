@@ -149,7 +149,7 @@ class BackupService {
 
     // Cek SQLite magic header
     final bytes = await file.openRead(0, 16).first;
-    final sqliteHeader = 'SQLite format 3\x00';
+    const sqliteHeader = 'SQLite format 3\x00';
     final headerMatch = String.fromCharCodes(bytes).startsWith(
       sqliteHeader.substring(0, 6),
     );

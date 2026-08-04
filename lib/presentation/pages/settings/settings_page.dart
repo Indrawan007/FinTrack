@@ -33,13 +33,13 @@ class SettingsPage extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         children: [
           // === Section: Tampilan ===
-          _SectionHeader(title: 'Tampilan'),
+          const _SectionHeader(title: 'Tampilan'),
           const SizedBox(height: 8),
           _ThemeToggleCard(),
           const SizedBox(height: 24),
 
           // === Section: Ekspor Laporan ===
-          _SectionHeader(title: 'Ekspor Laporan'),
+          const _SectionHeader(title: 'Ekspor Laporan'),
           const SizedBox(height: 8),
           _SettingCard(
             icon: Icons.picture_as_pdf_rounded,
@@ -59,7 +59,7 @@ class SettingsPage extends StatelessWidget {
           const SizedBox(height: 24),
 
           // === Section: Data & Backup ===
-          _SectionHeader(title: 'Data & Backup'),
+          const _SectionHeader(title: 'Data & Backup'),
           const SizedBox(height: 8),
           _SettingCard(
             icon: Icons.cloud_upload_rounded,
@@ -79,7 +79,7 @@ class SettingsPage extends StatelessWidget {
           const SizedBox(height: 24),
 
           // === Section: Tentang ===
-          _SectionHeader(title: 'Tentang Aplikasi'),
+          const _SectionHeader(title: 'Tentang Aplikasi'),
           const SizedBox(height: 8),
           _SettingCard(
             icon: Icons.info_rounded,
@@ -294,8 +294,7 @@ class _SettingCard extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.onTap,
-    this.trailing,
-  });
+  }) : trailing = null;
 
   @override
   Widget build(BuildContext context) {
@@ -319,7 +318,7 @@ class _SettingCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: iconColor.withOpacity(0.1),
+                color: iconColor.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(icon, color: iconColor, size: 22),

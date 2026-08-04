@@ -211,7 +211,7 @@ class _BudgetCard extends StatelessWidget {
 
     // Warna border card
     final borderColor = budget.isOverBudget
-        ? AppColors.expense.withOpacity(0.4)
+        ? AppColors.expense.withValues(alpha: 0.4)
         : isDark
             ? AppColors.darkBorder
             : AppColors.lightBorder;
@@ -247,7 +247,7 @@ class _BudgetCard extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            color: progressColor.withOpacity(0.12),
+            color: progressColor.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(12),
           ),
           child: Icon(
@@ -280,9 +280,9 @@ class _BudgetCard extends StatelessWidget {
 
         // Status badge
         if (budget.isOverBudget)
-          _StatusBadge(label: 'Melebihi', color: AppColors.expense)
+          const _StatusBadge(label: 'Melebihi', color: AppColors.expense)
         else if (budget.isNearLimit)
-          _StatusBadge(label: 'Hampir', color: AppColors.warning),
+          const _StatusBadge(label: 'Hampir', color: AppColors.warning),
 
         // Action menu
         _CardActionMenu(onEdit: onEdit, onDelete: onDelete),
@@ -304,7 +304,7 @@ class _BudgetCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(6),
           child: LinearProgressIndicator(
             value: percentage,
-            backgroundColor: progressColor.withOpacity(0.15),
+            backgroundColor: progressColor.withValues(alpha: 0.15),
             valueColor: AlwaysStoppedAnimation<Color>(progressColor),
             minHeight: 8,
           ),
@@ -377,12 +377,12 @@ class _CardActionMenu extends StatelessWidget {
             ],
           ),
         ),
-        PopupMenuItem(
+        const PopupMenuItem(
           value: _CardAction.delete,
           child: Row(
             children: [
               Icon(Icons.delete_rounded, size: 18, color: AppColors.expense),
-              const SizedBox(width: 10),
+              SizedBox(width: 10),
               Text(
                 'Hapus',
                 style: TextStyle(color: AppColors.expense),
@@ -415,9 +415,9 @@ class _StatusBadge extends StatelessWidget {
       margin: const EdgeInsets.only(right: 4),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.12),
+        color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color.withOpacity(0.3)),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
       child: Text(
         label,
@@ -453,9 +453,9 @@ class _BudgetAlert extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withOpacity(0.3)),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
       child: Row(
         children: [
