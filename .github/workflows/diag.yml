@@ -96,6 +96,8 @@ jobs:
             grep -E "^EXIT:|Some tests failed|All tests passed|Failed to load|timed out|tests passed" /tmp/test.txt
             echo '--- test gagal ---'
             grep -E "❌" /tmp/test.txt | head -5
+            echo '--- detail kegagalan ---'
+            grep -E -A8 "^Expected:|^  Expected:" /tmp/test.txt | head -40
             echo '--- ekor output ---'
             tail -10 /tmp/test.txt
             echo '```'

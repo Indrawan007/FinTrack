@@ -19,9 +19,8 @@ void main() {
     required TransactionType type,
     required String category,
     String note = '',
-    DateTime? date,
   }) {
-    final when = date ?? DateTime(2026, 12, 20, 10, 30);
+    final when = DateTime(2026, 12, 20, 10, 30);
     return TransactionEntity(
       id: id,
       amount: amount,
@@ -73,15 +72,43 @@ void main() {
     return Excel.decodeBytes(bytes);
   }
 
-  /// Nilai sel sebagai teks, apa pun tipe selnya.
-  String? cellText(Sheet sheet, int column, int row) {
+  /// Teks dari sebuah sel, apa pun tipe `CellValue`-nya.
+  ///
+  /// `CellValue.toString()` milik paket `excel` mengembalikan representasi
+  /// kelas (mis. `TextCellValue(TextSpan(...))`), jadi nilainya dibongkar
+  /// manual sesuai tipenya.
+  String? textOf(Data? cell) {
+    final value = cell?.value;
+
+    return switch (value) {
+      null => null,
+      TextCellValue() => value.value.text,
+      IntCellValue() => value.value.toString(),
+      DoubleCellValue() => value.value.toString(),
+      BoolCellValue() => value.value.toString(),
+      DateCellValue() => value.toString(),
+      _ => value.toString(),
+    };
+  }
+
+  /// Teks semua sel pada satu sheet (untuk pencarian sederhana).
+  List<String> allText(Sheet sheet) {
+    final result = <String>[];
+    for (final row in sheet.rows) {
+      for (final cell in row) {
+        final text = textOf(cell);
+        if (text != null) result.add(text);
+      }
+    }
+    return result;
+  }
+
+  String? cellAt(Sheet sheet, int column, int row) {
     final rows = sheet.rows;
     if (row >= rows.length) return null;
     final cells = rows[row];
     if (column >= cells.length) return null;
-    final value = cells[column]?.value;
-    if (value == null) return null;
-    return value.toString();
+    return textOf(cells[column]);
   }
 
   test('workbook berisi dua sheet: Transaksi dan Ringkasan', () {
@@ -95,52 +122,52 @@ void main() {
 
   test('sheet Transaksi memuat header, baris transaksi, dan total', () {
     final sheet = buildWorkbook().tables[ExportStrings.sheetTransactions]!;
+    final text = allText(sheet);
 
     // Header kolom.
-    final headerRow = sheet.rows.first;
-    final headers = headerRow.map((cell) => cell?.value.toString()).toList();
-    expect(headers, contains(ExportStrings.colDate));
-    expect(headers, contains(ExportStrings.colCategory));
-    expect(headers, contains(ExportStrings.colAmount));
+    expect(text, contains(ExportStrings.colDate));
+    expect(text, contains(ExportStrings.colCategory));
+    expect(text, contains(ExportStrings.colAmount));
 
-    // Isi transaksi: kategori & nominal ikut tertulis.
-    final allText = <String>[];
-    for (final row in sheet.rows) {
-      for (final cell in row) {
-        final value = cell?.value;
-        if (value != null) allText.add(value.toString());
-      }
-    }
-    expect(allText, contains('Gaji'));
-    expect(allText, contains('Makanan'));
-    expect(allText, contains('Transportasi'));
-    expect(allText, anyElement(contains('1500000')));
+    // Isi transaksi.
+    expect(text, contains('Gaji'));
+    expect(text, contains('Makanan'));
+    expect(text, contains('Transportasi'));
+    expect(text, contains('Gaji Desember'));
+
+    // Nominal tertulis sebagai angka 1500000 (boleh 1500000 atau 1500000.0).
+    final amounts = text
+        .map((t) => double.tryParse(t))
+        .whereType<double>()
+        .toList();
+    expect(amounts, contains(1500000.0));
+    expect(amounts, contains(500000.0));
   });
 
   test('sheet Ringkasan memuat total, saldo, dan persentase kategori', () {
     final sheet = buildWorkbook().tables[ExportStrings.sheetSummary]!;
 
-    expect(cellText(sheet, 0, 0), ExportStrings.reportTitleUpper);
-    expect(cellText(sheet, 1, 4), ExportStrings.amountHeaderRp);
+    expect(cellAt(sheet, 0, 0), ExportStrings.reportTitleUpper);
+    expect(cellAt(sheet, 1, 4), ExportStrings.amountHeaderRp);
 
     // Total pemasukan / pengeluaran / saldo ada di kolom B (baris 5-7).
-    expect(cellText(sheet, 0, 5), ExportStrings.totalIncome);
-    expect(cellText(sheet, 1, 5), '1500000.0');
-    expect(cellText(sheet, 0, 6), ExportStrings.totalExpense);
-    expect(cellText(sheet, 1, 6), '600000.0');
-    expect(cellText(sheet, 0, 7), ExportStrings.balance);
-    expect(cellText(sheet, 1, 7), '900000.0');
+    expect(cellAt(sheet, 0, 5), ExportStrings.totalIncome);
+    expect(double.parse(cellAt(sheet, 1, 5)!), 1500000.0);
+    expect(cellAt(sheet, 0, 6), ExportStrings.totalExpense);
+    expect(double.parse(cellAt(sheet, 1, 6)!), 600000.0);
+    expect(cellAt(sheet, 0, 7), ExportStrings.balance);
+    expect(double.parse(cellAt(sheet, 1, 7)!), 900000.0);
 
     // Distribusi kategori + persentase (Makanan 500rb/600rb = 83.3%).
-    expect(cellText(sheet, 0, 10), 'Makanan');
-    expect(cellText(sheet, 1, 10), '500000.0');
-    expect(cellText(sheet, 2, 10), '83.3%');
-    expect(cellText(sheet, 0, 11), 'Transportasi');
-    expect(cellText(sheet, 2, 11), '16.7%');
+    expect(cellAt(sheet, 0, 10), 'Makanan');
+    expect(double.parse(cellAt(sheet, 1, 10)!), 500000.0);
+    expect(cellAt(sheet, 2, 10), '83.3%');
+    expect(cellAt(sheet, 0, 11), 'Transportasi');
+    expect(cellAt(sheet, 2, 11), '16.7%');
 
     // Baris total di bawah daftar kategori.
-    expect(cellText(sheet, 0, 13), ExportStrings.totalRow);
-    expect(cellText(sheet, 2, 13), '100%');
+    expect(cellAt(sheet, 0, 13), ExportStrings.totalRow);
+    expect(cellAt(sheet, 2, 13), '100%');
   });
 
   test('ringkasan tanpa pengeluaran tidak menulis baris total kategori', () {
@@ -157,13 +184,6 @@ void main() {
 
     final sheet = Excel.decodeBytes(Uint8List.fromList(bytes))
         .tables[ExportStrings.sheetSummary]!;
-    final allText = <String>[];
-    for (final row in sheet.rows) {
-      for (final cell in row) {
-        final value = cell?.value;
-        if (value != null) allText.add(value.toString());
-      }
-    }
-    expect(allText, isNot(contains(ExportStrings.totalRow)));
+    expect(allText(sheet), isNot(contains(ExportStrings.totalRow)));
   });
 }
