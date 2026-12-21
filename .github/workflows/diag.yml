@@ -67,17 +67,20 @@ jobs:
             echo '```'
           } >> /tmp/report.md
 
-      - name: Format check
+      - name: Format diff (sementara)
         run: |
           set +e
-          # Read-only: hanya melaporkan file yang belum `dart format`.
-          dart format --output=none --set-exit-if-changed . > /tmp/format.txt 2>&1
-          echo "EXIT:$?" >> /tmp/format.txt
+          dart format . > /tmp/format.txt 2>&1
+          git diff > /tmp/format.diff
           {
             echo
             echo "### dart format"
             echo '```'
-            tail -25 /tmp/format.txt
+            tail -20 /tmp/format.txt
+            echo '```'
+            echo "### diff format"
+            echo '```diff'
+            head -c 30000 /tmp/format.diff
             echo '```'
           } >> /tmp/report.md
 

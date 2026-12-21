@@ -40,26 +40,30 @@ jobs:
       - name: Test & coverage
         run: flutter test --coverage
 
-      # Ringkasan angka coverage ditulis ke halaman job supaya bisa dibaca
-      # tanpa mengunduh artifact.
-      - name: Ringkas coverage
+      # Ringkasan coverage ditulis ke halaman job sekaligus menjadi gate:
+      # build gagal bila line coverage turun di bawah MIN_COVERAGE.
+      #
+      # Ambang ini dinaikkan bertahap mengikuti bertambahnya test — lihat
+      # docs/TODO.md. Turunkan hanya kalau ada alasan yang ditulis di PR.
+      - name: Gate coverage
         if: always()
+        env:
+          MIN_COVERAGE: '55'
         run: |
-          if [ -f coverage/lcov.info ]; then
-            awk -F: '
-              /^LF:/ { lf += $2 }
-              /^LH:/ { lh += $2 }
-              END {
-                if (lf > 0) {
-                  printf "Line coverage: %.1f%% (%d/%d baris)\n", lh * 100 / lf, lh, lf
-                } else {
-                  print "Line coverage: n/a"
-                }
-              }
-            ' coverage/lcov.info | tee -a "$GITHUB_STEP_SUMMARY"
-          else
-            echo "coverage/lcov.info tidak dibuat" | tee -a "$GITHUB_STEP_SUMMARY"
+          set -o pipefail
+          if [ ! -f coverage/lcov.info ]; then
+            echo "coverage/lcov.info tidak dibuat — test gagal?" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
           fi
+          awk -F: -v min="$MIN_COVERAGE" '
+            /^LF:/ { lf += $2 }
+            /^LH:/ { lh += $2 }
+            END {
+              pct = (lf > 0) ? lh * 100 / lf : 0
+              printf "Line coverage: %.1f%% (%d/%d baris), minimum %s%%\n", pct, lh, lf, min
+              exit (pct >= min) ? 0 : 1
+            }
+          ' coverage/lcov.info | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Upload lcov
         if: always()
