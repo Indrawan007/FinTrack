@@ -1,6 +1,6 @@
 import 'package:fintrack/core/constants/app_colors.dart';
-import 'package:fintrack/core/utils/currency_formatter.dart';
 import 'package:fintrack/core/constants/app_strings.dart';
+import 'package:fintrack/core/utils/currency_formatter.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 

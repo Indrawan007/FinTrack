@@ -1,7 +1,7 @@
 import 'package:fintrack/core/constants/app_colors.dart';
+import 'package:fintrack/core/constants/app_strings.dart';
 import 'package:fintrack/presentation/cubits/budget/budget_state.dart';
 import 'package:fintrack/presentation/widgets/empty_state.dart';
-import 'package:fintrack/core/constants/app_strings.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../domain/entities/budget_entity.dart';

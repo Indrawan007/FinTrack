@@ -5,7 +5,6 @@ import 'package:fintrack/presentation/pages/home/home_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-// ✅ Import flutter_localizations
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'presentation/theme/theme_cubit.dart';

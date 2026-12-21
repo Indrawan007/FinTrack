@@ -19,6 +19,9 @@ linter:
     # Pastikan widget yang menerima key punya constructor const-friendly.
     - prefer_const_declarations
 
+    # Urutan import: dart: → package: → relatif, alfabetis di tiap kelompok.
+    - directives_ordering
+
     # Cegah perbandingan yang selalu bernilai sama.
     - unrelated_type_equality_checks
 
