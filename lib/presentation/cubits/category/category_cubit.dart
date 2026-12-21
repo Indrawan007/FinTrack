@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:fintrack/core/constants/app_enums.dart';
 import 'package:fintrack/core/services/data_change_notifier.dart';
+import 'package:fintrack/core/utils/app_logger.dart';
 import 'package:fintrack/domain/usecases/manage_category.dart';
 import 'package:fintrack/presentation/cubits/category/category_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -42,7 +43,13 @@ class CategoryCubit extends Cubit<CategoryState> {
       final categories = await _manageCategory.getAll(type: type);
       if (isClosed) return;
       emit(CategoryLoaded(categories));
-    } catch (e) {
+    } catch (e, stackTrace) {
+      AppLogger.error(
+        'Gagal memuat kategori',
+        error: e,
+        stackTrace: stackTrace,
+        name: 'CategoryCubit',
+      );
       if (isClosed) return;
       emit(CategoryError('Gagal memuat kategori: ${e.toString()}'));
     }
@@ -56,7 +63,13 @@ class CategoryCubit extends Cubit<CategoryState> {
     try {
       await _manageCategory.add(category);
       DataChangeNotifier().notify(DataChangeType.categoryChanged);
-    } catch (e) {
+    } catch (e, stackTrace) {
+      AppLogger.error(
+        'Gagal menambahkan kategori',
+        error: e,
+        stackTrace: stackTrace,
+        name: 'CategoryCubit',
+      );
       if (isClosed) return;
       emit(CategoryError('Gagal menambahkan kategori: ${e.toString()}'));
     }
@@ -67,7 +80,13 @@ class CategoryCubit extends Cubit<CategoryState> {
     try {
       await _manageCategory.delete(id);
       DataChangeNotifier().notify(DataChangeType.categoryChanged);
-    } catch (e) {
+    } catch (e, stackTrace) {
+      AppLogger.error(
+        'Gagal menghapus kategori',
+        error: e,
+        stackTrace: stackTrace,
+        name: 'CategoryCubit',
+      );
       if (isClosed) return;
       emit(CategoryError('Gagal menghapus kategori: ${e.toString()}'));
     }

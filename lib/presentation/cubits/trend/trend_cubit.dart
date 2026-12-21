@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:fintrack/core/constants/app_enums.dart';
 import 'package:fintrack/core/services/data_change_notifier.dart';
+import 'package:fintrack/core/utils/app_logger.dart';
 import 'package:fintrack/domain/usecases/get_trend.dart';
 import 'package:fintrack/presentation/cubits/trend/trend_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -36,7 +37,13 @@ class TrendCubit extends Cubit<TrendState> {
       final points = await _getTrend(dateRange);
       if (isClosed) return;
       emit(TrendLoaded(points: points, selectedRange: dateRange));
-    } catch (e) {
+    } catch (e, stackTrace) {
+      AppLogger.error(
+        'Gagal memuat data trend',
+        error: e,
+        stackTrace: stackTrace,
+        name: 'TrendCubit',
+      );
       if (isClosed) return;
       emit(TrendError('Gagal memuat data trend: ${e.toString()}'));
     }

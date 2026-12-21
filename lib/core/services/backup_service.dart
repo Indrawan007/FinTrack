@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:fintrack/core/utils/app_logger.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -102,7 +103,13 @@ class BackupService {
         success: true,
         message: 'Backup berhasil dibuat: $backupName',
       );
-    } catch (e) {
+    } catch (e, stackTrace) {
+      AppLogger.error(
+        'Backup database gagal',
+        error: e,
+        stackTrace: stackTrace,
+        name: 'BackupService',
+      );
       return BackupResult(
         success: false,
         message: 'Backup gagal: ${e.toString()}',
@@ -153,7 +160,13 @@ class BackupService {
         message:
             'Restore berhasil! Silakan restart aplikasi untuk memuat data.',
       );
-    } catch (e) {
+    } catch (e, stackTrace) {
+      AppLogger.error(
+        'Restore database gagal',
+        error: e,
+        stackTrace: stackTrace,
+        name: 'BackupService',
+      );
       return BackupResult(
         success: false,
         message: 'Restore gagal: ${e.toString()}',
@@ -299,7 +312,13 @@ class BackupService {
       }
 
       return const BackupResult(success: true, message: 'File valid');
-    } catch (e) {
+    } catch (e, stackTrace) {
+      AppLogger.error(
+        'File backup tidak dapat dibaca',
+        error: e,
+        stackTrace: stackTrace,
+        name: 'BackupService',
+      );
       return BackupResult(
         success: false,
         message: 'File backup tidak dapat dibaca: ${e.toString()}',

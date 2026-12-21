@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:fintrack/app.dart';
 import 'package:fintrack/core/di/injection.dart';
@@ -15,6 +16,7 @@ import 'domain/usecases/manage_budget.dart';
 /// Entry point aplikasi FinTrack.
 ///
 /// Urutan inisialisasi (blocking — harus selesai sebelum UI tampil):
+/// 0. Penangkap error global (`_installErrorHandlers`)
 /// 1. Flutter binding + native splash
 /// 2. Locale data (untuk format tanggal Bahasa Indonesia)
 /// 3. System UI configuration
@@ -26,6 +28,7 @@ import 'domain/usecases/manage_budget.dart';
 /// izin notifikasi.
 void main() async {
   final binding = WidgetsFlutterBinding.ensureInitialized();
+  _installErrorHandlers();
   FlutterNativeSplash.preserve(widgetsBinding: binding);
 
   // ✅ FIX: Inisialisasi locale data untuk format tanggal Indonesia
@@ -52,6 +55,42 @@ void main() async {
 
   // …notifikasi disiapkan di belakang layar.
   unawaited(_initializeNotifications());
+}
+
+/// Pasang penangkap error global.
+///
+/// Ada dua jalur error yang tidak tertangkap `try/catch` biasa:
+/// - [FlutterError.onError] untuk error di fase build/layout/paint.
+/// - [PlatformDispatcher.onError] untuk error asinkron yang lolos dari
+///   `Future`/`Timer` (mis. dari plugin atau callback tanpa `await`).
+///
+/// Keduanya diteruskan ke [AppLogger] supaya tidak hilang tanpa jejak di
+/// release, lalu handler bawaan tetap dipanggil agar layar merah/log debug
+/// Flutter tidak hilang saat pengembangan.
+void _installErrorHandlers() {
+  final previousOnError = FlutterError.onError;
+
+  FlutterError.onError = (details) {
+    AppLogger.error(
+      'FlutterError: ${details.exceptionAsString()}',
+      error: details.exception,
+      stackTrace: details.stack,
+      name: 'FlutterError',
+    );
+    previousOnError?.call(details);
+  };
+
+  PlatformDispatcher.instance.onError = (error, stackTrace) {
+    AppLogger.error(
+      'Error asinkron tak tertangani',
+      error: error,
+      stackTrace: stackTrace,
+      name: 'PlatformDispatcher',
+    );
+    // Sudah dicatat di atas; `true` mencegah error yang sama dilaporkan dua
+    // kali oleh pelaporan bawaan Flutter.
+    return true;
+  };
 }
 
 /// Inisialisasi notifikasi + pemantau anggaran.

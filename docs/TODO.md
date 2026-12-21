@@ -23,10 +23,13 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       (`transaction_entity.dart`, `budget_entity.dart`, DAO)
 - [ ] **Edit transaksi belum ada UI** padahal `updateTransaction` + `AppStrings.editTransaction`
       sudah tersedia. Tambah halaman edit + emit `DataChangeType.transactionUpdated`.
-- [ ] **Tidak ada global error handler.** Pasang `FlutterError.onError` dan
-      `PlatformDispatcher.instance.onError` di `main.dart` → `AppLogger`.
-- [ ] **15 `catch (e)` tanpa stack trace.** Ganti ke `catch (e, st)` lalu teruskan
-      `stackTrace` ke `AppLogger.error` di cubit.
+- [x] **Tidak ada global error handler.** `FlutterError.onError` (framework) dan
+      `PlatformDispatcher.instance.onError` (async) kini meneruskan ke `AppLogger`
+      lalu memanggil handler bawaan. (`lib/main.dart`) — 2026-12-21
+- [x] **15 `catch (e)` tanpa stack trace.** Semua menjadi `catch (e, stackTrace)`
+      dan dicatat lewat `AppLogger.error` di `BudgetCubit`, `CategoryCubit`,
+      `SummaryCubit`, `TrendCubit`, `BackupService`, dan `SettingsPage`;
+      sebelumnya kegagalan ini senyap di release. — 2026-12-21
 
 ## P1 — performa
 

@@ -2,6 +2,7 @@ import 'package:fintrack/core/constants/app_colors.dart';
 import 'package:fintrack/core/di/injection.dart';
 import 'package:fintrack/core/services/backup_service.dart';
 import 'package:fintrack/core/services/export_service.dart';
+import 'package:fintrack/core/utils/app_logger.dart';
 import 'package:fintrack/core/utils/date_formatter.dart';
 import 'package:fintrack/core/utils/extensions.dart';
 import 'package:fintrack/domain/usecases/get_summary.dart';
@@ -119,7 +120,13 @@ class SettingsPage extends StatelessWidget {
         summary: summary,
         period: DateFormatter.formatMonthYear(now),
       );
-    } catch (e) {
+    } catch (e, stackTrace) {
+      AppLogger.error(
+        'Export PDF gagal',
+        error: e,
+        stackTrace: stackTrace,
+        name: 'SettingsPage',
+      );
       if (context.mounted) {
         _showErrorSnackbar(context, 'Export gagal: ${e.toString()}');
       }
@@ -152,7 +159,13 @@ class SettingsPage extends StatelessWidget {
         summary: summary,
         period: DateFormatter.formatMonthYear(now),
       );
-    } catch (e) {
+    } catch (e, stackTrace) {
+      AppLogger.error(
+        'Export Excel gagal',
+        error: e,
+        stackTrace: stackTrace,
+        name: 'SettingsPage',
+      );
       if (context.mounted) {
         _showErrorSnackbar(context, 'Export gagal: ${e.toString()}');
       }

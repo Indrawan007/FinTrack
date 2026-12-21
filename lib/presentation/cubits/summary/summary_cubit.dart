@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fintrack/core/services/data_change_notifier.dart';
+import 'package:fintrack/core/utils/app_logger.dart';
 import 'package:fintrack/core/utils/extensions.dart';
 import 'package:fintrack/domain/usecases/get_summary.dart';
 import 'package:fintrack/presentation/cubits/summary/summary_state.dart';
@@ -56,7 +57,13 @@ class SummaryCubit extends Cubit<SummaryState> {
       final summary = await _getSummary(startDate: start, endDate: end);
       if (isClosed) return;
       emit(SummaryLoaded(summary));
-    } catch (e) {
+    } catch (e, stackTrace) {
+      AppLogger.error(
+        'Gagal memuat ringkasan',
+        error: e,
+        stackTrace: stackTrace,
+        name: 'SummaryCubit',
+      );
       if (isClosed) return;
       emit(SummaryError('Gagal memuat ringkasan: ${e.toString()}'));
     }

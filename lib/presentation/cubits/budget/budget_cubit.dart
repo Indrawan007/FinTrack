@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fintrack/core/services/data_change_notifier.dart';
+import 'package:fintrack/core/utils/app_logger.dart';
 import 'package:fintrack/domain/usecases/manage_budget.dart';
 import 'package:fintrack/presentation/cubits/budget/budget_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -46,7 +47,13 @@ class BudgetCubit extends Cubit<BudgetState> {
         budgets: budgets,
         recentlyExpired: expiredBudgets,
       ));
-    } catch (e) {
+    } catch (e, stackTrace) {
+      AppLogger.error(
+        'Gagal memuat anggaran',
+        error: e,
+        stackTrace: stackTrace,
+        name: 'BudgetCubit',
+      );
       if (isClosed) return;
       emit(BudgetError('Gagal memuat anggaran: ${e.toString()}'));
     }
@@ -89,7 +96,13 @@ class BudgetCubit extends Cubit<BudgetState> {
 
       DataChangeNotifier().notify(DataChangeType.budgetChanged);
       return true;
-    } catch (e) {
+    } catch (e, stackTrace) {
+      AppLogger.error(
+        'Gagal menyimpan anggaran',
+        error: e,
+        stackTrace: stackTrace,
+        name: 'BudgetCubit',
+      );
       if (!isClosed) {
         emit(BudgetError('Gagal menyimpan anggaran: ${e.toString()}'));
       }
@@ -101,7 +114,13 @@ class BudgetCubit extends Cubit<BudgetState> {
     try {
       await _manageBudget.deleteBudget(id);
       DataChangeNotifier().notify(DataChangeType.budgetChanged);
-    } catch (e) {
+    } catch (e, stackTrace) {
+      AppLogger.error(
+        'Gagal menghapus anggaran',
+        error: e,
+        stackTrace: stackTrace,
+        name: 'BudgetCubit',
+      );
       if (isClosed) return;
       emit(BudgetError('Gagal menghapus anggaran: ${e.toString()}'));
     }
