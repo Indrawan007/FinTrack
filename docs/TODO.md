@@ -268,15 +268,17 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       seluruh file diformat (165 file, 0 berubah). — 2026-12-21
 - [x] **Publikasikan coverage**: `flutter test --coverage` + ringkasan angka
       line coverage di halaman job + artifact `coverage-lcov` (7 hari).
-      Angka per 2026-12-21: **86,8% baris (3392/3906)** — naik dari 84,7%
-      (3310/3906), 81,1%, 73,6%, 72,4%, 55,1%, dan 46,0% sebelumnya, setelah
+      Angka per 2026-12-21: **87,9% baris (3433/3906)** — naik dari 86,8%
+      (3392/3906), 84,7%, 81,1%, 73,6%, 72,4%, 55,1%, dan 46,0% sebelumnya,
+      setelah
       test backup/export, widget test halaman, `NotificationService`, widget
       anggaran, kedua repository, migrasi `budgets` v3,
-      `SeeAllTransactionsCard`, `BudgetSummaryDialog`, halaman anggaran, dan
-      test model budget/transaksi ditambahkan.
+      `SeeAllTransactionsCard`, `BudgetSummaryDialog`, halaman anggaran, test
+      model budget/transaksi, `HomeTransactionList`, dan
+      `TransactionEntity.copyWith` ditambahkan.
 - [x] **Ambang coverage minimum**: langkah `Gate coverage` di `ci.yml`
-      memasang `MIN_COVERAGE` — 55% saat dipasang, lalu 70%, 80%, 83%, dan
-      kini **85%** (angka aktual 86,8%, sisa ruang ~1,8 poin).
+      memasang `MIN_COVERAGE` — 55% saat dipasang, lalu 70%, 80%, 83%, 85%,
+      dan kini **86%** (angka aktual 87,9%, sisa ruang ~1,9 poin).
       Build gagal bila `lcov.info` tidak dibuat atau line coverage di bawah
       ambang. Naikkan bertahap mengikuti bertambahnya test. — 2026-12-21
 - [x] **Celah coverage terbesar** ditutup: `category_repository_impl` dan
@@ -302,8 +304,18 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       notifikasi manual) dan model (fromMap/fromEntity/toMap/toEntity,
       default `is_archived`, nominal `double` dari SQLite, tipe teks → enum,
       note `null` → string kosong). Yang masih terendah sekarang
-      `injection.dart` (2,3%), `transaction_entity.dart` (52,2%), dan
-      `home_transaction_list.dart` (53,1%). — 2026-12-21
+      `injection.dart` (2,3%). — 2026-12-21
+- [x] **Cakupan terendah berikutnya ditutup** — 16 kasus baru:
+      `HomeTransactionList` (10: state awal/loading tanpa `pumpAndSettle` karena
+      indikator berputar terus, error + tombol coba lagi memanggil cubit,
+      daftar kosong, batas `maxTransactions`, kartu "Lihat Semua" muncul/tidak
+      + callback, hapus lewat geser kartu dengan & tanpa konfirmasi + snackbar,
+      tema gelap) dan `TransactionEntity.copyWith` (6: kesetaraan, tiap field
+      diganti satu per satu, salinan tanpa argumen, objek asal tidak berubah,
+      field opsional `null`). Sisa terendah: `injection.dart` (2,3%),
+      `transaction_category_selector.dart` (59,6%),
+      `expense_pie_chart.dart` (60,5%), `category_selector.dart` (63,6%),
+      `money_integer_migration.dart` (69,4%). — 2026-12-21
 - [ ] **`injection.dart` sulit diuji** karena seluruh registrasi terjadi di
       `configureDependencies()` yang menyentuh database/plugin; cakupannya
       bisa dinaikkan lewat satu test yang memasang fake `AppDatabase`.
