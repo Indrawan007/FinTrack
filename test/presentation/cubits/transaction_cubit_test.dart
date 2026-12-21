@@ -1,0 +1,156 @@
+import 'package:bloc_test/bloc_test.dart';
+import 'package:fintrack/core/constants/app_enums.dart';
+import 'package:fintrack/domain/entities/transaction_entity.dart';
+import 'package:fintrack/domain/entities/transaction_page.dart';
+import 'package:fintrack/domain/usecases/add_transaction.dart';
+import 'package:fintrack/domain/usecases/delete_transaction.dart';
+import 'package:fintrack/domain/usecases/get_transaction.dart';
+import 'package:fintrack/presentation/cubits/transaction/transaction_cubit.dart';
+import 'package:fintrack/presentation/cubits/transaction/transaction_state.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+TransactionEntity transaction(String id, double amount) {
+  return TransactionEntity(
+    id: id,
+    amount: amount,
+    type: TransactionType.expense,
+    categoryId: 'cat-1',
+    categoryName: 'Makanan',
+    note: '',
+    date: DateTime(2026, 3, 5),
+    createdAt: DateTime(2026, 3, 5),
+  );
+}
+
+/// Fake use case: mengembalikan halaman sesuai urutan pemanggilan.
+class FakeGetTransactions implements GetTransactions {
+  FakeGetTransactions(this.pages);
+
+  final List<TransactionPage> pages;
+  int calls = 0;
+
+  @override
+  Future<TransactionPage> call({
+    DateTime? startDate,
+    DateTime? endDate,
+    TransactionType? type,
+    int? limit,
+    int? offset,
+  }) async {
+    final index = calls < pages.length ? calls : pages.length - 1;
+    calls++;
+    return pages[index];
+  }
+}
+
+class FakeAddTransaction implements AddTransaction {
+  bool called = false;
+
+  @override
+  Future<void> call(TransactionEntity transaction) async {
+    called = true;
+  }
+}
+
+class FakeDeleteTransaction implements DeleteTransaction {
+  bool called = false;
+
+  @override
+  Future<void> call(String id) async {
+    called = true;
+  }
+}
+
+void main() {
+  TransactionCubit buildCubit(List<TransactionPage> pages) {
+    return TransactionCubit(
+      getTransactions: FakeGetTransactions(pages),
+      addTransaction: FakeAddTransaction(),
+      deleteTransaction: FakeDeleteTransaction(),
+    );
+  }
+
+  final firstPage = TransactionPage(
+    transactions: [transaction('1', 100), transaction('2', 200)],
+    totalIncome: 500,
+    totalExpense: 300,
+    hasMore: true,
+  );
+
+  final secondPage = TransactionPage(
+    transactions: [transaction('3', 300)],
+    totalIncome: 500,
+    totalExpense: 600,
+    hasMore: false,
+  );
+
+  group('TransactionCubit.loadTransactions', () {
+    blocTest<TransactionCubit, TransactionState>(
+      'memuat halaman pertama beserta flag hasMore',
+      build: () => buildCubit([firstPage]),
+      act: (cubit) => cubit.loadTransactions(),
+      expect: () => [
+        isA<TransactionLoading>(),
+        isA<TransactionLoaded>(),
+      ],
+      verify: (cubit) {
+        final state = cubit.state as TransactionLoaded;
+
+        expect(state.transactions, hasLength(2));
+        expect(state.hasMore, isTrue);
+        expect(state.isLoadingMore, isFalse);
+        expect(state.totalIncome, 500);
+        expect(state.balance, 200);
+      },
+    );
+  });
+
+  group('TransactionCubit.loadMore', () {
+    blocTest<TransactionCubit, TransactionState>(
+      'menambahkan halaman berikutnya ke daftar',
+      build: () => buildCubit([firstPage, secondPage]),
+      act: (cubit) async {
+        await cubit.loadTransactions();
+        await cubit.loadMore();
+      },
+      expect: () => [
+        isA<TransactionLoading>(),
+        isA<TransactionLoaded>(),
+        isA<TransactionLoaded>(),
+        isA<TransactionLoaded>(),
+      ],
+      verify: (cubit) {
+        final state = cubit.state as TransactionLoaded;
+
+        expect(state.transactions.map((tx) => tx.id), ['1', '2', '3']);
+        expect(state.hasMore, isFalse);
+        expect(state.isLoadingMore, isFalse);
+        // Total mengikuti rentang, bukan jumlah baris yang dimuat.
+        expect(state.totalIncome, 500);
+        expect(state.totalExpense, 600);
+      },
+    );
+
+    blocTest<TransactionCubit, TransactionState>(
+      'diabaikan bila tidak ada halaman lagi',
+      build: () => buildCubit([
+        TransactionPage(
+          transactions: [transaction('1', 100)],
+          hasMore: false,
+        ),
+      ]),
+      act: (cubit) async {
+        await cubit.loadTransactions();
+        await cubit.loadMore();
+      },
+      expect: () => [
+        isA<TransactionLoading>(),
+        isA<TransactionLoaded>(),
+      ],
+      verify: (cubit) {
+        final state = cubit.state as TransactionLoaded;
+        expect(state.transactions, hasLength(1));
+      },
+    );
+  });
+}

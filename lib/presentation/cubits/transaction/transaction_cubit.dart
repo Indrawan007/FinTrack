@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:fintrack/core/constants/app_enums.dart';
 import 'package:fintrack/core/services/data_change_notifier.dart';
+import 'package:fintrack/core/utils/app_logger.dart';
 import 'package:fintrack/core/utils/extensions.dart';
 import 'package:fintrack/domain/usecases/add_transaction.dart';
 import 'package:fintrack/domain/usecases/delete_transaction.dart';
@@ -17,17 +18,27 @@ import '../../../domain/usecases/get_transaction.dart';
 /// ditutup lewat `dispose()` halaman). Sinkronisasi antar halaman
 /// dilakukan lewat [DataChangeNotifier]: setiap perubahan data di-broadcast,
 /// lalu semua cubit yang masih hidup memuat ulang datanya sendiri.
+///
+/// Daftar transaksi dimuat **per halaman** ([defaultPageSize] baris) dan
+/// halaman berikutnya diambil lewat [loadMore], sehingga halaman Riwayat
+/// tidak menarik seluruh riwayat sekaligus.
 class TransactionCubit extends Cubit<TransactionState> {
   final GetTransactions _getTransactions;
   final AddTransaction _addTransaction;
   final DeleteTransaction _deleteTransaction;
 
+  /// Jumlah baris default per halaman.
+  static const int defaultPageSize = 20;
+
   StreamSubscription<DataChangeType>? _dataChangeSubscription;
 
-  // Simpan filter terakhir untuk auto-reload
+  // Filter terakhir untuk reload & halaman berikutnya
   DateTime? _lastStartDate;
   DateTime? _lastEndDate;
   TransactionType? _lastType;
+
+  int _pageSize = defaultPageSize;
+  int _offset = 0;
 
   TransactionCubit({
     required GetTransactions getTransactions,
@@ -51,11 +62,12 @@ class TransactionCubit extends Cubit<TransactionState> {
     }
   }
 
-  /// Memuat transaksi bulan ini (atau range custom).
+  /// Memuat halaman pertama transaksi (bulan ini atau range custom).
   Future<void> loadTransactions({
     DateTime? startDate,
     DateTime? endDate,
     TransactionType? type,
+    int pageSize = defaultPageSize,
   }) async {
     if (isClosed) return;
     emit(const TransactionLoading());
@@ -65,49 +77,98 @@ class TransactionCubit extends Cubit<TransactionState> {
       final start = startDate ?? now.startOfMonth;
       final end = endDate ?? now.endOfMonth;
 
-      // Simpan filter untuk reload
+      // Simpan filter untuk reload & pagination
       _lastStartDate = start;
       _lastEndDate = end;
       _lastType = type;
+      _pageSize = pageSize;
 
-      final transactions = await _getTransactions(
+      final page = await _getTransactions(
         startDate: start,
         endDate: end,
         type: type,
+        limit: pageSize,
+        offset: 0,
       );
 
       // Cubit bisa saja sudah ditutup (halaman ditutup) saat query selesai.
       if (isClosed) return;
 
-      // Hitung total
-      double totalIncome = 0;
-      double totalExpense = 0;
-
-      for (final tx in transactions) {
-        if (tx.type == TransactionType.income) {
-          totalIncome += tx.amount;
-        } else {
-          totalExpense += tx.amount;
-        }
-      }
+      _offset = page.transactions.length;
 
       emit(TransactionLoaded(
-        transactions: transactions,
-        totalIncome: totalIncome,
-        totalExpense: totalExpense,
+        transactions: page.transactions,
+        totalIncome: page.totalIncome,
+        totalExpense: page.totalExpense,
+        hasMore: page.hasMore,
       ));
-    } catch (e) {
+    } catch (e, stackTrace) {
+      AppLogger.error(
+        'Gagal memuat transaksi',
+        error: e,
+        stackTrace: stackTrace,
+        name: 'TransactionCubit',
+      );
+
       if (isClosed) return;
       emit(TransactionError('Gagal memuat transaksi: ${e.toString()}'));
     }
   }
 
-  /// Reload dengan filter terakhir.
+  /// Memuat halaman berikutnya dan menambahkannya ke daftar.
+  ///
+  /// Aman dipanggil berulang (mis. dari scroll listener): permintaan
+  /// diabaikan bila tidak ada halaman lagi atau masih memuat.
+  Future<void> loadMore() async {
+    if (isClosed) return;
+
+    final current = state;
+    if (current is! TransactionLoaded) return;
+    if (!current.hasMore || current.isLoadingMore) return;
+
+    emit(current.copyWith(isLoadingMore: true));
+
+    try {
+      final page = await _getTransactions(
+        startDate: _lastStartDate,
+        endDate: _lastEndDate,
+        type: _lastType,
+        limit: _pageSize,
+        offset: _offset,
+      );
+
+      if (isClosed) return;
+
+      _offset += page.transactions.length;
+
+      emit(current.copyWith(
+        transactions: [...current.transactions, ...page.transactions],
+        totalIncome: page.totalIncome,
+        totalExpense: page.totalExpense,
+        hasMore: page.hasMore,
+        isLoadingMore: false,
+      ));
+    } catch (e, stackTrace) {
+      AppLogger.error(
+        'Gagal memuat transaksi berikutnya',
+        error: e,
+        stackTrace: stackTrace,
+        name: 'TransactionCubit',
+      );
+
+      // Jangan hapus data yang sudah tampil — cukup matikan indikator.
+      if (isClosed) return;
+      emit(current.copyWith(isLoadingMore: false));
+    }
+  }
+
+  /// Reload halaman pertama dengan filter terakhir.
   Future<void> reload() async {
     await loadTransactions(
       startDate: _lastStartDate,
       endDate: _lastEndDate,
       type: _lastType,
+      pageSize: _pageSize,
     );
   }
 
@@ -116,6 +177,7 @@ class TransactionCubit extends Cubit<TransactionState> {
   /// Setelah berhasil, event di-broadcast via [DataChangeNotifier]
   /// sehingga cubit di halaman lain (Beranda, Riwayat, Ringkasan,
   /// Anggaran) ikut memuat ulang datanya.
+  ///
   /// Mengembalikan `true` jika transaksi benar-benar tersimpan, sehingga
   /// UI bisa menampilkan pesan sukses/gagal yang akurat.
   Future<bool> addNewTransaction(TransactionEntity transaction) async {
@@ -123,7 +185,14 @@ class TransactionCubit extends Cubit<TransactionState> {
       await _addTransaction(transaction);
       DataChangeNotifier().notify(DataChangeType.transactionAdded);
       return true;
-    } catch (e) {
+    } catch (e, stackTrace) {
+      AppLogger.error(
+        'Gagal menyimpan transaksi',
+        error: e,
+        stackTrace: stackTrace,
+        name: 'TransactionCubit',
+      );
+
       if (!isClosed) {
         emit(TransactionError('Gagal menambahkan transaksi: ${e.toString()}'));
       }
@@ -136,9 +205,17 @@ class TransactionCubit extends Cubit<TransactionState> {
     try {
       await _deleteTransaction(id);
       DataChangeNotifier().notify(DataChangeType.transactionDeleted);
-    } catch (e) {
-      if (isClosed) return;
-      emit(TransactionError('Gagal menghapus transaksi: ${e.toString()}'));
+    } catch (e, stackTrace) {
+      AppLogger.error(
+        'Gagal menghapus transaksi',
+        error: e,
+        stackTrace: stackTrace,
+        name: 'TransactionCubit',
+      );
+
+      if (!isClosed) {
+        emit(TransactionError('Gagal menghapus transaksi: ${e.toString()}'));
+      }
     }
   }
 

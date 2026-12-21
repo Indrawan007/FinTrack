@@ -34,6 +34,14 @@ class _HomePageState extends State<HomePage> {
   late final TransactionCubit _transactionCubit;
   int _currentIndex = 0;
 
+  /// Tab yang sudah pernah dibuka.
+  ///
+  /// IndexedStack membangun semua child sekaligus; tanpa daftar ini,
+  /// kelima tab langsung menjalankan `initState` (6+ query database)
+  /// sebelum layar pertama selesai. Tab baru dibangun saat pertama dibuka,
+  /// lalu state-nya tetap hidup seperti biasa.
+  final Set<int> _visitedTabs = {0};
+
   @override
   void initState() {
     super.initState();
@@ -55,21 +63,11 @@ class _HomePageState extends State<HomePage> {
       child: Scaffold(
         body: IndexedStack(
           index: _currentIndex,
-          children: [
-            _HomeContent(
-              transactionCubit: _transactionCubit,
-              maxTransactions: _maxRecentTransactions,
-              onSeeAllTap: () => setState(() => _currentIndex = 1),
-            ),
-            const HistoryPage(),
-            const SummaryPage(),
-            const AnalyticsPage(),
-            const BudgetPage(),
-          ],
+          children: List<Widget>.generate(_tabCount, _buildTab),
         ),
         bottomNavigationBar: BottomNavigationBar(
           currentIndex: _currentIndex,
-          onTap: (index) => setState(() => _currentIndex = index),
+          onTap: _selectTab,
           items: const [
             BottomNavigationBarItem(
               icon: Icon(Icons.home_rounded),
@@ -101,6 +99,42 @@ class _HomePageState extends State<HomePage> {
             : null,
       ),
     );
+  }
+
+  static const int _tabCount = 5;
+
+  /// Pindah tab sambil menandainya sebagai "sudah dibuka".
+  void _selectTab(int index) {
+    setState(() {
+      _visitedTabs.add(index);
+      _currentIndex = index;
+    });
+  }
+
+  /// Bangun isi tab; tab yang belum pernah dibuka dibiarkan kosong.
+  Widget _buildTab(int index) {
+    if (!_visitedTabs.contains(index)) {
+      return const SizedBox.shrink();
+    }
+
+    switch (index) {
+      case 0:
+        return _HomeContent(
+          transactionCubit: _transactionCubit,
+          maxTransactions: _maxRecentTransactions,
+          onSeeAllTap: () => _selectTab(1),
+        );
+      case 1:
+        return const HistoryPage();
+      case 2:
+        return const SummaryPage();
+      case 3:
+        return const AnalyticsPage();
+      case 4:
+        return const BudgetPage();
+      default:
+        return const SizedBox.shrink();
+    }
   }
 
   /// Membuka halaman tambah transaksi.
@@ -212,10 +246,12 @@ class _HomeContent extends StatelessWidget {
   Widget _buildSectionHeader(BuildContext context, TransactionState state) {
     // Hanya tampil jika ada data
     final hasData = state is TransactionLoaded && state.transactions.isNotEmpty;
-    final totalCount = hasData ? state.transactions.length : 0;
+    final loadedCount = hasData ? state.transactions.length : 0;
 
-    // ✅ Cek apakah ada transaksi lebih dari batas
-    final hasMoreThanLimit = totalCount > maxTransactions;
+    // `hasMore` berasal dari pagination (query mengambil limit+1 baris),
+    // jadi tidak perlu menebak dari jumlah yang sudah dimuat.
+    final hasMore = state is TransactionLoaded && state.hasMore;
+    final hasMoreThanLimit = hasMore || loadedCount > maxTransactions;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 12, 12, 8),
@@ -240,8 +276,8 @@ class _HomeContent extends StatelessWidget {
                     padding: const EdgeInsets.only(top: 2),
                     child: Text(
                       hasMoreThanLimit
-                          ? 'Menampilkan $maxTransactions dari $totalCount transaksi'
-                          : '$totalCount transaksi bulan ini',
+                          ? 'Menampilkan $maxTransactions transaksi terbaru'
+                          : '$loadedCount transaksi bulan ini',
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                             fontSize: 11,
                           ),

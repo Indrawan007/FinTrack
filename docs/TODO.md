@@ -38,13 +38,19 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
 - [x] **Usage anggaran N+1.** Dulu 1 query per budget. Sekarang 1 query
       `getExpenseByCategoryPerDay` untuk rentang gabungan, lalu tiap budget
       memfilter rentangnya di memori. (`manage_budget.dart`) — 2026-12-21
-- [ ] **Semua tab dimuat saat startup.** `IndexedStack` membangun 5 halaman sekaligus;
-      buat lazy (muat saat tab pertama kali dibuka). (`lib/presentation/pages/home/home_page.dart`)
+- [x] **Semua tab dimuat saat startup.** `IndexedStack` membangun 5 halaman sekaligus.
+      Sekarang tab dibangun saat pertama kali dibuka (`_visitedTabs`), state tetap
+      hidup setelahnya. (`lib/presentation/pages/home/home_page.dart`) — 2026-12-21
 - [ ] **`GetSummary` masih 3 query paralel** (`getTotalIncome`,
       `getTotalExpense`, `getExpenseByCategory`). Bisa digabung memakai
       `getTotalsByDay` + satu query kategori bila perlu.
-- [ ] **Riwayat tanpa paginasi.** Tambah `limit`/`offset` di DAO + infinite scroll.
-      (`transaction_dao.dart`, `history_page.dart`)
+- [x] **Riwayat tanpa paginasi.** `getAll`/repository/usecase kini menerima
+      `limit`/`offset`; `GetTransactions` mengembalikan `TransactionPage`
+      (transaksi + total rentang + `hasMore`) dan cubit punya `loadMore()`.
+      Riwayat memuat 20 baris per halaman dengan infinite scroll.
+      (`transaction_dao.dart`, `get_transaction.dart`, `transaction_cubit.dart`,
+      `history_page.dart`; test: `get_transaction_test.dart`,
+      `transaction_cubit_test.dart`) — 2026-12-21
 - [ ] **`BudgetNotifierService` menghitung ulang semua budget** tiap perubahan transaksi;
       manfaatkan hasil agregasi dari poin di atas. (`budget_notifier_service.dart`)
 
@@ -73,7 +79,9 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
 
 - [ ] **Test layer data** (DAO/SQLite) dengan `sqflite_common_ffi`.
 - [ ] **Widget test** untuk halaman utama, form tambah transaksi, dan sheet anggaran.
-- [ ] **Test cubit** `TransactionCubit` & `BudgetCubit` (bloc_test).
+- [x] **Test cubit** `TransactionCubit` (bloc_test): halaman pertama, `loadMore`,
+      dan permintaan yang harus diabaikan. — 2026-12-21
+- [ ] **Test cubit** `BudgetCubit` (bloc_test).
 - [ ] **CI lebih ketat**: hapus `--no-fatal-infos --no-fatal-warnings`, tambah
       `dart format --set-exit-if-changed`, publikasikan coverage.
 - [ ] **Target platform mati**: `linux/`, `macos/`, `web/`, `windows/` ada tapi

@@ -102,7 +102,9 @@ class SettingsPage extends StatelessWidget {
       final start = now.startOfMonth;
       final end = now.endOfMonth;
 
-      final transactions = await sl<GetTransactions>()(
+      // `GetTransactions` mengembalikan halaman + total rentang; untuk
+      // ekspor kita pakai seluruh transaksi pada rentang ini.
+      final page = await sl<GetTransactions>()(
         startDate: start,
         endDate: end,
       );
@@ -113,7 +115,7 @@ class SettingsPage extends StatelessWidget {
       );
 
       await sl<ExportService>().exportToPdf(
-        transactions: transactions,
+        transactions: page.transactions,
         summary: summary,
         period: DateFormatter.formatMonthYear(now),
       );
@@ -133,7 +135,9 @@ class SettingsPage extends StatelessWidget {
       final start = now.startOfMonth;
       final end = now.endOfMonth;
 
-      final transactions = await sl<GetTransactions>()(
+      // `GetTransactions` mengembalikan halaman + total rentang; untuk
+      // ekspor kita pakai seluruh transaksi pada rentang ini.
+      final page = await sl<GetTransactions>()(
         startDate: start,
         endDate: end,
       );
@@ -144,7 +148,7 @@ class SettingsPage extends StatelessWidget {
       );
 
       await sl<ExportService>().exportToExcel(
-        transactions: transactions,
+        transactions: page.transactions,
         summary: summary,
         period: DateFormatter.formatMonthYear(now),
       );

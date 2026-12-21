@@ -35,6 +35,8 @@ class TransactionDao {
     String? startDate,
     String? endDate,
     String? type,
+    int? limit,
+    int? offset,
   }) async {
     final db = await _appDatabase.database;
 
@@ -59,6 +61,17 @@ class TransactionDao {
       query += ' WHERE ${conditions.join(' AND ')}';
     }
     query += ' ORDER BY t.date DESC, t.created_at DESC';
+
+    // SQLite hanya menerima OFFSET bila ada LIMIT.
+    if (limit != null) {
+      query += ' LIMIT ?';
+      args.add(limit);
+
+      if (offset != null && offset > 0) {
+        query += ' OFFSET ?';
+        args.add(offset);
+      }
+    }
 
     final result = await db.rawQuery(query, args);
     return result.map((map) => TransactionModel.fromMap(map)).toList();

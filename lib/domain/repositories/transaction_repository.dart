@@ -22,6 +22,8 @@ abstract class TransactionRepository {
     DateTime? startDate,
     DateTime? endDate,
     TransactionType? type,
+    int? limit,
+    int? offset,
   });
 
   /// Mengambil satu transaksi berdasarkan [id].

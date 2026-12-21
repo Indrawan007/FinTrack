@@ -24,6 +24,8 @@ class TransactionRepositoryImpl implements TransactionRepository {
     DateTime? startDate,
     DateTime? endDate,
     TransactionType? type,
+    int? limit,
+    int? offset,
   }) async {
     // Konversi TransactionType enum ke String untuk query DB
     final typeStr = _typeToString(type);
@@ -32,6 +34,8 @@ class TransactionRepositoryImpl implements TransactionRepository {
       startDate: startDate?.toIso8601String(),
       endDate: endDate?.toIso8601String(),
       type: typeStr,
+      limit: limit,
+      offset: offset,
     );
 
     return models.map((model) => model.toEntity()).toList();
