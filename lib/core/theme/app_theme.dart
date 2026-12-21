@@ -111,7 +111,6 @@ abstract class AppTheme {
         fontFamily: 'Inter',
         textTheme: TextTheme(
           headlineLarge: _inter(
-          headlineLarge: _inter(
             fontSize: 28,
             fontWeight: FontWeight.w700,
             color: textPrimary,
