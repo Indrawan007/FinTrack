@@ -9,6 +9,16 @@ import '../../domain/entities/transaction_entity.dart';
 import 'export/excel_report_builder.dart';
 import 'export/pdf_report_builder.dart';
 
+/// Sumber folder sementara untuk menulis file hasil ekspor.
+typedef ExportTempDirectoryResolver = Future<Directory> Function();
+
+/// Pembagi file hasil ekspor (share sheet). Dipisah agar bisa diuji.
+typedef ExportFileSharer = Future<void> Function(
+  String path, {
+  String? subject,
+  String? text,
+});
+
 /// Service untuk mengekspor data ke format PDF dan Excel.
 ///
 /// Tanggung jawabnya sengaja sempit:
@@ -18,9 +28,30 @@ import 'export/pdf_report_builder.dart';
 ///
 /// Tata letak masing-masing format tinggal di file buildernya sendiri,
 /// sehingga file ini tidak lagi menampung 700+ baris kode layout.
+///
+/// Folder sementara dan share sheet bisa diganti lewat konstruktor supaya
+/// alur ekspor bisa diuji tanpa device.
 class ExportService {
   final PdfReportBuilder _pdfBuilder = PdfReportBuilder();
   final ExcelReportBuilder _excelBuilder = ExcelReportBuilder();
+
+  final ExportTempDirectoryResolver _temporaryDirectory;
+  final ExportFileSharer _shareFile;
+
+  ExportService({
+    ExportTempDirectoryResolver? temporaryDirectory,
+    ExportFileSharer? shareFile,
+  })  : _temporaryDirectory = temporaryDirectory ?? getTemporaryDirectory,
+        _shareFile = shareFile ?? _shareWithSheet;
+
+  /// Membagikan file lewat share sheet sistem.
+  static Future<void> _shareWithSheet(
+    String path, {
+    String? subject,
+    String? text,
+  }) async {
+    await Share.shareXFiles([XFile(path)], subject: subject, text: text);
+  }
 
   /// Mengekspor laporan keuangan ke format PDF lalu membagikannya.
   ///
@@ -44,8 +75,8 @@ class ExportService {
       extension: 'pdf',
     );
 
-    await Share.shareXFiles(
-      [XFile(file.path)],
+    await _shareFile(
+      file.path,
       subject: ExportStrings.sharePdfSubject(period),
       text: ExportStrings.sharePdfText(period),
     );
@@ -73,8 +104,8 @@ class ExportService {
       extension: 'xlsx',
     );
 
-    await Share.shareXFiles(
-      [XFile(file.path)],
+    await _shareFile(
+      file.path,
       subject: ExportStrings.shareExcelSubject(period),
       text: ExportStrings.shareExcelText(period),
     );
@@ -89,7 +120,7 @@ class ExportService {
     required String period,
     required String extension,
   }) async {
-    final tempDir = await getTemporaryDirectory();
+    final tempDir = await _temporaryDirectory();
     final safePeriod = period.replaceAll(' ', '_');
     final file = File(
       '${tempDir.path}/FinTrack_Laporan_$safePeriod.$extension',

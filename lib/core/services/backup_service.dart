@@ -13,6 +13,23 @@ import 'backup/backup_validator.dart';
 
 export 'backup/backup_result.dart';
 
+/// Sumber path folder database aktif (default: `getDatabasesPath()` sqflite).
+typedef DatabasesPathResolver = Future<String> Function();
+
+/// Folder sementara untuk menaruh file backup sebelum dibagikan.
+typedef TemporaryDirectoryResolver = Future<Directory> Function();
+
+/// Pemilih file backup. Mengembalikan `null` bila user membatalkan dialog.
+typedef BackupFilePicker = Future<String?> Function();
+
+/// Pembagi file (share sheet). Dipisah agar alur backup bisa diuji tanpa
+/// memanggil platform channel.
+typedef BackupFileSharer = Future<void> Function(
+  String path, {
+  String? subject,
+  String? text,
+});
+
 /// Service untuk backup dan restore database SQLite.
 ///
 /// Backup: Menyalin file .db ke lokasi yang bisa diakses user
@@ -23,6 +40,10 @@ export 'backup/backup_result.dart';
 ///
 /// Aturan validasi file backup ada di `backup/backup_validator.dart` supaya
 /// file ini fokus ke alur backup/restore + share sheet.
+///
+/// Semua akses platform (folder database, folder sementara, file picker,
+/// share sheet) bisa diganti lewat konstruktor — dipakai oleh test supaya
+/// alur ini bisa diuji tanpa device.
 class BackupService {
   static const String _dbName = 'fintrack.db';
   static const String _backupPrefix = 'FinTrack_Backup_';
@@ -36,10 +57,23 @@ class BackupService {
   /// Pemeriksa file backup (ekstensi, header, integrity, versi skema, tabel).
   final BackupValidator _validator;
 
+  final DatabasesPathResolver _databasesPath;
+  final TemporaryDirectoryResolver _temporaryDirectory;
+  final BackupFilePicker _pickBackupFile;
+  final BackupFileSharer _shareFile;
+
   BackupService({
     Future<void> Function()? closeDatabase,
     int? expectedSchemaVersion,
+    DatabasesPathResolver? databasesPath,
+    TemporaryDirectoryResolver? temporaryDirectory,
+    BackupFilePicker? pickBackupFile,
+    BackupFileSharer? shareFile,
   })  : _closeDatabase = closeDatabase,
+        _databasesPath = databasesPath ?? getDatabasesPath,
+        _temporaryDirectory = temporaryDirectory ?? getTemporaryDirectory,
+        _pickBackupFile = pickBackupFile ?? _pickBackupFileWithDialog,
+        _shareFile = shareFile ?? _shareWithSheet,
         _validator = BackupValidator(
           expectedSchemaVersion: expectedSchemaVersion,
         );
@@ -56,6 +90,27 @@ class BackupService {
         '_${two(now.hour)}${two(now.minute)}.db';
   }
 
+  /// Membuka dialog file picker sistem lalu mengembalikan path file terpilih.
+  static Future<String?> _pickBackupFileWithDialog() async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.any,
+      allowMultiple: false,
+      dialogTitle: 'Pilih File Backup FinTrack (.db)',
+    );
+
+    if (result == null || result.files.isEmpty) return null;
+    return result.files.first.path;
+  }
+
+  /// Membagikan file lewat share sheet sistem.
+  static Future<void> _shareWithSheet(
+    String path, {
+    String? subject,
+    String? text,
+  }) async {
+    await Share.shareXFiles([XFile(path)], subject: subject, text: text);
+  }
+
   /// Melakukan backup database ke folder Downloads/Share.
   ///
   /// Menyalin file database SQLite dan membagikannya via share sheet.
@@ -63,7 +118,7 @@ class BackupService {
   Future<BackupResult> createBackup() async {
     try {
       // Lokasi database asli
-      final dbPath = await getDatabasesPath();
+      final dbPath = await _databasesPath();
       final sourceFile = File(p.join(dbPath, _dbName));
 
       if (!await sourceFile.exists()) {
@@ -78,7 +133,7 @@ class BackupService {
       final backupName = _backupFileName(timestamp);
 
       // Salin ke folder temporary
-      final tempDir = await getTemporaryDirectory();
+      final tempDir = await _temporaryDirectory();
       final backupFile = File(p.join(tempDir.path, backupName));
       await sourceFile.copy(backupFile.path);
 
@@ -92,8 +147,8 @@ class BackupService {
       }
 
       // Share file backup
-      await Share.shareXFiles(
-        [XFile(backupFile.path)],
+      await _shareFile(
+        backupFile.path,
         subject: BackupStrings.shareSubject(backupName),
         text: BackupStrings.shareText,
       );
@@ -125,20 +180,16 @@ class BackupService {
   Future<BackupResult> restoreBackup() async {
     try {
       // Buka file picker untuk pilih file .db
-      final result = await FilePicker.platform.pickFiles(
-        type: FileType.any,
-        allowMultiple: false,
-        dialogTitle: 'Pilih File Backup FinTrack (.db)',
-      );
+      final pickedPath = await _pickBackupFile();
 
-      if (result == null || result.files.isEmpty) {
+      if (pickedPath == null) {
         return const BackupResult(
           success: false,
           message: BackupStrings.noFilePicked,
         );
       }
 
-      final selectedFile = File(result.files.first.path!);
+      final selectedFile = File(pickedPath);
 
       // Validasi file
       final validation = await _validator.validate(selectedFile);
@@ -150,7 +201,7 @@ class BackupService {
       await _closeActiveDatabase();
 
       // Ganti database dengan file backup
-      final dbPath = await getDatabasesPath();
+      final dbPath = await _databasesPath();
       final targetFile = File(p.join(dbPath, _dbName));
       await selectedFile.copy(targetFile.path);
 
@@ -183,14 +234,14 @@ class BackupService {
       return;
     }
 
-    final dbPath = await getDatabasesPath();
+    final dbPath = await _databasesPath();
     final db = await openDatabase(p.join(dbPath, _dbName));
     await db.close();
   }
 
   /// Mendapatkan informasi backup terakhir.
   Future<String?> getLastBackupInfo() async {
-    final tempDir = await getTemporaryDirectory();
+    final tempDir = await _temporaryDirectory();
     final files = tempDir
         .listSync()
         .whereType<File>()
