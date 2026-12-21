@@ -160,6 +160,14 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       `_rebuildTransactionsAsInteger`/`_rebuildBudgetsAsInteger`). SQL tidak
       berubah, hanya dipindah; API publik `AppDatabase` tetap. — 2026-12-21
 
+- [x] **Pecah `excel_report_builder.dart` (429 baris)** → per sheet.
+      Kini 46 baris (`build()` + hapus Sheet1); isi sheet pindah ke
+      `core/services/export/excel/`: `excel_transaction_sheet.dart` (155),
+      `excel_summary_sheet.dart` (193), dan `excel_sheet_style.dart` (palet
+      warna + `ExcelSheetStyle.set`). Warna `#FFFFFF`/`#F1F5F9` yang tadinya
+      dobel sekarang satu konstanta. Tata letak sel dan teks tidak berubah.
+      — 2026-12-21
+
 - [x] **Test cubit** `CategoryCubit` dan `TrendCubit` (bloc_test): state awal,
       load (loading → loaded), filter/rentang diteruskan ke usecase, error,
       reload memakai filter terakhir, `addCategory`/`deleteCategory`, dan

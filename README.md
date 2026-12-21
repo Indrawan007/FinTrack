@@ -192,7 +192,10 @@ tiap format punya file sendiri:
 | File | Isi |
 | --- | --- |
 | `lib/core/services/export/pdf_report_builder.dart` | header, kartu ringkasan, tabel transaksi, footer PDF |
-| `lib/core/services/export/excel_report_builder.dart` | sheet "Transaksi" + sheet "Ringkasan" (.xlsx) |
+| `lib/core/services/export/excel_report_builder.dart` | `build()` — merakit workbook `.xlsx` |
+| `lib/core/services/export/excel/excel_transaction_sheet.dart` | sheet "Transaksi" + baris total |
+| `lib/core/services/export/excel/excel_summary_sheet.dart` | sheet "Ringkasan" + pengeluaran per kategori |
+| `lib/core/services/export/excel/excel_sheet_style.dart` | palet warna & helper isi cell untuk kedua sheet |
 
 Teks yang tercetak di dokumen (judul, nama kolom, footer, kalimat "Dicetak: …")
 ada di `lib/core/constants/export_strings.dart`, dipakai bersama kedua builder
