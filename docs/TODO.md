@@ -317,9 +317,22 @@ Android (manifest `android/app/src/main/AndroidManifest.xml`):
       Signing rilis dibaca dari `android/key.properties` dengan fallback ke
       debug; template `android/key.properties.example` + instruksi keystore
       ada di README. — 2026-12-21
+- [x] **Toolchain Android usang**: Gradle 8.10.2 + AGP 8.7.0 + Kotlin 2.0.21
+      dinaikkan ke Gradle 9.5.0 / AGP 9.3.1 / Kotlin 2.4.20 (syarat Flutter
+      3.50: Gradle minimal 9.3.1). `flutter build apk --release` sukses di CI
+      dengan JDK 21. — 2026-12-21
+- [x] **Plugin dengan compileSdk lama**: AGP 9 menolak modul library yang
+      `compileSdk`-nya lebih rendah dari dependency-nya (kasus:
+      `flutter_native_splash` 2.4.4 → android-31). Diselesaikan dengan
+      menaikkan `compileSdk` semua modul Android ke 36 di
+      `android/build.gradle.kts`; menaikkan plugin ke 2.4.8 tidak bisa karena
+      `image ^4.5.4` → `archive ^4.x` bentrok dengan `excel` 4.0.x. — 2026-12-21
 - [ ] **`isMinifyEnabled`/`isShrinkResources` masih `false`**: perlu diuji di
       device (R8 + sqflite/notifikasi/fl_chart) sebelum dinyalakan, plus
       `proguard-rules.pro` bila ada kelas yang dipangkas.
+- [ ] **Build APK belum jadi gate CI resmi**: langkah `flutter build apk
+      --release` baru ada di `diag.yml` (butuh ~5 menit). Pertimbangkan job
+      terpisah di `ci.yml` (mis. hanya untuk PR ke `main`).
 
 Teks & dead code:
 

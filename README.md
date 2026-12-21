@@ -29,7 +29,8 @@ v4 membulatkan nominal lama ke rupiah terdekat.
 Prasyarat: Flutter 3.50+ (Dart 3.14+) — kode memakai
 `package:material_ui/material_ui.dart` (Material sejak 3.50 berada di paket
 terpisah, `package:flutter/material.dart` sudah deprecated) dan
-`Color.withValues()`.
+`Color.withValues()`. Untuk build Android: **JDK 21** (Gradle 9.5 tidak jalan
+di Java 25, yang kini jadi default runner CI).
 Target resmi hanya **Android dan iOS**;
 folder `linux/`, `macos/`, `web/`, `windows/` sudah dihapus karena `sqflite`,
 notifikasi lokal, dan share sheet bergantung pada plugin mobile.
@@ -247,6 +248,13 @@ Access Framework (`file_picker`) dan share memakai `FileProvider`.
 
 `applicationId`/`namespace` Android dan bundle ID iOS keduanya **`app.fintrack`**.
 
+Toolchain Android mengikuti template `flutter create` di SDK stable saat ini:
+Gradle **9.5.0**, AGP **9.3.1**, Kotlin **2.4.20**, compileSdk/targetSdk 36.
+Gradle 8.10.2 yang lama ditolak Flutter 3.50 (minimum 9.3.1), dan AGP 9
+menolak modul plugin yang `compileSdk`-nya lebih rendah dari dependency-nya —
+karena itu `android/build.gradle.kts` menaikkan `compileSdk` semua modul
+Android ke 36 (lihat komentar `forceCompileSdk`).
+
 ```bash
 # 1. Buat keystore sekali saja (simpan di luar repo!)
 keytool -genkey -v -keystore ~/fintrack-upload.jks \
@@ -303,6 +311,10 @@ saat menambah kode baru:
    `material_ui` lewat `_remapTextTheme`, dan `MaterialApp.builder` membungkus
    aplikasi dengan `MaterialUiCompatibilityBridge`. Keduanya bisa dihapus
    setelah dependency tersebut pindah ke `material_ui`.
+
+Build Android sudah diverifikasi di CI (`flutter build apk --release`,
+JDK 21): sukses dengan `applicationId app.fintrack` dan signing debug sebagai
+fallback.
 
 `.github/workflows/diag.yml` adalah workflow diagnostik opsional: buat commit
 yang pesannya mengandung `[diag]`, lalu hasil `flutter analyze` + `flutter test`
