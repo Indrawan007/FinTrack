@@ -59,7 +59,7 @@ jobs:
           } > /tmp/report.md
 
       - name: Format check
-        run: | 2>&1
+        run: |
           set +e
           dart format --output=none --set-exit-if-changed . > /tmp/format.txt 2>&1
           echo "EXIT:$?" >> /tmp/format.txt
