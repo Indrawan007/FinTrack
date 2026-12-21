@@ -58,6 +58,20 @@ jobs:
             echo '```'
           } > /tmp/report.md
 
+      - name: Format check
+        run: | 2>&1
+          set +e
+          dart format --output=none --set-exit-if-changed . > /tmp/format.txt 2>&1
+          echo "EXIT:$?" >> /tmp/format.txt
+          {
+            echo
+            echo "### dart format"
+            echo '```'
+            grep -c "^Changed " /tmp/format.txt || true
+            tail -40 /tmp/format.txt
+            echo '```'
+          } >> /tmp/report.md
+
       - name: Test
         run: |
           set +e

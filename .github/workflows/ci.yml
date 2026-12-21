@@ -25,11 +25,17 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      # Error tetap menggagalkan build; warning/info hanya ditampilkan.
-      # Setelah codebase bersih, hapus kedua flag di bawah supaya
-      # analyzer sepenuhnya ketat.
+      # Ketat: error, warning, dan info semuanya menggagalkan build
+      # (codebase bersih per 2026-12-21 — 0 error / 0 warning / 0 info).
+      # Bila Flutter stable baru memunculkan lint baru, perbaiki atau
+      # turunkan levelnya di analysis_options.yaml.
       - name: Analyze
-        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+        run: flutter analyze
+
+      # Format wajib konsisten. Jalankan `dart format .` secara lokal
+      # bila langkah ini gagal.
+      - name: Format
+        run: dart format --output=none --set-exit-if-changed .
 
       - name: Test
         run: flutter test
