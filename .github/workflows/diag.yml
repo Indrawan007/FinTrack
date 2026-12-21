@@ -39,7 +39,7 @@ jobs:
             echo '```'
             tail -25 /tmp/pubget.txt
             echo '```'
-          } >> /tmp/report.md
+          } > /tmp/report.md
 
       - name: Analyze
         run: |
