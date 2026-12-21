@@ -150,6 +150,16 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       (`ExportStrings`), dipakai bersama PDF & Excel: judul laporan, nama kolom,
       label total, footer, dan nomor halaman. — 2026-12-21
 
+- [x] **Pecah `app_database.dart` (481 baris)** → schema + migrasi.
+      Kini 110 baris (koneksi, `_onCreate`/`_onUpgrade`, `close`,
+      `deleteDatabase`); DDL pindah ke `data/database/schema.dart`
+      (`DatabaseSchema.createCategoriesTable`/`createTransactionsTable`/
+      `createBudgetsTableV2`/`createBudgetsTableV3`/`createIndexes`/`createAll`),
+      langkah migrasi ke `data/database/migrations/`: `BudgetsV3Migration`
+      (v2 → v3) dan `MoneyIntegerMigration` (v3 → v4, termasuk
+      `_rebuildTransactionsAsInteger`/`_rebuildBudgetsAsInteger`). SQL tidak
+      berubah, hanya dipindah; API publik `AppDatabase` tetap. — 2026-12-21
+
 - [x] **Test cubit** `CategoryCubit` dan `TrendCubit` (bloc_test): state awal,
       load (loading → loaded), filter/rentang diteruskan ke usecase, error,
       reload memakai filter terakhir, `addCategory`/`deleteCategory`, dan

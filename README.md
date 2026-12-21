@@ -86,6 +86,12 @@ lib/
 UI (Page) → Cubit → Usecase → Repository → DAO → SQLite
 ```
 
+Lapisan database dipisah per tanggung jawab: `data/database/schema.dart` memuat
+seluruh DDL tabel + index (`DatabaseSchema.createAll` untuk instalasi baru),
+`data/database/migrations/` menyimpan satu file per lompatan versi
+(`BudgetsV3Migration`, `MoneyIntegerMigration`), dan `app_database.dart` hanya
+mengurus koneksi, urutan migrasi, serta utility (`close`, `deleteDatabase`).
+
 ### Sinkronisasi antar halaman
 
 Setiap cubit data didaftarkan sebagai **factory** di DI (`lib/core/di/injection.dart`),
