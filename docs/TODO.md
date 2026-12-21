@@ -200,6 +200,12 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       usang (menyebut API lama `tooltipColor`) dibuang. Tampilan tidak berubah.
       — 2026-12-21
 
+- [x] **Pecah `balance_bar_chart.dart` (284 baris)** → data, sumbu, interaksi.
+      Kini 138 baris (state group tersentuh, grid, tooltip, perakitan
+      `BarChartData`); group/rod/tooltip ke `widgets/charts/balance_bar_series.dart`,
+      label sumbu + deteksi rentang ke `widgets/charts/balance_axis_titles.dart`.
+      Tampilan tidak berubah. — 2026-12-21
+
 - [x] **Test cubit** `CategoryCubit` dan `TrendCubit` (bloc_test): state awal,
       load (loading → loaded), filter/rentang diteruskan ke usecase, error,
       reload memakai filter terakhir, `addCategory`/`deleteCategory`, dan

@@ -178,7 +178,9 @@ Widget chart-nya ada di `lib/presentation/widgets/charts/`:
 | `trend_line_chart.dart` | `LineChartData` + interaksi sentuh |
 | `trend_line_series.dart` | titik data, styling garis, isi tooltip |
 | `trend_axis_titles.dart` | label sumbu bawah (Sen/M1/Jan) & kiri (nominal) |
-| `balance_bar_chart.dart` | grafik batang pemasukan vs pengeluaran |
+| `balance_bar_chart.dart` | `BarChartData` + interaksi sentuh |
+| `balance_bar_series.dart` | group bar, rod, dan isi tooltip |
+| `balance_axis_titles.dart` | label sumbu + deteksi rentang mingguan/bulanan/tahunan |
 
 ### Form Transaksi
 
@@ -249,7 +251,7 @@ Daftar lengkap (dengan prioritas dan lokasi file) ada di
   kali dipakai. Tanpa internet, aplikasi memakai font fallback sistem.
   Untuk benar-benar offline, bundel file font ke `assets/fonts/` lalu set
   `GoogleFonts.config.allowRuntimeFetching = false`.
-- **File besar berikutnya:** `balance_bar_chart.dart` dan `budget_card.dart`.
+- **File besar berikutnya:** `budget_card.dart`.
   (`export_service.dart`, `excel_report_builder.dart`, `backup_service.dart`,
   dan `app_database.dart` sudah dipecah.)
 - **Test belum menyentuh layer data** (DAO/SQLite) — baru usecase, util,
