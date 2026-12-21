@@ -95,6 +95,18 @@ Perubahan data di-broadcast lewat `DataChangeNotifier`
 mendengarkan stream tersebut lalu memuat ulang datanya sendiri, sehingga
 Beranda/Riwayat/Ringkasan/Anggaran tetap sinkron tanpa berbagi instance.
 
+### Halaman Pengaturan
+
+`settings_page.dart` mengurus aksi (ekspor PDF/Excel, backup, restore) dan
+snackbar-nya. Widget tampilannya ada di
+`lib/presentation/pages/settings/widgets/`:
+
+| File | Isi |
+| --- | --- |
+| `settings_section_header.dart` | judul kecil pemisah kelompok pengaturan |
+| `setting_card.dart` | baris pengaturan: ikon, judul, subjudul, panah |
+| `theme_toggle_card.dart` | pilihan tema (sistem / terang / gelap) |
+
 ### Beranda
 
 `home_page.dart` (143 baris) hanya mengurus bottom navigation, pemilihan
@@ -205,7 +217,8 @@ Daftar lengkap (dengan prioritas dan lokasi file) ada di
   kali dipakai. Tanpa internet, aplikasi memakai font fallback sistem.
   Untuk benar-benar offline, bundel file font ke `assets/fonts/` lalu set
   `GoogleFonts.config.allowRuntimeFetching = false`.
-- **File besar berikutnya:** `settings_page.dart` (~480).
+- **File besar berikutnya:** `backup_service.dart` (~350) dan
+  `add_budget_sheet.dart` (~356).
   (`export_service.dart` sudah dipecah — lihat bagian Ekspor di bawah.)
 - **Test belum menyentuh layer data** (DAO/SQLite) — baru usecase, util,
   dan satu cubit.

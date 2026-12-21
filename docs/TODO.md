@@ -140,6 +140,12 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       `see_all_transactions_card`, `empty_transaction_placeholder`,
       `error_placeholder`. Widget publik memakai `const ...({super.key})`. — 2026-12-21
 
+- [x] **Pecah `settings_page.dart` (484 baris)** → widget tampilan.
+      Halaman kini 275 baris (aksi ekspor/backup/restore + snackbar); kartu dan
+      header pindah ke `pages/settings/widgets/`: `settings_section_header`,
+      `setting_card`, `theme_toggle_card`. Field `trailing` di kartu pengaturan
+      dihapus karena selalu `null`. — 2026-12-21
+
 ## P3 — test, CI, packaging
 
 - [x] **Test layer data** (DAO/SQLite) dengan `sqflite_common_ffi`.

@@ -9,10 +9,11 @@ import 'package:fintrack/core/utils/extensions.dart';
 import 'package:fintrack/domain/usecases/get_summary.dart';
 import 'package:fintrack/presentation/widgets/confirm_dialog.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../domain/usecases/get_transaction.dart';
-import '../../theme/theme_cubit.dart';
+import 'widgets/setting_card.dart';
+import 'widgets/settings_section_header.dart';
+import 'widgets/theme_toggle_card.dart';
 
 /// Halaman pengaturan aplikasi.
 ///
@@ -35,15 +36,15 @@ class SettingsPage extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         children: [
           // === Section: Tampilan ===
-          const _SectionHeader(title: AppStrings.settingsAppearance),
+          const SettingsSectionHeader(title: AppStrings.settingsAppearance),
           const SizedBox(height: 8),
-          _ThemeToggleCard(),
+          ThemeToggleCard(),
           const SizedBox(height: 24),
 
           // === Section: Ekspor Laporan ===
-          const _SectionHeader(title: AppStrings.settingsExport),
+          const SettingsSectionHeader(title: AppStrings.settingsExport),
           const SizedBox(height: 8),
-          _SettingCard(
+          SettingCard(
             icon: Icons.picture_as_pdf_rounded,
             iconColor: AppColors.expense,
             title: AppStrings.exportPdf,
@@ -51,7 +52,7 @@ class SettingsPage extends StatelessWidget {
             onTap: () => _exportToPdf(context),
           ),
           const SizedBox(height: 8),
-          _SettingCard(
+          SettingCard(
             icon: Icons.table_chart_rounded,
             iconColor: AppColors.income,
             title: AppStrings.exportExcel,
@@ -61,9 +62,9 @@ class SettingsPage extends StatelessWidget {
           const SizedBox(height: 24),
 
           // === Section: Data & Backup ===
-          const _SectionHeader(title: AppStrings.settingsData),
+          const SettingsSectionHeader(title: AppStrings.settingsData),
           const SizedBox(height: 8),
-          _SettingCard(
+          SettingCard(
             icon: Icons.cloud_upload_rounded,
             iconColor: AppColors.primary,
             title: AppStrings.backupData,
@@ -71,7 +72,7 @@ class SettingsPage extends StatelessWidget {
             onTap: () => _createBackup(context),
           ),
           const SizedBox(height: 8),
-          _SettingCard(
+          SettingCard(
             icon: Icons.cloud_download_rounded,
             iconColor: AppColors.warning,
             title: AppStrings.restoreData,
@@ -81,9 +82,9 @@ class SettingsPage extends StatelessWidget {
           const SizedBox(height: 24),
 
           // === Section: Tentang ===
-          const _SectionHeader(title: AppStrings.settingsAbout),
+          const SettingsSectionHeader(title: AppStrings.settingsAbout),
           const SizedBox(height: 8),
-          _SettingCard(
+          SettingCard(
             icon: Icons.info_rounded,
             iconColor: AppColors.darkTextSecondary,
             title: AppStrings.appName,
@@ -268,216 +269,6 @@ class SettingsPage extends StatelessWidget {
             child: const Text(AppStrings.ok),
           ),
         ],
-      ),
-    );
-  }
-}
-
-// ============================================================
-// INTERNAL WIDGETS
-// ============================================================
-
-class _SectionHeader extends StatelessWidget {
-  final String title;
-  const _SectionHeader({required this.title});
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      title.toUpperCase(),
-      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 1.2,
-          ),
-    );
-  }
-}
-
-class _SettingCard extends StatelessWidget {
-  final IconData icon;
-  final Color iconColor;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-  final Widget? trailing;
-
-  const _SettingCard({
-    required this.icon,
-    required this.iconColor,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  }) : trailing = null;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Theme.of(context).cardTheme.color,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: Theme.of(context).brightness == Brightness.dark
-                ? AppColors.darkBorder
-                : AppColors.lightBorder,
-          ),
-        ),
-        child: Row(
-          children: [
-            // Icon
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: iconColor.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon, color: iconColor, size: 22),
-            ),
-            const SizedBox(width: 12),
-
-            // Text
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontSize: 15,
-                        ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          fontSize: 12,
-                        ),
-                  ),
-                ],
-              ),
-            ),
-
-            // Trailing
-            trailing ??
-                Icon(
-                  Icons.chevron_right_rounded,
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? AppColors.darkTextSecondary
-                      : AppColors.lightTextSecondary,
-                ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Card khusus untuk toggle dark mode.
-class _ThemeToggleCard extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return BlocBuilder<ThemeCubit, ThemeState>(
-      builder: (context, state) {
-        return Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: Theme.of(context).cardTheme.color,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: Theme.of(context).brightness == Brightness.dark
-                  ? AppColors.darkBorder
-                  : AppColors.lightBorder,
-            ),
-          ),
-          child: Column(
-            children: [
-              // === Opsi: System ===
-              _ThemeOption(
-                icon: Icons.brightness_auto_rounded,
-                label: AppStrings.followSystem,
-                isSelected: state.themeMode == ThemeMode.system,
-                onTap: () =>
-                    context.read<ThemeCubit>().setThemeMode(ThemeMode.system),
-              ),
-              const Divider(height: 1),
-
-              // === Opsi: Light ===
-              _ThemeOption(
-                icon: Icons.wb_sunny_rounded,
-                label: AppStrings.themeLight,
-                isSelected: state.themeMode == ThemeMode.light,
-                onTap: () =>
-                    context.read<ThemeCubit>().setThemeMode(ThemeMode.light),
-              ),
-              const Divider(height: 1),
-
-              // === Opsi: Dark ===
-              _ThemeOption(
-                icon: Icons.nightlight_round,
-                label: AppStrings.themeDark,
-                isSelected: state.themeMode == ThemeMode.dark,
-                onTap: () =>
-                    context.read<ThemeCubit>().setThemeMode(ThemeMode.dark),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _ThemeOption extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  const _ThemeOption({
-    required this.icon,
-    required this.label,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        child: Row(
-          children: [
-            Icon(
-              icon,
-              size: 22,
-              color: isSelected
-                  ? AppColors.primary
-                  : Theme.of(context).brightness == Brightness.dark
-                      ? AppColors.darkTextSecondary
-                      : AppColors.lightTextSecondary,
-            ),
-            const SizedBox(width: 12),
-            Text(
-              label,
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: isSelected ? AppColors.primary : null,
-                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-                  ),
-            ),
-            const Spacer(),
-            if (isSelected)
-              const Icon(
-                Icons.check_circle_rounded,
-                color: AppColors.primary,
-                size: 20,
-              ),
-          ],
-        ),
       ),
     );
   }
