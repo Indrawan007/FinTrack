@@ -135,7 +135,14 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
 
 ## P3 — test, CI, packaging
 
-- [ ] **Test layer data** (DAO/SQLite) dengan `sqflite_common_ffi`.
+- [x] **Test layer data** (DAO/SQLite) dengan `sqflite_common_ffi`.
+      Dev dependency baru `sqflite_common_ffi`; `test/data/daos/` menguji
+      `CategoryDao`, `TransactionDao` (filter/limit-offset/agregasi harian &
+      bulanan), `BudgetDao` (arsip, expired), plus `test/data/database/
+      app_database_test.dart` untuk schema v4, CHECK/foreign key, dan migrasi
+      v3 → v4 (pembulatan REAL → INTEGER, backup `transactions_v3`/`budgets_v3`).
+      `AppDatabase.close()`/`deleteDatabase()` kini tidak lagi membuka database
+      hanya untuk menutupnya (dibutuhkan test). — 2026-12-21
 - [ ] **Widget test** untuk halaman utama, form tambah transaksi, dan sheet anggaran.
 - [x] **Test cubit** `TransactionCubit` (bloc_test): halaman pertama, `loadMore`,
       dan permintaan yang harus diabaikan. — 2026-12-21

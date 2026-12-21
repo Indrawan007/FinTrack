@@ -458,8 +458,12 @@ class AppDatabase {
   // UTILITIES
   // ============================================================
 
+  /// Tutup koneksi bila sedang terbuka.
+  ///
+  /// Aman dipanggil walau database belum pernah dibuka (tidak ikut membuka).
   Future<void> close() async {
-    final db = await database;
+    final db = _database;
+    if (db == null) return;
     await db.close();
     _database = null;
   }
@@ -468,6 +472,7 @@ class AppDatabase {
   ///
   /// ⚠️ Semua data akan hilang!
   Future<void> deleteDatabase() async {
+    await close();
     final dbPath = await getDatabasesPath();
     final path = join(dbPath, 'fintrack.db');
     await databaseFactory.deleteDatabase(path);

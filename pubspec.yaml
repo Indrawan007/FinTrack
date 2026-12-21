@@ -68,6 +68,8 @@ dev_dependencies:
   # Testing
   mocktail: ^1.0.5
   bloc_test: ^9.1.7
+  # SQLite in-memory untuk unit test DAO (tanpa device/emulator)
+  sqflite_common_ffi: ^2.3.3
 
 flutter:
   uses-material-design: true

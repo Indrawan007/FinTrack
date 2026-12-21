@@ -47,13 +47,21 @@ Struktur test mengikuti struktur `lib/`:
 
 ```
 test/
-├── core/utils/
-│   ├── currency_formatter_test.dart
-│   ├── validator_test.dart
-│   ├── extensions_test.dart
-│   └── budget_message_generator_test.dart
-└── presentation/cubits/
-    └── summary_cubit_test.dart
+├── core/utils/            # formatter, validator, extensions
+├── data/database/         # schema v4 + migrasi v3 -> v4 (sqflite_common_ffi)
+├── data/daos/             # CategoryDao, TransactionDao, BudgetDao
+├── domain/                # entity & usecase
+└── presentation/cubits/   # SummaryCubit, TransactionCubit, BudgetCubit
+```
+
+Test DAO memakai SQLite in-memory lewat `sqflite_common_ffi`, jadi tidak butuh
+device/emulator:
+
+```dart
+setUpAll(() {
+  sqfliteFfiInit();
+  databaseFactory = databaseFactoryFfi;
+});
 ```
 
 ## Arsitektur
