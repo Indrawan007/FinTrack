@@ -29,19 +29,19 @@ class TrendLoaded extends TrendState {
   });
 
   /// Nilai income tertinggi untuk skala Y axis chart.
-  double get maxIncome => points.isEmpty
+  int get maxIncome => points.isEmpty
       ? 0
       : points.map((p) => p.income).reduce((a, b) => a > b ? a : b);
 
   /// Nilai expense tertinggi untuk skala Y axis chart.
-  double get maxExpense => points.isEmpty
+  int get maxExpense => points.isEmpty
       ? 0
       : points.map((p) => p.expense).reduce((a, b) => a > b ? a : b);
 
   /// Nilai maksimum keseluruhan (untuk scale chart).
   double get maxValue {
     final max = maxIncome > maxExpense ? maxIncome : maxExpense;
-    // Tambah 10% padding agar chart tidak terpotong
+    // Tambah 10% padding agar chart tidak terpotong (int * double = double)
     return max * 1.1;
   }
 

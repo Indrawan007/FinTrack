@@ -19,6 +19,11 @@ di SQLite lokal, tanpa server dan tanpa akun.
 | Backup / Restore | File `.db` yang divalidasi (integritas + skema) sebelum dipulihkan |
 | Tema | Light / dark / ikuti sistem |
 
+Nominal uang disimpan sebagai **integer rupiah utuh** (bukan float) di SQLite,
+jadi penjumlahan berkali-kali tidak pernah memunculkan sisa pembulatan.
+Backup dari versi lama (skema < 4) tetap bisa dipulihkan: saat dibuka, migrasi
+v4 membulatkan nominal lama ke rupiah terdekat.
+
 ## Menjalankan
 
 Prasyarat: Flutter 3.16+ (Dart 3.2+).

@@ -15,8 +15,8 @@ import 'package:equatable/equatable.dart';
 /// ```
 class TrendPoint extends Equatable {
   final DateTime date;
-  final double income;
-  final double expense;
+  final int income;
+  final int expense;
 
   const TrendPoint({
     required this.date,
@@ -25,7 +25,7 @@ class TrendPoint extends Equatable {
   });
 
   /// Saldo bersih pada periode ini.
-  double get balance => income - expense;
+  int get balance => income - expense;
 
   /// Apakah periode ini surplus (income > expense).
   bool get isSurplus => income >= expense;

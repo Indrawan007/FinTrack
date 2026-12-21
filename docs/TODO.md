@@ -18,9 +18,15 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
 - [x] **Migrasi v3 gagal → `DROP TABLE budgets`** (data anggaran hilang).
       Sekarang tabel lama di-rename ke `budgets_migrasi_gagal` agar bisa diselamatkan.
       (`lib/data/database/app_database.dart`) — 2026-12-21
-- [ ] **Uang disimpan sebagai `double`.** Pertimbangkan `int` (rupiah utuh) atau
-      decimal di entity + DAO; migrasi data lama perlu skrip v4.
-      (`transaction_entity.dart`, `budget_entity.dart`, DAO)
+- [x] **Uang disimpan sebagai `double`.** Sekarang seluruh nominal uang adalah
+      `int` (rupiah utuh): `TransactionEntity.amount`, `BudgetEntity.limitAmount`/
+      `spentAmount`, `TransactionTotals`, `TrendPoint`, `TransactionPage`,
+      `FinancialSummary`. Skema v4 memakai kolom `INTEGER` dan migrasi
+      `_migrateMoneyToInteger` membangun ulang tabel dengan `ROUND()`, menyimpan
+      tabel lama sebagai `transactions_v3`/`budgets_v3`, serta memeriksa tipe
+      kolom agar idempoten. Chart/Excel tetap `double` lewat konversi di batas
+      presentasi. (`app_database.dart`, entity, model, DAO, `export_service.dart`)
+      — 2026-12-21
 - [x] **Edit transaksi belum ada UI** padahal `updateTransaction` + `AppStrings.editTransaction`
       sudah tersedia. Sekarang `AddTransactionPage(initial: ...)` berjalan sebagai
       mode edit (field terisi, `id`/`createdAt` dipertahankan), dibuka dengan

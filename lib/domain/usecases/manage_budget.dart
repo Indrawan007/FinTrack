@@ -79,7 +79,7 @@ class ManageBudget {
         budget.endDate.day,
       );
 
-      var spent = 0.0;
+      var spent = 0;
       for (final expense in expensesForCategory) {
         final day = DateTime(
           expense.day.year,
@@ -102,7 +102,7 @@ class ManageBudget {
   Future<BudgetEntity> createBudget({
     required String categoryId,
     String? categoryName,
-    required double limitAmount,
+    required int limitAmount,
     required DateTime startDate,
     required DateTime endDate,
   }) async {
@@ -123,7 +123,7 @@ class ManageBudget {
   /// Perbarui limit dan rentang waktu budget yang sudah ada.
   Future<BudgetEntity> updateBudget(
     BudgetEntity existing, {
-    required double limitAmount,
+    required int limitAmount,
     required DateTime startDate,
     required DateTime endDate,
   }) async {

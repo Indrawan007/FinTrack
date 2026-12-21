@@ -10,7 +10,7 @@ import 'package:fintrack/presentation/cubits/transaction/transaction_cubit.dart'
 import 'package:fintrack/presentation/cubits/transaction/transaction_state.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-TransactionEntity transaction(String id, double amount) {
+TransactionEntity transaction(String id, int amount) {
   return TransactionEntity(
     id: id,
     amount: amount,

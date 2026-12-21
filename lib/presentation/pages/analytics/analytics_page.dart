@@ -396,12 +396,12 @@ class _TrendSummaryCards extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    double totalIncome = 0;
-    double totalExpense = 0;
+    var totalIncome = 0;
+    var totalExpense = 0;
 
     for (final p in points) {
-      totalIncome += p.income as double;
-      totalExpense += p.expense as double;
+      totalIncome += p.income as int;
+      totalExpense += p.expense as int;
     }
 
     return Row(
@@ -441,7 +441,7 @@ class _TrendSummaryCards extends StatelessWidget {
 
 class _MiniSummaryCard extends StatelessWidget {
   final String label;
-  final double amount;
+  final int amount;
   final Color color;
   final IconData icon;
 
@@ -514,7 +514,7 @@ class _PeriodSummaryTable extends StatelessWidget {
               final index = entry.key;
               final p = entry.value;
               final isLast = index == points.length - 1;
-              final balance = (p.income as double) - (p.expense as double);
+              final balance = (p.income as int) - (p.expense as int);
               final isPositive = balance >= 0;
 
               // ✅ FIX: Label berdasarkan tanggal, bukan "Periode X"
@@ -540,7 +540,7 @@ class _PeriodSummaryTable extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
                             Text(
-                              '+${CurrencyFormatter.formatCompact(p.income as double)}',
+                              '+${CurrencyFormatter.formatCompact(p.income as int)}',
                               style: const TextStyle(
                                 color: AppColors.income,
                                 fontSize: 12,
@@ -548,7 +548,7 @@ class _PeriodSummaryTable extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              '-${CurrencyFormatter.formatCompact(p.expense as double)}',
+                              '-${CurrencyFormatter.formatCompact(p.expense as int)}',
                               style: const TextStyle(
                                 color: AppColors.expense,
                                 fontSize: 12,
@@ -605,8 +605,8 @@ class _PeriodSummaryTable extends StatelessWidget {
 
 /// Daftar detail kategori untuk tab Distribusi.
 class _CategoryDetailList extends StatelessWidget {
-  final Map<String, double> data;
-  final double total;
+  final Map<String, int> data;
+  final int total;
 
   const _CategoryDetailList({
     required this.data,

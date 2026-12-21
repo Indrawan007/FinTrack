@@ -69,7 +69,7 @@ void main() {
       final points = await getTrend(DateRange.weekly);
 
       final totalIncome =
-          points.fold<double>(0, (sum, point) => sum + point.income);
+          points.fold<int>(0, (sum, point) => sum + point.income);
       expect(totalIncome, 0);
     });
   });

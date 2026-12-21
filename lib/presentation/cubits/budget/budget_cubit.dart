@@ -68,7 +68,7 @@ class BudgetCubit extends Cubit<BudgetState> {
   Future<bool> submitBudget({
     BudgetEntity? existing,
     CategoryEntity? category,
-    required double limitAmount,
+    required int limitAmount,
     required DateTime startDate,
     required DateTime endDate,
   }) async {

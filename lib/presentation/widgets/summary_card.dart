@@ -9,9 +9,9 @@ import 'package:flutter/material.dart';
 /// - Total pemasukan
 /// - Total pengeluaran
 class SummaryCard extends StatelessWidget {
-  final double balance;
-  final double totalIncome;
-  final double totalExpense;
+  final int balance;
+  final int totalIncome;
+  final int totalExpense;
 
   const SummaryCard({
     super.key,
@@ -101,7 +101,7 @@ class SummaryCard extends StatelessWidget {
 class _IncomeExpenseItem extends StatelessWidget {
   final IconData icon;
   final String label;
-  final double amount;
+  final int amount;
   final Color color;
 
   const _IncomeExpenseItem({

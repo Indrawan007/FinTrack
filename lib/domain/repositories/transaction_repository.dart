@@ -41,16 +41,16 @@ abstract class TransactionRepository {
 
   /// Menghitung total pemasukan dalam rentang waktu.
   ///
-  /// Return 0.0 jika tidak ada data.
-  Future<double> getTotalIncome({
+  /// Return 0 jika tidak ada data.
+  Future<int> getTotalIncome({
     required DateTime startDate,
     required DateTime endDate,
   });
 
   /// Menghitung total pengeluaran dalam rentang waktu.
   ///
-  /// Return 0.0 jika tidak ada data.
-  Future<double> getTotalExpense({
+  /// Return 0 jika tidak ada data.
+  Future<int> getTotalExpense({
     required DateTime startDate,
     required DateTime endDate,
   });

@@ -59,7 +59,7 @@ class TransactionRepositoryImpl implements TransactionRepository {
   }
 
   @override
-  Future<double> getTotalIncome({
+  Future<int> getTotalIncome({
     required DateTime startDate,
     required DateTime endDate,
   }) {
@@ -71,7 +71,7 @@ class TransactionRepositoryImpl implements TransactionRepository {
   }
 
   @override
-  Future<double> getTotalExpense({
+  Future<int> getTotalExpense({
     required DateTime startDate,
     required DateTime endDate,
   }) {

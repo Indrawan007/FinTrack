@@ -101,7 +101,7 @@ class TransactionDao {
   }
 
   /// Menghitung total amount berdasarkan [type] dalam rentang waktu.
-  Future<double> getTotal({
+  Future<int> getTotal({
     required String type,
     required String startDate,
     required String endDate,
@@ -116,7 +116,7 @@ class TransactionDao {
       [type, startDate, endDate],
     );
 
-    return (result.first['total'] as num).toDouble();
+    return (result.first['total'] as num).toInt();
   }
 
   /// Total pemasukan & pengeluaran **per kategori** dalam rentang.
@@ -150,8 +150,8 @@ class TransactionDao {
     return {
       for (final row in result)
         row['category_name'] as String: TransactionTotals(
-          income: (row['income'] as num).toDouble(),
-          expense: (row['expense'] as num).toDouble(),
+          income: (row['income'] as num).toInt(),
+          expense: (row['expense'] as num).toInt(),
         ),
     };
   }
@@ -210,8 +210,8 @@ class TransactionDao {
       if (bucket == null) continue;
 
       totals[bucket] = TransactionTotals(
-        income: (row['income'] as num?)?.toDouble() ?? 0,
-        expense: (row['expense'] as num?)?.toDouble() ?? 0,
+        income: (row['income'] as num?)?.toInt() ?? 0,
+        expense: (row['expense'] as num?)?.toInt() ?? 0,
       );
     }
     return totals;
@@ -252,7 +252,7 @@ class TransactionDao {
       expenses.add(CategoryDailyExpense(
         categoryName: categoryName,
         day: day,
-        amount: (row['total'] as num?)?.toDouble() ?? 0,
+        amount: (row['total'] as num?)?.toInt() ?? 0,
       ));
     }
     return expenses;

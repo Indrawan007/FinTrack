@@ -9,8 +9,8 @@ import 'transaction_entity.dart';
 /// transaksi dipaginasi.
 class TransactionPage extends Equatable {
   final List<TransactionEntity> transactions;
-  final double totalIncome;
-  final double totalExpense;
+  final int totalIncome;
+  final int totalExpense;
 
   /// Apakah masih ada transaksi lain setelah halaman ini.
   final bool hasMore;
@@ -22,7 +22,7 @@ class TransactionPage extends Equatable {
     this.hasMore = false,
   });
 
-  double get balance => totalIncome - totalExpense;
+  int get balance => totalIncome - totalExpense;
 
   @override
   List<Object?> get props => [

@@ -22,8 +22,11 @@ class BudgetEntity extends Equatable {
   final String id;
   final String categoryId;
   final String? categoryName;
-  final double limitAmount;
-  final double spentAmount;
+  /// Limit anggaran dalam rupiah utuh.
+  final int limitAmount;
+
+  /// Pemakaian berjalan dalam rupiah utuh.
+  final int spentAmount;
 
   /// Tanggal mulai berlaku budget
   final DateTime startDate;
@@ -50,10 +53,11 @@ class BudgetEntity extends Equatable {
 
   // ── Computed Properties ─────────────────────────────────
 
-  double get remainingAmount => limitAmount - spentAmount;
+  int get remainingAmount => limitAmount - spentAmount;
 
   double get usagePercentage {
-    if (limitAmount <= 0) return 0;
+    if (limitAmount <= 0) return 0.0;
+    // int / int tetap menghasilkan double di Dart.
     return spentAmount / limitAmount;
   }
 
@@ -110,8 +114,8 @@ class BudgetEntity extends Equatable {
     String? id,
     String? categoryId,
     String? categoryName,
-    double? limitAmount,
-    double? spentAmount,
+    int? limitAmount,
+    int? spentAmount,
     DateTime? startDate,
     DateTime? endDate,
     bool? isArchived,

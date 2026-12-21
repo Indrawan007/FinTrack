@@ -242,12 +242,12 @@ class _BalanceBarChartState extends State<BalanceBarChart> {
         barsSpace: 4,
         barRods: [
           _buildRod(
-            value: point.income,
+            value: point.income.toDouble(),
             color: AppColors.income,
             isTouched: isTouched,
           ),
           _buildRod(
-            value: point.expense,
+            value: point.expense.toDouble(),
             color: AppColors.expense,
             isTouched: isTouched,
           ),

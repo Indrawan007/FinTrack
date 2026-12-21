@@ -82,9 +82,9 @@ class _AddBudgetSheetState extends State<AddBudgetSheet> {
     return buffer.toString();
   }
 
-  double get _parsedAmount {
+  int get _parsedAmount {
     final cleaned = _amountController.text.replaceAll('.', '');
-    return double.tryParse(cleaned) ?? 0;
+    return int.tryParse(cleaned) ?? 0;
   }
 
   @override

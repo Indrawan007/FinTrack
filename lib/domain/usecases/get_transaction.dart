@@ -54,8 +54,8 @@ class GetTransactions {
       transactions = fetched.sublist(0, limit);
     }
 
-    var totalIncome = 0.0;
-    var totalExpense = 0.0;
+    var totalIncome = 0;
+    var totalExpense = 0;
 
     if (startDate != null && endDate != null) {
       final totals = await Future.wait([

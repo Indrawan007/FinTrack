@@ -188,7 +188,7 @@ class _TrendLineChartState extends State<TrendLineChart> {
               .entries
               .map((e) => FlSpot(
                     e.key.toDouble(),
-                    e.value.income,
+                    e.value.income.toDouble(),
                   ))
               .toList(),
           color: AppColors.income,
@@ -200,7 +200,7 @@ class _TrendLineChartState extends State<TrendLineChart> {
               .entries
               .map((e) => FlSpot(
                     e.key.toDouble(),
-                    e.value.expense,
+                    e.value.expense.toDouble(),
                   ))
               .toList(),
           color: AppColors.expense,

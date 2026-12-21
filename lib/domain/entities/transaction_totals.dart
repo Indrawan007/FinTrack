@@ -6,15 +6,15 @@ import 'package:equatable/equatable.dart';
 /// agregasi, menggantikan pola lama yang menjalankan dua query per titik
 /// data (mis. 24 query untuk trend tahunan).
 class TransactionTotals extends Equatable {
-  final double income;
-  final double expense;
+  final int income;
+  final int expense;
 
   const TransactionTotals({this.income = 0, this.expense = 0});
 
   /// Nilai nol untuk bucket yang tidak punya transaksi.
   static const TransactionTotals zero = TransactionTotals();
 
-  double get balance => income - expense;
+  int get balance => income - expense;
 
   TransactionTotals operator +(TransactionTotals other) {
     return TransactionTotals(
@@ -34,7 +34,7 @@ class TransactionTotals extends Equatable {
 class CategoryDailyExpense extends Equatable {
   final String categoryName;
   final DateTime day;
-  final double amount;
+  final int amount;
 
   const CategoryDailyExpense({
     required this.categoryName,

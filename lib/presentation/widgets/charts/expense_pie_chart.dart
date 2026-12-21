@@ -10,8 +10,9 @@ import 'package:flutter/material.dart';
 /// - Tooltip menampilkan nama & jumlah kategori
 /// - Legend di bawah chart
 class ExpensePieChart extends StatefulWidget {
-  final Map<String, double> data;
-  final double totalExpense;
+  /// Nominal per kategori (rupiah utuh dari domain).
+  final Map<String, num> data;
+  final num totalExpense;
 
   const ExpensePieChart({
     super.key,
@@ -70,7 +71,7 @@ class _ExpensePieChartState extends State<ExpensePieChart> {
                     : 0.0;
 
                 return PieChartSectionData(
-                  value: item.value,
+                  value: item.value.toDouble(),
                   color: color,
                   // Slice yang di-touch membesar
                   radius: isTouched ? 95 : 80,
@@ -105,7 +106,7 @@ class _ExpensePieChartState extends State<ExpensePieChart> {
   /// Membangun legend di bawah pie chart.
   Widget _buildLegend(
     BuildContext context,
-    List<MapEntry<String, double>> entries,
+    List<MapEntry<String, num>> entries,
   ) {
     return Wrap(
       spacing: 16,
@@ -171,7 +172,7 @@ class _ExpensePieChartState extends State<ExpensePieChart> {
 /// Tooltip badge yang muncul saat slice di-touch.
 class _TooltipBadge extends StatelessWidget {
   final String name;
-  final double amount;
+  final num amount;
   final Color color;
 
   const _TooltipBadge({

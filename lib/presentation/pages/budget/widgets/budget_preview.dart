@@ -7,7 +7,8 @@ import 'package:flutter/material.dart';
 // ============================================================
 
 class BudgetPreview extends StatelessWidget {
-  final double amount;
+  /// Limit anggaran dalam rupiah utuh.
+  final int amount;
   final DateTime startDate;
   final DateTime endDate;
 

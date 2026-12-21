@@ -47,24 +47,24 @@ void main() {
 
     group('parse()', () {
       test('should parse "1.500.000" to 1500000.0', () {
-        expect(CurrencyFormatter.parse('1.500.000'), 1500000.0);
+        expect(CurrencyFormatter.parse('1.500.000'), 1500000);
       });
 
       test('should parse "0" to 0.0', () {
-        expect(CurrencyFormatter.parse('0'), 0.0);
+        expect(CurrencyFormatter.parse('0'), 0);
       });
 
       test('should return 0 for empty string', () {
-        expect(CurrencyFormatter.parse(''), 0.0);
+        expect(CurrencyFormatter.parse(''), 0);
       });
 
       test('should return 0 for non-numeric string', () {
-        expect(CurrencyFormatter.parse('abc'), 0.0);
+        expect(CurrencyFormatter.parse('abc'), 0);
       });
 
       test('should parse string with Rp prefix', () {
         // Strip semua non-digit
-        expect(CurrencyFormatter.parse('Rp 1.500.000'), 1500000.0);
+        expect(CurrencyFormatter.parse('Rp 1.500.000'), 1500000);
       });
     });
   });

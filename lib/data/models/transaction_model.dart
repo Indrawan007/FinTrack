@@ -7,7 +7,7 @@ import '../../domain/entities/transaction_entity.dart';
 /// Menangani serialisasi/deserialisasi antara SQLite dan domain entity.
 class TransactionModel {
   final String id;
-  final double amount;
+  final int amount;
   final String type; // 'income' atau 'expense'
   final String categoryId;
   final String? categoryName; // Dari JOIN query
@@ -32,7 +32,7 @@ class TransactionModel {
   factory TransactionModel.fromMap(Map<String, dynamic> map) {
     return TransactionModel(
       id: map['id'] as String,
-      amount: (map['amount'] as num).toDouble(),
+      amount: (map['amount'] as num).toInt(),
       type: map['type'] as String,
       categoryId: map['category_id'] as String,
       categoryName: map['category_name'] as String?,

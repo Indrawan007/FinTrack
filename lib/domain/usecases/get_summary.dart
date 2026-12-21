@@ -8,10 +8,10 @@ import 'package:fintrack/domain/repositories/transaction_repository.dart';
 /// bukan identitas objek — sebelumnya ringkasan yang isinya sama tetap
 /// dianggap state baru sehingga widget ikut rebuild.
 class FinancialSummary extends Equatable {
-  final double totalIncome;
-  final double totalExpense;
-  final double balance;
-  final Map<String, double> expenseByCategory;
+  final int totalIncome;
+  final int totalExpense;
+  final int balance;
+  final Map<String, int> expenseByCategory;
 
   const FinancialSummary({
     required this.totalIncome,
@@ -53,9 +53,9 @@ class GetSummary {
       endDate: endDate,
     );
 
-    var totalIncome = 0.0;
-    var totalExpense = 0.0;
-    final expenseByCategory = <String, double>{};
+    var totalIncome = 0;
+    var totalExpense = 0;
+    final expenseByCategory = <String, int>{};
 
     // Urutan iterasi mengikuti query (`ORDER BY expense DESC`), jadi peta
     // yang dihasilkan tetap terurut untuk pie chart / daftar kategori.

@@ -3,7 +3,7 @@ import 'package:fintrack/domain/entities/budget_entity.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Membuat budget dengan limit dan pemakaian tertentu.
-BudgetEntity budgetWith({required double limit, required double spent}) {
+BudgetEntity budgetWith({required int limit, required int spent}) {
   return BudgetEntity(
     id: 'budget-1',
     categoryId: 'cat-1',

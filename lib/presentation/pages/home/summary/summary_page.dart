@@ -147,7 +147,7 @@ class _SummaryPageState extends State<SummaryPage> {
   }
 
   /// Membangun Pie Chart dari data pengeluaran per kategori.
-  Widget _buildPieChart(Map<String, double> data) {
+  Widget _buildPieChart(Map<String, int> data) {
     final entries = data.entries.toList();
 
     return PieChart(
@@ -159,7 +159,7 @@ class _SummaryPageState extends State<SummaryPage> {
               AppColors.chartPalette[index % AppColors.chartPalette.length];
 
           return PieChartSectionData(
-            value: item.value,
+            value: item.value.toDouble(),
             color: color,
             radius: 80,
             title: '',
@@ -174,15 +174,15 @@ class _SummaryPageState extends State<SummaryPage> {
 
   /// Membangun daftar breakdown per kategori.
   List<Widget> _buildCategoryBreakdown(
-    Map<String, double> data,
-    double total,
+    Map<String, int> data,
+    int total,
   ) {
     final entries = data.entries.toList();
 
     return entries.asMap().entries.map((entry) {
       final index = entry.key;
       final item = entry.value;
-      final percentage = total > 0 ? (item.value / total * 100) : 0;
+      final percentage = total > 0 ? (item.value / total * 100) : 0.0;
       final color =
           AppColors.chartPalette[index % AppColors.chartPalette.length];
 
@@ -239,7 +239,7 @@ class _SummaryPageState extends State<SummaryPage> {
 /// Card kecil untuk overview pemasukan/pengeluaran.
 class _OverviewCard extends StatelessWidget {
   final String label;
-  final double amount;
+  final int amount;
   final Color color;
   final IconData icon;
 

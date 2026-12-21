@@ -7,7 +7,7 @@ import 'package:mocktail/mocktail.dart';
 
 class MockTransactionRepository extends Mock implements TransactionRepository {}
 
-TransactionEntity transaction(String id, double amount) {
+TransactionEntity transaction(String id, int amount) {
   return TransactionEntity(
     id: id,
     amount: amount,

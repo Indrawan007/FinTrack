@@ -20,8 +20,8 @@ void main() {
 
   BudgetEntity budgetWith({
     String? categoryName = 'Makanan',
-    double limit = 1000000,
-    double spent = 0,
+    int limit = 1000000,
+    int spent = 0,
   }) {
     return BudgetEntity(
       id: 'budget-1',

@@ -9,7 +9,7 @@ class MockTransactionRepository extends Mock implements TransactionRepository {}
 
 TransactionEntity transaction({
   String id = 'tx-1',
-  double amount = 25000,
+  int amount = 25000,
   String categoryId = 'cat-1',
 }) {
   return TransactionEntity(

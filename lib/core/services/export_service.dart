@@ -198,7 +198,7 @@ class ExportService {
   /// Membangun satu kartu ringkasan PDF.
   pw.Widget _buildPdfSummaryCard({
     required String label,
-    required double amount,
+    required num amount,
     required PdfColor color,
   }) {
     return pw.Container(
@@ -525,7 +525,7 @@ class ExportService {
       _setCellValue(
         sheet, 5, row,
         // Income positif, expense negatif untuk kalkulasi Excel
-        DoubleCellValue(isIncome ? tx.amount : -tx.amount),
+        DoubleCellValue((isIncome ? tx.amount : -tx.amount).toDouble()),
         style: rowStyle,
       );
     }
@@ -542,7 +542,7 @@ class ExportService {
     );
     _setCellValue(
       sheet, 5, totalRow,
-      DoubleCellValue(summary.totalIncome), // ✅ Gunakan parameter summary
+      DoubleCellValue(summary.totalIncome.toDouble()), // ✅ Gunakan parameter summary
       style: incomeTotalStyle,
     );
 
@@ -555,7 +555,7 @@ class ExportService {
     );
     _setCellValue(
       sheet, 5, totalRow + 1,
-      DoubleCellValue(summary.totalExpense), // ✅ Gunakan parameter summary
+      DoubleCellValue(summary.totalExpense.toDouble()), // ✅ Gunakan parameter summary
       style: expenseTotalStyle,
     );
 
@@ -575,7 +575,7 @@ class ExportService {
     );
     _setCellValue(
       sheet, 5, totalRow + 2,
-      DoubleCellValue(summary.balance), // ✅ Gunakan parameter summary
+      DoubleCellValue(summary.balance.toDouble()), // ✅ Gunakan parameter summary
       style: balanceStyle,
     );
   }
@@ -643,7 +643,7 @@ class ExportService {
         style: labelStyle);
     _setCellValue(
       sheet, 1, 5,
-      DoubleCellValue(summary.totalIncome), // ✅ Gunakan parameter
+      DoubleCellValue(summary.totalIncome.toDouble()), // ✅ Gunakan parameter
       style: incomeStyle,
     );
 
@@ -651,7 +651,7 @@ class ExportService {
         style: labelStyle);
     _setCellValue(
       sheet, 1, 6,
-      DoubleCellValue(summary.totalExpense), // ✅ Gunakan parameter
+      DoubleCellValue(summary.totalExpense.toDouble()), // ✅ Gunakan parameter
       style: expenseStyle,
     );
 
@@ -665,7 +665,7 @@ class ExportService {
     );
     _setCellValue(
       sheet, 1, 7,
-      DoubleCellValue(summary.balance), // ✅ Gunakan parameter
+      DoubleCellValue(summary.balance.toDouble()), // ✅ Gunakan parameter
       style: balanceStyle,
     );
 
@@ -704,7 +704,7 @@ class ExportService {
         sheet,
         1,
         currentRow,
-        DoubleCellValue(entry.value),
+        DoubleCellValue(entry.value.toDouble()),
         style: expenseStyle,
       );
       _setCellValue(
@@ -728,7 +728,7 @@ class ExportService {
       );
       _setCellValue(
         sheet, 1, currentRow + 1,
-        DoubleCellValue(summary.totalExpense), // ✅ Gunakan parameter
+        DoubleCellValue(summary.totalExpense.toDouble()), // ✅ Gunakan parameter
         style: expenseStyle,
       );
       _setCellValue(

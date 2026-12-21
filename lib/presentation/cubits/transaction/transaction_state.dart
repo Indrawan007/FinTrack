@@ -30,8 +30,8 @@ class TransactionLoading extends TransactionState {
 /// mungkin baru sebagian karena pagination.
 class TransactionLoaded extends TransactionState {
   final List<TransactionEntity> transactions;
-  final double totalIncome;
-  final double totalExpense;
+  final int totalIncome;
+  final int totalExpense;
 
   /// Masih ada transaksi lain yang belum dimuat.
   final bool hasMore;
@@ -48,12 +48,12 @@ class TransactionLoaded extends TransactionState {
   });
 
   /// Saldo = total pemasukan - total pengeluaran.
-  double get balance => totalIncome - totalExpense;
+  int get balance => totalIncome - totalExpense;
 
   TransactionLoaded copyWith({
     List<TransactionEntity>? transactions,
-    double? totalIncome,
-    double? totalExpense,
+    int? totalIncome,
+    int? totalExpense,
     bool? hasMore,
     bool? isLoadingMore,
   }) {
