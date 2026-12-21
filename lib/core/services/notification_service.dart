@@ -2,6 +2,7 @@ import 'dart:ui' show Color;
 
 import 'package:fintrack/core/constants/notification_strings.dart';
 import 'package:fintrack/core/utils/app_logger.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest.dart' as tz;
@@ -19,6 +20,13 @@ class NotificationService {
       FlutterLocalNotificationsPlugin();
 
   bool _isInitialized = false;
+
+  /// Mengembalikan status inisialisasi ke kondisi awal.
+  ///
+  /// Hanya untuk test: instance ini singleton, jadi tanpa reset kasus kedua
+  /// akan melewati `initialize()` dan channel tidak tercatat lagi.
+  @visibleForTesting
+  void resetForTesting() => _isInitialized = false;
 
   // ── IDs ───────────────────────────────────────────────────
   static const int _budgetWarningBaseId = 1000;
