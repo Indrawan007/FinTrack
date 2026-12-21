@@ -52,7 +52,9 @@ jobs:
             echo '```'
             echo "**Daftar info (dipakai untuk perbaikan)**"
             echo '```'
-            grep 'info •' /tmp/analyze.txt | sed -E 's/^ +//' | cut -c1-200
+            grep 'info •' /tmp/analyze.txt \
+              | sed -E 's/^ +//' \
+              | sed -E 's/^info • .* • (lib[^ ]+) • ([a-z_]+)$/\1 • \2/'
             echo '```'
           } > /tmp/report.md
 

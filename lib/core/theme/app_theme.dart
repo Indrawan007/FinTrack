@@ -1,4 +1,9 @@
 import 'package:fintrack/core/constants/app_colors.dart';
+// `google_fonts` masih berbasis `package:flutter/material.dart`; alias ini
+// hanya dipakai untuk memetakan `TextTheme` lamanya (lihat
+// `_remapTextTheme`). Bisa dihapus begitu `google_fonts` ikut pindah.
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart' as legacy show TextTheme;
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
@@ -58,6 +63,28 @@ abstract class AppTheme {
   // THEME BUILDER (shared logic)
   // ============================================================
 
+  /// Petakan `TextTheme` lama (`package:flutter/material.dart`) ke `TextTheme`
+  /// `package:material_ui` — field-nya sama, tipenya beda kelas.
+  static TextTheme _remapTextTheme(legacy.TextTheme from) {
+    return TextTheme(
+      displayLarge: from.displayLarge,
+      displayMedium: from.displayMedium,
+      displaySmall: from.displaySmall,
+      headlineLarge: from.headlineLarge,
+      headlineMedium: from.headlineMedium,
+      headlineSmall: from.headlineSmall,
+      titleLarge: from.titleLarge,
+      titleMedium: from.titleMedium,
+      titleSmall: from.titleSmall,
+      bodyLarge: from.bodyLarge,
+      bodyMedium: from.bodyMedium,
+      bodySmall: from.bodySmall,
+      labelLarge: from.labelLarge,
+      labelMedium: from.labelMedium,
+      labelSmall: from.labelSmall,
+    );
+  }
+
   static ThemeData _buildTheme({
     required Brightness brightness,
     required Color background,
@@ -92,7 +119,11 @@ abstract class AppTheme {
         scaffoldBackgroundColor: background,
 
         // === Typography ===
-        textTheme: GoogleFonts.interTextTheme().copyWith(
+        // `google_fonts` mengembalikan `TextTheme` milik
+        // `package:flutter/material.dart`, sementara `ThemeData` sekarang
+        // memakai `TextTheme` dari `package:material_ui`. Keduanya kelas
+        // berbeda, jadi dipetakan dulu lewat `_remapTextTheme`.
+        textTheme: _remapTextTheme(GoogleFonts.interTextTheme()).copyWith(
           headlineLarge: GoogleFonts.inter(
             fontSize: 28,
             fontWeight: FontWeight.w700,
