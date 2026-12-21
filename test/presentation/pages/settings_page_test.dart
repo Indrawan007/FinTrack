@@ -132,23 +132,26 @@ void main() {
     await pumpPage(tester);
 
     expect(find.text(AppStrings.titleSettings), findsOneWidget);
-    // `SettingsSectionHeader` menampilkan judulnya dalam huruf besar.
-    expect(
-      find.text(AppStrings.settingsAppearance.toUpperCase()),
-      findsOneWidget,
-    );
-    expect(
-      find.text(AppStrings.settingsExport.toUpperCase()),
-      findsOneWidget,
-    );
-    expect(find.text(AppStrings.settingsData.toUpperCase()), findsOneWidget);
-    expect(find.text(AppStrings.settingsAbout.toUpperCase()), findsOneWidget);
 
-    // Kartu aksi utama.
-    expect(find.text(AppStrings.exportPdf), findsOneWidget);
-    expect(find.text(AppStrings.exportExcel), findsOneWidget);
-    expect(find.text(AppStrings.backupData), findsOneWidget);
-    expect(find.text(AppStrings.restoreData), findsOneWidget);
+    // `SettingsSectionHeader` menampilkan judulnya dalam huruf besar, dan
+    // `ListView` malas membangun item di bawah viewport. Jadi tiap bagian
+    // digulir dulu, urut sesuai susunan halaman.
+    final expectedInOrder = [
+      AppStrings.settingsAppearance.toUpperCase(),
+      AppStrings.settingsExport.toUpperCase(),
+      AppStrings.exportPdf,
+      AppStrings.exportExcel,
+      AppStrings.settingsData.toUpperCase(),
+      AppStrings.backupData,
+      AppStrings.restoreData,
+      AppStrings.settingsAbout.toUpperCase(),
+    ];
+
+    for (final text in expectedInOrder) {
+      await tester.scrollUntilVisible(find.text(text), 200);
+      await tester.pumpAndSettle();
+      expect(find.text(text), findsOneWidget);
+    }
   });
 
   testWidgets('memilih tema gelap menyimpan pilihan ke PreferenceService',
