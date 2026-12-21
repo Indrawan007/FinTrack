@@ -258,19 +258,28 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       (`_saveBudget` langsung `return` di validasi form). Sekarang
       `validate()` tetap dijalankan untuk error inline, pesan
       `selectCategoryFirst` tampil lebih dulu. — 2026-12-21
-- [ ] **CI lebih ketat**: hapus `--no-fatal-infos --no-fatal-warnings` setelah
-      97 info bersih (rincian di bawah), tambah `dart format
-      --set-exit-if-changed`, publikasikan coverage.
+- [x] **CI lebih ketat**: `ci.yml` kini menjalankan `flutter analyze` tanpa
+      `--no-fatal-infos`/`--no-fatal-warnings` (info = gagal) dan menambah
+      langkah `dart format --output=none --set-exit-if-changed .` setelah
+      seluruh file diformat (165 file, 0 berubah). — 2026-12-21
+- [ ] **Publikasikan coverage** test ke CI (mis. `--coverage` + artifact).
 - [x] **15 `use_key_in_widget_constructors`**: semua widget publik di
       `pages/budget/widgets/` (`AmountInput`, `CategoryGrid`, `CategoryTile`,
       `CategoryInfoCard`, `DateRangePicker`, `DateCard`, `QuickRangePresets`,
       `PresetChip`, `QuickAmountButtons`, `QuickAmountChip`, `SectionLabel`,
       `BudgetListView`, `EmptyBudgetState`, `BudgetPreview`, `PreviewItem`)
       kini menerima `super.key`. — 2026-12-21
-- [ ] **Sisa 97 info analyzer**: 72 `deprecated_member_use` (Flutter stable
-      kini menandai `package:flutter/material.dart` deprecated → `material_ui`;
-      migrasi tunggu keputusan), 22 `prefer_const_constructors`, 3
-      `prefer_const_literals_to_create_immutables`.
+- [x] **Sisa 97 info analyzer → 0**: 72 `deprecated_member_use` hilang dengan
+      migrasi ke `package:material_ui` (69 file import diganti, `pubspec.yaml`
+      + `pubspec.lock` ikut diperbarui), 22 `prefer_const_constructors` dan 3
+      `prefer_const_literals_to_create_immutables` dibereskan. — 2026-12-21
+- [x] **Migrasi Material keluar dari SDK**: `app.dart` memakai
+      `GlobalMaterialLocalizations.delegates` dari `material_ui`, `app_theme`
+      memetakan `TextTheme` `google_fonts` lama lewat `_remapTextTheme`, dan
+      `MaterialApp.builder` membungkus aplikasi dengan
+      `MaterialUiCompatibilityBridge` untuk dependency yang belum migrasi
+      (`google_fonts`, `fl_chart`, `flutter_slidable`). Jembatan + remap bisa
+      dilepas begitu ketiganya pindah ke `material_ui`. — 2026-12-21
 - [x] **Target platform mati**: `linux/`, `macos/`, `web/`, `windows/` dihapus
       (63 file) karena `sqflite`/notifikasi/share hanya jalan di mobile. Konfigurasi
       `flutter_launcher_icons` untuk web/windows/macos juga dilepas; target resmi

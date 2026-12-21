@@ -26,7 +26,10 @@ v4 membulatkan nominal lama ke rupiah terdekat.
 
 ## Menjalankan
 
-Prasyarat: Flutter 3.27+ (Dart 3.6+) — kode memakai `Color.withValues()`.
+Prasyarat: Flutter 3.50+ (Dart 3.14+) — kode memakai
+`package:material_ui/material_ui.dart` (Material sejak 3.50 berada di paket
+terpisah, `package:flutter/material.dart` sudah deprecated) dan
+`Color.withValues()`.
 Target resmi hanya **Android dan iOS**;
 folder `linux/`, `macos/`, `web/`, `windows/` sudah dihapus karena `sqflite`,
 notifikasi lokal, dan share sheet bergantung pada plugin mobile.
@@ -251,12 +254,28 @@ AppLogger.error('gagal simpan', error: e);      // tetap tercatat di release
 
 ## CI
 
-`.github/workflows/ci.yml` menjalankan `flutter pub get`, `flutter analyze`,
-dan `flutter test` pada setiap push/PR. Status saat ini: **0 error,
-0 warning**, 112 info (`deprecated_member_use` dari deprecation
-`package:flutter/material.dart` di Flutter terbaru, `prefer_const_*`, dan
-`use_key_in_widget_constructors`). Info belum menggagalkan build sampai
-ketiganya dibereskan.
+`.github/workflows/ci.yml` menjalankan `flutter pub get`, `flutter analyze`
+(tanpa `--no-fatal-infos`/`--no-fatal-warnings`), `dart format
+--set-exit-if-changed .`, dan `flutter test` pada setiap push/PR. Status saat
+ini: **0 error, 0 warning, 0 info**, seluruh file sudah `dart format`-clean,
+163 test hijau.
+
+Catatan migrasi Material: seluruh widget memakai `package:material_ui`
+(`pubspec.yaml`: `material_ui: ^1.14.0`). Tiga penyesuaian yang perlu diketahui
+saat menambah kode baru:
+
+1. **Import**: pakai `package:material_ui/material_ui.dart`, bukan
+   `package:flutter/material.dart`. Jangan impor keduanya di satu file —
+   kelasnya bernama sama tetapi bertipe berbeda (`ambiguous_import`).
+2. **Lokalisasi**: `localizationsDelegates` memakai
+   `GlobalMaterialLocalizations.delegates` dari `material_ui` (sudah mencakup
+   delegate Cupertino dan Widgets). `package:flutter_localizations` tidak
+   diimpor di `app.dart` karena masih mengekspor kelas dengan nama yang sama.
+3. **Dependency yang belum migrasi** (`google_fonts`, `fl_chart`,
+   `flutter_slidable`): `AppTheme` memetakan `TextTheme` lama ke `TextTheme`
+   `material_ui` lewat `_remapTextTheme`, dan `MaterialApp.builder` membungkus
+   aplikasi dengan `MaterialUiCompatibilityBridge`. Keduanya bisa dihapus
+   setelah dependency tersebut pindah ke `material_ui`.
 
 `.github/workflows/diag.yml` adalah workflow diagnostik opsional: buat commit
 yang pesannya mengandung `[diag]`, lalu hasil `flutter analyze` + `flutter test`
