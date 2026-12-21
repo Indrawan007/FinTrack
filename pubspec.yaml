@@ -114,7 +114,9 @@ flutter_launcher_icons:
   android: true
   min_sdk_android: 21
   # Adaptive icon (Android 8.0+)
-  adaptive_icon_background: "#2563EB"  # Warna background
+  # Latar gelap: artwork ikon berwarna cyan/biru terang, kontrasnya paling
+  # baik di atas #0F172A (biru #2563EB membuat bar biru ikon menyatu).
+  adaptive_icon_background: "#0F172A"
   adaptive_icon_foreground: "assets/icon/app_icon_foreground.png"
 
   # ── iOS ──
