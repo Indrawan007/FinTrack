@@ -131,10 +131,15 @@ class TransactionDao {
     return (result.first['total'] as num).toDouble();
   }
 
-  /// Mendapatkan total pengeluaran per kategori.
+  /// Total pemasukan & pengeluaran **per kategori** dalam rentang.
   ///
-  /// Mengembalikan Map dengan key = nama kategori, value = total amount.
-  Future<Map<String, double>> getExpenseByCategory({
+  /// Satu query untuk seluruh ringkasan: total income/expense dijumlahkan
+  /// dari hasil ini di layer usecase, sehingga tidak perlu dua query
+  /// agregasi terpisah lagi.
+  ///
+  /// Key = nama kategori (`'Lainnya'` bila kategori sudah terhapus),
+  /// diurutkan dari pengeluaran terbesar.
+  Future<Map<String, TransactionTotals>> getTotalsByCategory({
     required String startDate,
     required String endDate,
   }) async {
@@ -142,24 +147,25 @@ class TransactionDao {
     final result = await db.rawQuery(
       '''
       SELECT
-        c.name as category_name,
-        SUM(t.amount) as total
+        COALESCE(c.name, 'Lainnya') AS category_name,
+        SUM(CASE WHEN t.type = 'income' THEN t.amount ELSE 0 END) AS income,
+        SUM(CASE WHEN t.type = 'expense' THEN t.amount ELSE 0 END) AS expense
       FROM transactions t
       LEFT JOIN categories c ON t.category_id = c.id
-      WHERE t.type = 'expense' AND t.date >= ? AND t.date <= ?
-      GROUP BY t.category_id
-      ORDER BY total DESC
+      WHERE t.date >= ? AND t.date <= ?
+      GROUP BY COALESCE(c.name, 'Lainnya')
+      ORDER BY expense DESC, income DESC
       ''',
       [startDate, endDate],
     );
 
-    final map = <String, double>{};
-    for (final row in result) {
-      final name = row['category_name'] as String? ?? 'Lainnya';
-      final total = (row['total'] as num).toDouble();
-      map[name] = total;
-    }
-    return map;
+    return {
+      for (final row in result)
+        row['category_name'] as String: TransactionTotals(
+          income: (row['income'] as num).toDouble(),
+          expense: (row['expense'] as num).toDouble(),
+        ),
+    };
   }
 
   /// Total pemasukan & pengeluaran per hari.

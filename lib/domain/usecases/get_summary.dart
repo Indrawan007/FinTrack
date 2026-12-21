@@ -1,7 +1,13 @@
+import 'package:equatable/equatable.dart';
+import 'package:fintrack/domain/entities/transaction_totals.dart';
 import 'package:fintrack/domain/repositories/transaction_repository.dart';
 
 /// Data class untuk ringkasan keuangan.
-class FinancialSummary {
+///
+/// Memakai [Equatable] supaya `SummaryLoaded.props` membandingkan **nilai**,
+/// bukan identitas objek — sebelumnya ringkasan yang isinya sama tetap
+/// dianggap state baru sehingga widget ikut rebuild.
+class FinancialSummary extends Equatable {
   final double totalIncome;
   final double totalExpense;
   final double balance;
@@ -13,12 +19,25 @@ class FinancialSummary {
     required this.balance,
     required this.expenseByCategory,
   });
+
+  @override
+  List<Object?> get props => [
+        totalIncome,
+        totalExpense,
+        balance,
+        // Map tidak punya `==` berbasis isi, jadi dibandingkan per entri.
+        expenseByCategory.entries
+            .map((entry) => '${entry.key}:${entry.value}')
+            .join('|'),
+      ];
 }
 
 /// Use case untuk mendapatkan ringkasan keuangan.
 ///
-/// Mengagregasi data dari beberapa query menjadi satu objek
-/// [FinancialSummary] yang lengkap.
+/// Semua angka diambil dari **satu** query agregasi per kategori
+/// ([TransactionRepository.getTotalsByCategory]): total pemasukan dan
+/// pengeluaran cukup dijumlahkan dari hasil tersebut. Sebelumnya usecase
+/// ini menjalankan tiga query paralel untuk data yang sama.
 class GetSummary {
   final TransactionRepository _repository;
 
@@ -29,16 +48,26 @@ class GetSummary {
     required DateTime startDate,
     required DateTime endDate,
   }) async {
-    // Jalankan query secara paralel untuk performa optimal
-    final results = await Future.wait([
-      _repository.getTotalIncome(startDate: startDate, endDate: endDate),
-      _repository.getTotalExpense(startDate: startDate, endDate: endDate),
-      _repository.getExpenseByCategory(startDate: startDate, endDate: endDate),
-    ]);
+    final totalsByCategory = await _repository.getTotalsByCategory(
+      startDate: startDate,
+      endDate: endDate,
+    );
 
-    final totalIncome = results[0] as double;
-    final totalExpense = results[1] as double;
-    final expenseByCategory = results[2] as Map<String, double>;
+    var totalIncome = 0.0;
+    var totalExpense = 0.0;
+    final expenseByCategory = <String, double>{};
+
+    // Urutan iterasi mengikuti query (`ORDER BY expense DESC`), jadi peta
+    // yang dihasilkan tetap terurut untuk pie chart / daftar kategori.
+    for (final entry in totalsByCategory.entries) {
+      final totals = entry.value;
+      totalIncome += totals.income;
+      totalExpense += totals.expense;
+
+      if (totals.expense > 0) {
+        expenseByCategory[entry.key] = totals.expense;
+      }
+    }
 
     return FinancialSummary(
       totalIncome: totalIncome,

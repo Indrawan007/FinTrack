@@ -48,9 +48,11 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
 - [x] **Semua tab dimuat saat startup.** `IndexedStack` membangun 5 halaman sekaligus.
       Sekarang tab dibangun saat pertama kali dibuka (`_visitedTabs`), state tetap
       hidup setelahnya. (`lib/presentation/pages/home/home_page.dart`) — 2026-12-21
-- [ ] **`GetSummary` masih 3 query paralel** (`getTotalIncome`,
-      `getTotalExpense`, `getExpenseByCategory`). Bisa digabung memakai
-      `getTotalsByDay` + satu query kategori bila perlu.
+- [x] **`GetSummary` masih 3 query paralel** (`getTotalIncome`,
+      `getTotalExpense`, `getExpenseByCategory`). Sekarang satu query
+      `getTotalsByCategory` (SUM per kategori dipisah income/expense); total
+      dijumlahkan di usecase. `getExpenseByCategory` dihapus.
+      (test: `test/domain/usecases/get_summary_test.dart`) — 2026-12-21
 - [x] **Riwayat tanpa paginasi.** `getAll`/repository/usecase kini menerima
       `limit`/`offset`; `GetTransactions` mengembalikan `TransactionPage`
       (transaksi + total rentang + `hasMore`) dan cubit punya `loadMore()`.
@@ -80,8 +82,8 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       `core/utils/thousands_separator_formatter.dart` (+ `format()` untuk prefill). — 2026-12-21
 - [x] **`DataChangeType.transactionUpdated` tidak pernah di-emit.** Kini di-emit
       `TransactionCubit.editTransaction()` setelah update berhasil. — 2026-12-21
-- [ ] **`FinancialSummary` tanpa equality** → `SummaryLoaded.props` bandingkan identitas.
-      Tambahkan `Equatable`/`==`.
+- [x] **`FinancialSummary` tanpa equality** → `SummaryLoaded.props` bandingkan identitas.
+      Kini `Equatable` (map distribusi dibandingkan per entri). — 2026-12-21
 - [ ] **Izin notifikasi diminta di awal** tanpa konteks; pindahkan ke saat user
       membuat anggaran atau ke halaman pengaturan.
 

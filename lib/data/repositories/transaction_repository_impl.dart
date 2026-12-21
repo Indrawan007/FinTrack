@@ -89,11 +89,11 @@ class TransactionRepositoryImpl implements TransactionRepository {
   }
 
   @override
-  Future<Map<String, double>> getExpenseByCategory({
+  Future<Map<String, TransactionTotals>> getTotalsByCategory({
     required DateTime startDate,
     required DateTime endDate,
   }) {
-    return _dao.getExpenseByCategory(
+    return _dao.getTotalsByCategory(
       startDate: startDate.toIso8601String(),
       endDate: endDate.toIso8601String(),
     );

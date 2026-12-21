@@ -60,15 +60,14 @@ abstract class TransactionRepository {
     required DateTime endDate,
   });
 
-  /// Mendapatkan agregasi pengeluaran per kategori.
+  /// Total pemasukan & pengeluaran **per kategori** dalam rentang.
   ///
-  /// Return: Map dengan key = nama kategori, value = total amount.
-  /// Diurutkan dari nominal terbesar.
+  /// Key = nama kategori, diurutkan dari pengeluaran terbesar.
   ///
-  /// Digunakan untuk:
-  /// - Pie chart distribusi pengeluaran
-  /// - Hitung usage budget per kategori
-  Future<Map<String, double>> getExpenseByCategory({
+  /// Satu query sudah cukup untuk seluruh ringkasan (total pemasukan,
+  /// total pengeluaran, dan distribusi per kategori), sehingga
+  /// `GetSummary` tidak menjalankan tiga query terpisah.
+  Future<Map<String, TransactionTotals>> getTotalsByCategory({
     required DateTime startDate,
     required DateTime endDate,
   });
