@@ -6,7 +6,7 @@ import 'package:fintrack/presentation/widgets/icon_mapper.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 
-import '../../domain/entites/transaction_entity.dart';
+import '../../domain/entities/transaction_entity.dart';
 
 /// Widget card untuk menampilkan satu item transaksi.
 ///

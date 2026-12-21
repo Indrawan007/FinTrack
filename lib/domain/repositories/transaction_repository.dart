@@ -1,6 +1,6 @@
 import 'package:fintrack/core/constants/app_enums.dart';
 
-import '../entites/transaction_entity.dart';
+import '../entities/transaction_entity.dart';
 
 /// Kontrak repository untuk operasi transaksi keuangan.
 ///

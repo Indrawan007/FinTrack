@@ -1,6 +1,6 @@
 import 'package:fintrack/core/constants/app_enums.dart';
 
-import '../../domain/entites/transaction_entity.dart';
+import '../../domain/entities/transaction_entity.dart';
 
 /// Model data untuk transaksi yang digunakan di data layer.
 ///

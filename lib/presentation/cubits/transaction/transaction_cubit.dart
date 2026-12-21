@@ -8,20 +8,21 @@ import 'package:fintrack/domain/usecases/delete_transaction.dart';
 import 'package:fintrack/presentation/cubits/transaction/transaction_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../domain/entites/transaction_entity.dart';
+import '../../../domain/entities/transaction_entity.dart';
 import '../../../domain/usecases/get_transaction.dart';
 
 /// Cubit yang mengelola state transaksi keuangan.
 ///
-/// **PENTING**: Cubit ini di-register sebagai SINGLETON di DI.
-/// Jadi semua halaman share instance yang sama = data real-time!
-///
-/// Setelah setiap perubahan (add/delete), akan broadcast event
-/// via [DataChangeNotifier] agar cubit lain bisa refresh.
+/// Cubit ini di-register sebagai **factory** (satu instance per halaman,
+/// ditutup lewat `dispose()` halaman). Sinkronisasi antar halaman
+/// dilakukan lewat [DataChangeNotifier]: setiap perubahan data di-broadcast,
+/// lalu semua cubit yang masih hidup memuat ulang datanya sendiri.
 class TransactionCubit extends Cubit<TransactionState> {
   final GetTransactions _getTransactions;
   final AddTransaction _addTransaction;
   final DeleteTransaction _deleteTransaction;
+
+  StreamSubscription<DataChangeType>? _dataChangeSubscription;
 
   // Simpan filter terakhir untuk auto-reload
   DateTime? _lastStartDate;
@@ -35,7 +36,20 @@ class TransactionCubit extends Cubit<TransactionState> {
   })  : _getTransactions = getTransactions,
         _addTransaction = addTransaction,
         _deleteTransaction = deleteTransaction,
-        super(const TransactionInitial());
+        super(const TransactionInitial()) {
+    // Dengarkan perubahan dari halaman lain (mis. tambah transaksi).
+    _dataChangeSubscription = DataChangeNotifier().stream.listen(_onDataChange);
+  }
+
+  void _onDataChange(DataChangeType type) {
+    final isTransactionChange = type == DataChangeType.transactionAdded ||
+        type == DataChangeType.transactionDeleted ||
+        type == DataChangeType.transactionUpdated;
+
+    if (isTransactionChange && !isClosed) {
+      reload();
+    }
+  }
 
   /// Memuat transaksi bulan ini (atau range custom).
   Future<void> loadTransactions({
@@ -43,6 +57,7 @@ class TransactionCubit extends Cubit<TransactionState> {
     DateTime? endDate,
     TransactionType? type,
   }) async {
+    if (isClosed) return;
     emit(const TransactionLoading());
 
     try {
@@ -60,6 +75,9 @@ class TransactionCubit extends Cubit<TransactionState> {
         endDate: end,
         type: type,
       );
+
+      // Cubit bisa saja sudah ditutup (halaman ditutup) saat query selesai.
+      if (isClosed) return;
 
       // Hitung total
       double totalIncome = 0;
@@ -79,6 +97,7 @@ class TransactionCubit extends Cubit<TransactionState> {
         totalExpense: totalExpense,
       ));
     } catch (e) {
+      if (isClosed) return;
       emit(TransactionError('Gagal memuat transaksi: ${e.toString()}'));
     }
   }
@@ -94,33 +113,38 @@ class TransactionCubit extends Cubit<TransactionState> {
 
   /// Menambahkan transaksi baru.
   ///
-  /// Setelah berhasil:
-  /// 1. Refresh data lokal
-  /// 2. Broadcast event agar cubit lain (Summary, Budget, dll) refresh
-  Future<void> addNewTransaction(TransactionEntity transaction) async {
+  /// Setelah berhasil, event di-broadcast via [DataChangeNotifier]
+  /// sehingga cubit di halaman lain (Beranda, Riwayat, Ringkasan,
+  /// Anggaran) ikut memuat ulang datanya.
+  /// Mengembalikan `true` jika transaksi benar-benar tersimpan, sehingga
+  /// UI bisa menampilkan pesan sukses/gagal yang akurat.
+  Future<bool> addNewTransaction(TransactionEntity transaction) async {
     try {
       await _addTransaction(transaction);
-
-      // ✅ Refresh data cubit ini
-      await reload();
-
-      // ✅ Broadcast agar cubit lain refresh
       DataChangeNotifier().notify(DataChangeType.transactionAdded);
+      return true;
     } catch (e) {
-      emit(TransactionError('Gagal menambahkan transaksi: ${e.toString()}'));
+      if (!isClosed) {
+        emit(TransactionError('Gagal menambahkan transaksi: ${e.toString()}'));
+      }
+      return false;
     }
   }
 
-  /// Menghapus transaksi.
+  /// Menghapus transaksi lalu broadcast perubahan.
   Future<void> removeTransaction(String id) async {
     try {
       await _deleteTransaction(id);
-      await reload();
-
-      // ✅ Broadcast event
       DataChangeNotifier().notify(DataChangeType.transactionDeleted);
     } catch (e) {
+      if (isClosed) return;
       emit(TransactionError('Gagal menghapus transaksi: ${e.toString()}'));
     }
+  }
+
+  @override
+  Future<void> close() async {
+    await _dataChangeSubscription?.cancel();
+    return super.close();
   }
 }

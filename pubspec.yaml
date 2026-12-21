@@ -23,9 +23,6 @@ dependencies:
   sqflite: ^2.3.0
   path: ^1.8.3
 
-  # Navigation
-  go_router: ^13.0.0
-
   # Dependency Injection
   get_it: ^7.6.4
 
@@ -51,7 +48,6 @@ dependencies:
   # File System
   path_provider: ^2.1.2
   share_plus: ^10.0.2
-  permission_handler: ^11.3.0
 
   # Backup/Restore
   file_picker: ^8.1.2
@@ -59,24 +55,25 @@ dependencies:
   shared_preferences: ^2.2.3
   timezone: ^0.11.1
   flutter_local_notifications: ^22.2.0
-  mocktail: ^1.0.5
-  bloc_test: ^9.1.7
   flutter_native_splash: ^2.4.4
   flutter_launcher_icons: ^0.14.4
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_lints: ^3.0.1
-
-
   integration_test:
     sdk: flutter
+  flutter_lints: ^3.0.1
+
+  # Testing
+  mocktail: ^1.0.5
+  bloc_test: ^9.1.7
 
 flutter:
   uses-material-design: true
   assets:
-    - assets/fonts/
+    # Catatan: assets/fonts/ dihapus dari daftar karena foldernya tidak ada
+    # di repo (font diambil lewat package google_fonts).
     - assets/icon/
 
 flutter_native_splash:

@@ -1,7 +1,7 @@
 import 'package:fintrack/core/constants/app_enums.dart';
 import 'package:fintrack/domain/repositories/category_repository.dart';
 
-import '../entites/category_entity.dart';
+import '../entities/category_entity.dart';
 
 /// Use case untuk mengelola kategori (CRUD).
 ///

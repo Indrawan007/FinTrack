@@ -72,21 +72,29 @@ Future<void> initDependencies() async {
         transactionRepository: sl(),
       ));
 
-  // ===== Cubits (SINGLETON) =====
-  // ✅ FIX: Ubah dari registerFactory → registerLazySingleton
-  // Dengan singleton, semua halaman share instance yang SAMA
+  // ===== Cubits =====
+  // ThemeCubit tetap singleton karena theme berlaku untuk seluruh app.
   sl.registerLazySingleton(() => ThemeCubit(sl()));
 
-  sl.registerLazySingleton(() => TransactionCubit(
+  // Cubit data didaftarkan sebagai FACTORY: setiap halaman mendapat
+  // instance sendiri dan wajib menutupnya di `dispose()`.
+  //
+  // Kenapa bukan singleton?
+  // - Singleton membuat state "nyangkut" antar halaman (filter tanggal
+  //   di Riwayat bisa terbawa ke Beranda) dan listener tidak pernah
+  //   dilepas sampai app mati.
+  // - Sinkronisasi antar halaman ditangani DataChangeNotifier, jadi
+  //   tidak perlu berbagi instance.
+  sl.registerFactory(() => TransactionCubit(
         getTransactions: sl(),
         addTransaction: sl(),
         deleteTransaction: sl(),
       ));
 
-  sl.registerLazySingleton(() => SummaryCubit(getSummary: sl()));
-  sl.registerLazySingleton(() => CategoryCubit(manageCategory: sl()));
-  sl.registerLazySingleton(() => BudgetCubit(manageBudget: sl()));
-  sl.registerLazySingleton(() => TrendCubit(getTrend: sl()));
+  sl.registerFactory(() => SummaryCubit(getSummary: sl()));
+  sl.registerFactory(() => CategoryCubit(manageCategory: sl()));
+  sl.registerFactory(() => BudgetCubit(manageBudget: sl()));
+  sl.registerFactory(() => TrendCubit(getTrend: sl()));
   sl.registerLazySingleton<BudgetNotifierService>(
     () => BudgetNotifierService(),
   );

@@ -1,5 +1,6 @@
 import 'package:fintrack/core/constants/app_colors.dart';
 import 'package:fintrack/core/constants/app_enums.dart';
+import 'package:fintrack/core/constants/app_strings.dart';
 import 'package:fintrack/core/di/injection.dart';
 import 'package:fintrack/core/utils/currency_formatter.dart';
 import 'package:fintrack/core/utils/date_formatter.dart';
@@ -50,6 +51,8 @@ class _AnalyticsPageState extends State<AnalyticsPage>
   @override
   void dispose() {
     _tabController.dispose();
+    _trendCubit.close();
+    _summaryCubit.close();
     super.dispose();
   }
 
@@ -62,7 +65,7 @@ class _AnalyticsPageState extends State<AnalyticsPage>
       ],
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Analitik'),
+          title: const Text(AppStrings.titleAnalytics),
           bottom: TabBar(
             controller: _tabController,
             tabs: const [

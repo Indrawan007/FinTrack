@@ -3,7 +3,7 @@ import 'package:fintrack/data/database/daos/transaction_dao.dart';
 import 'package:fintrack/data/models/transaction_model.dart';
 import 'package:fintrack/domain/repositories/transaction_repository.dart';
 
-import '../../domain/entites/transaction_entity.dart';
+import '../../domain/entities/transaction_entity.dart';
 
 /// Implementasi konkret dari [TransactionRepository].
 ///

@@ -1,5 +1,6 @@
 import 'package:fintrack/core/constants/app_colors.dart';
 import 'package:fintrack/core/constants/app_enums.dart';
+import 'package:fintrack/core/constants/app_strings.dart';
 import 'package:fintrack/core/di/injection.dart';
 import 'package:fintrack/core/services/budget_notifier_service.dart';
 import 'package:fintrack/core/utils/currency_formatter.dart';
@@ -17,8 +18,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:uuid/uuid.dart';
 
-import '../../../domain/entites/budget_entity.dart';
-import '../../../domain/entites/category_entity.dart';
+import '../../../domain/entities/budget_entity.dart';
+import '../../../domain/entities/category_entity.dart';
 
 /// Halaman manajemen anggaran (budget) per kategori.
 class BudgetPage extends StatefulWidget {
@@ -39,17 +40,23 @@ class _BudgetPageState extends State<BudgetPage> {
   }
 
   @override
+  void dispose() {
+    _budgetCubit.close();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return BlocProvider.value(
       value: _budgetCubit,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Anggaran'),
+          title: const Text(AppStrings.titleBudget),
           actions: [
             // Test notifikasi manual
             IconButton(
               icon: const Icon(Icons.notifications_active_rounded),
-              tooltip: 'Cek Notifikasi',
+              tooltip: AppStrings.checkBudgetNotification,
               onPressed: () async {
                 await sl<BudgetNotifierService>().resetAllFlags();
                 await sl<BudgetNotifierService>().checkAllBudgets();
@@ -57,7 +64,7 @@ class _BudgetPageState extends State<BudgetPage> {
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
-                      content: Text('✓ Pengecekan anggaran selesai'),
+                      content: Text(AppStrings.budgetCheckDone),
                       behavior: SnackBarBehavior.floating,
                       duration: Duration(seconds: 2),
                     ),
@@ -67,7 +74,7 @@ class _BudgetPageState extends State<BudgetPage> {
             ),
             IconButton(
               icon: const Icon(Icons.add_rounded),
-              tooltip: 'Tambah Anggaran',
+              tooltip: AppStrings.addBudget,
               onPressed: () => _showAddBudgetSheet(context),
             ),
           ],
@@ -96,7 +103,7 @@ class _BudgetPageState extends State<BudgetPage> {
                 ),
               BudgetError(:final message) => EmptyState(
                   icon: Icons.error_outline_rounded,
-                  title: 'Terjadi Kesalahan',
+                  title: AppStrings.errorTitle,
                   subtitle: message,
                 ),
               BudgetLoaded(:final budgets) => budgets.isEmpty
@@ -138,8 +145,8 @@ class _BudgetPageState extends State<BudgetPage> {
   ) async {
     final confirmed = await ConfirmDialog.show(
       context,
-      title: 'Hapus Anggaran',
-      message: 'Hapus anggaran untuk kategori "${budget.categoryName}"?',
+      title: AppStrings.deleteBudget,
+      message: AppStrings.deleteBudgetConfirm(budget.categoryName ?? ''),
     );
 
     // ✅ FIX: deleteBudget hanya butuh ID, tidak perlu month/year
@@ -588,6 +595,7 @@ class _AddBudgetSheetState extends State<_AddBudgetSheet> {
   void dispose() {
     _amountController.dispose();
     _scrollController.dispose();
+    _categoryCubit.close();
     super.dispose();
   }
 

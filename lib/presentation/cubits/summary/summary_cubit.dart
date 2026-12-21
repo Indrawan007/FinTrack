@@ -28,6 +28,7 @@ class SummaryCubit extends Cubit<SummaryState> {
 
   /// Handler saat ada broadcast perubahan data.
   void _onDataChange(DataChangeType type) {
+    if (isClosed) return;
     // Reload jika perubahan terkait transaksi/budget
     if (type == DataChangeType.transactionAdded ||
         type == DataChangeType.transactionDeleted ||
@@ -41,6 +42,7 @@ class SummaryCubit extends Cubit<SummaryState> {
     DateTime? startDate,
     DateTime? endDate,
   }) async {
+    if (isClosed) return;
     emit(const SummaryLoading());
 
     try {
@@ -52,8 +54,10 @@ class SummaryCubit extends Cubit<SummaryState> {
       _lastEndDate = end;
 
       final summary = await _getSummary(startDate: start, endDate: end);
+      if (isClosed) return;
       emit(SummaryLoaded(summary));
     } catch (e) {
+      if (isClosed) return;
       emit(SummaryError('Gagal memuat ringkasan: ${e.toString()}'));
     }
   }

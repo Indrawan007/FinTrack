@@ -34,6 +34,7 @@ class _SummaryPageState extends State<SummaryPage> {
 
   @override
   void dispose() {
+    _cubit.close();
     super.dispose();
   }
 
@@ -54,7 +55,7 @@ class _SummaryPageState extends State<SummaryPage> {
             if (state is SummaryError) {
               return EmptyState(
                 icon: Icons.error_outline_rounded,
-                title: 'Terjadi Kesalahan',
+                title: AppStrings.errorTitle,
                 subtitle: state.message,
               );
             }

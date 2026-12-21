@@ -3,7 +3,7 @@ import 'package:fintrack/core/utils/budget_message_generator.dart';
 import 'package:fintrack/core/utils/date_formatter.dart';
 import 'package:flutter/material.dart';
 
-import '../../domain/entites/budget_entity.dart';
+import '../../domain/entities/budget_entity.dart';
 
 /// Dialog motivasi setelah budget expired.
 ///

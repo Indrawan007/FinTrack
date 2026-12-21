@@ -4,7 +4,7 @@ import 'package:fintrack/core/utils/currency_formatter.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
-import '../../../domain/entites/trend_entity.dart';
+import '../../../domain/entities/trend_entity.dart';
 
 /// Widget Line Chart untuk menampilkan trend income vs expense.
 ///

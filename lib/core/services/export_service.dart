@@ -10,7 +10,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
 
-import '../../domain/entites/transaction_entity.dart';
+import '../../domain/entities/transaction_entity.dart';
 
 /// Service untuk mengekspor data ke format PDF dan Excel.
 ///

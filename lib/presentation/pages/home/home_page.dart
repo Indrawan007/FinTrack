@@ -42,6 +42,13 @@ class _HomePageState extends State<HomePage> {
   }
 
   @override
+  void dispose() {
+    // Cubit di-register sebagai factory → halaman ini pemiliknya.
+    _transactionCubit.close();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return BlocProvider.value(
       value: _transactionCubit,
@@ -78,11 +85,11 @@ class _HomePageState extends State<HomePage> {
             ),
             BottomNavigationBarItem(
               icon: Icon(Icons.analytics_rounded),
-              label: 'Analitik',
+              label: AppStrings.navAnalytics,
             ),
             BottomNavigationBarItem(
               icon: Icon(Icons.savings_rounded),
-              label: 'Anggaran',
+              label: AppStrings.navBudget,
             ),
           ],
         ),
@@ -96,14 +103,15 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Future<void> _navigateToAddTransaction(BuildContext context) async {
-    final result = await Navigator.of(context).push<bool>(
+  /// Membuka halaman tambah transaksi.
+  ///
+  /// Tidak perlu reload manual setelah halaman ditutup: cubit halaman
+  /// tambah mem-broadcast `transactionAdded` lewat DataChangeNotifier,
+  /// lalu TransactionCubit di Beranda memuat ulang datanya sendiri.
+  void _navigateToAddTransaction(BuildContext context) {
+    Navigator.of(context).push<bool>(
       MaterialPageRoute(builder: (_) => const AddTransactionPage()),
     );
-
-    if (result == true) {
-      _transactionCubit.loadTransactions();
-    }
   }
 }
 
@@ -248,7 +256,7 @@ class _HomeContent extends StatelessWidget {
             TextButton.icon(
               onPressed: onSeeAllTap,
               icon: const Icon(Icons.arrow_forward_rounded, size: 16),
-              label: const Text('Lihat Semua'),
+              label: const Text(AppStrings.seeAll),
               style: TextButton.styleFrom(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 8,
@@ -559,7 +567,7 @@ class _ErrorPlaceholder extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            'Terjadi Kesalahan',
+            AppStrings.errorTitle,
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   color: AppColors.expense,
                 ),
@@ -574,7 +582,7 @@ class _ErrorPlaceholder extends StatelessWidget {
           ElevatedButton.icon(
             onPressed: onRetry,
             icon: const Icon(Icons.refresh_rounded, size: 18),
-            label: const Text('Coba Lagi'),
+            label: const Text(AppStrings.retry),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.expense,
             ),

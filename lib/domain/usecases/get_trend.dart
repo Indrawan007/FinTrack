@@ -2,7 +2,7 @@ import 'package:fintrack/core/constants/app_enums.dart';
 import 'package:fintrack/core/utils/extensions.dart';
 import 'package:fintrack/domain/repositories/transaction_repository.dart';
 
-import '../entites/trend_entity.dart';
+import '../entities/trend_entity.dart';
 
 /// Use case untuk mendapatkan data trend keuangan.
 ///

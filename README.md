@@ -1,18 +1,112 @@
-# fintrack
+# FinTrack — Pencatatan Keuangan Pribadi (Offline)
 
-A new Flutter project.
+Aplikasi Flutter untuk mencatat pemasukan/pengeluaran, memantau anggaran per
+kategori, dan melihat analitik keuangan. **100% offline** — semua data disimpan
+di SQLite lokal, tanpa server dan tanpa akun.
 
-## Getting Started
+## Fitur
 
-This project is a starting point for a Flutter application.
+| Fitur | Keterangan |
+| --- | --- |
+| Catat transaksi | Pemasukan/pengeluaran, kategori, catatan, tanggal |
+| Riwayat | Filter per rentang tanggal dan jenis transaksi |
+| Ringkasan | Total pemasukan, pengeluaran, saldo, per kategori |
+| Analitik | Tren, perbandingan periode, distribusi pengeluaran (grafik) |
+| Anggaran | Limit per kategori dengan rentang tanggal, status & peringatan |
+| Notifikasi lokal | Peringatan saat anggaran mendekati/melewati limit |
+| Ekspor | PDF dan Excel, lalu dibagikan lewat share sheet |
+| Backup / Restore | File backup JSON yang bisa dipulihkan kapan saja |
+| Tema | Light / dark / ikuti sistem |
 
-A few resources to get you started if this is your first Flutter project:
+## Menjalankan
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+Prasyarat: Flutter 3.16+ (Dart 3.2+).
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
-# FinTrack---Financial-Personal-Tracking
+```bash
+flutter pub get
+flutter run
+```
+
+> Catatan: `pubspec.lock` pada repo ini dibuat sebelum `go_router` dan
+> `permission_handler` dihapus, jadi jalankan `flutter pub get` sekali untuk
+> menyegarkan lock file.
+
+## Test
+
+```bash
+flutter test
+```
+
+Struktur test mengikuti struktur `lib/`:
+
+```
+test/
+├── core/utils/
+│   ├── currency_formatter_test.dart
+│   ├── validator_test.dart
+│   ├── extensions_test.dart
+│   └── budget_message_generator_test.dart
+└── presentation/cubits/
+    └── summary_cubit_test.dart
+```
+
+## Arsitektur
+
+Clean Architecture sederhana dengan BLoC/Cubit dan GetIt:
+
+```
+lib/
+├── core/            # konstanta, tema, service, utils, DI
+├── data/            # model, DAO (sqflite), implementasi repository
+├── domain/          # entity, kontrak repository, usecase
+└── presentation/    # cubit, halaman, widget
+```
+
+### Alur data
+
+```
+UI (Page) → Cubit → Usecase → Repository → DAO → SQLite
+```
+
+### Sinkronisasi antar halaman
+
+Setiap cubit data didaftarkan sebagai **factory** di DI (`lib/core/di/injection.dart`),
+jadi satu halaman memegang satu instance dan menutupnya di `dispose()`.
+
+Perubahan data di-broadcast lewat `DataChangeNotifier`
+(`lib/core/services/data_change_notifier.dart`). Cubit yang masih hidup
+mendengarkan stream tersebut lalu memuat ulang datanya sendiri, sehingga
+Beranda/Riwayat/Ringkasan/Anggaran tetap sinkron tanpa berbagi instance.
+
+### Navigasi
+
+Navigasi memakai `Navigator` bawaan Flutter dengan `IndexedStack` untuk 5 tab
+utama. Dependency `go_router` sudah dihapus karena route-nya tidak pernah
+dipakai (dead code).
+
+## Logging
+
+Gunakan `AppLogger` (`lib/core/utils/app_logger.dart`), bukan `print`:
+
+```dart
+AppLogger.debug('memuat transaksi');            // hanya di debug mode
+AppLogger.error('gagal simpan', error: e);      // tetap tercatat di release
+```
+
+## Diketahui / TODO
+
+- **Font Inter diambil runtime.** `google_fonts` mengunduh Inter saat pertama
+  kali dipakai. Tanpa internet, aplikasi memakai font fallback sistem.
+  Untuk benar-benar offline, bundel file font ke `assets/fonts/` lalu set
+  `GoogleFonts.config.allowRuntimeFetching = false`.
+- **File besar yang perlu dipecah:** `budget_page.dart` (~1.600 baris),
+  `export_service.dart`, `analytics_page.dart`, `add_transaction_page.dart`.
+- **Logika bisnis di UI.** `budget_page.dart` masih membuat `BudgetEntity`
+  dan `Uuid()` langsung; sebaiknya dipindah ke `ManageBudget`.
+- **Test belum menyentuh layer data** (DAO/SQLite) dan belum ada CI.
+
+## Konvensi
+
+- Semua teks UI statis ditaruh di `lib/core/constants/app_strings.dart`.
+- Cubit wajib ditutup di `dispose()` halaman pemiliknya.
+- Query database selalu lewat repository/usecase, bukan langsung dari UI.

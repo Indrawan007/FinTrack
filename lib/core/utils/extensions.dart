@@ -59,8 +59,13 @@ extension DateTimeExtension on DateTime {
 
 /// Extension pada [String] untuk validasi input.
 extension StringValidation on String {
+  /// Apakah string berisi nominal uang yang valid (> 0).
+  ///
+  /// Mendukung pemisah ribuan, mis. `"1.500.000"` atau `"1500000"`.
+  /// Versi sebelumnya mempertahankan titik sehingga `"1.500.000"`
+  /// dianggap tidak valid.
   bool get isValidAmount {
-    final cleaned = replaceAll(RegExp(r'[^0-9.]'), '');
+    final cleaned = replaceAll('.', '').replaceAll(',', '').trim();
     final parsed = double.tryParse(cleaned);
     return parsed != null && parsed > 0;
   }

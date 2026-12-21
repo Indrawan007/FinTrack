@@ -13,8 +13,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:uuid/uuid.dart';
 
-import '../../../../domain/entites/category_entity.dart';
-import '../../../../domain/entites/transaction_entity.dart';
+import '../../../../domain/entities/category_entity.dart';
+import '../../../../domain/entities/transaction_entity.dart';
 
 /// Halaman tambah transaksi baru.
 ///
@@ -35,10 +35,11 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
   final _amountController = TextEditingController();
   final _noteController = TextEditingController();
 
-  /// ⚠️ CategoryCubit DI SINI adalah instance BARU (local),
-  /// bukan singleton, karena hanya untuk halaman ini.
-  /// Reason: kita perlu filter yang berbeda dari CategoryCubit global.
+  /// Cubit milik halaman ini (DI memakai registerFactory), jadi filter
+  /// kategori di sini tidak mengganggu halaman lain. Wajib ditutup
+  /// di [dispose].
   late final CategoryCubit _categoryCubit;
+  late final TransactionCubit _transactionCubit;
 
   TransactionType _selectedType = TransactionType.expense;
   CategoryEntity? _selectedCategory;
@@ -48,8 +49,9 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
   void initState() {
     super.initState();
 
-    // ✅ Buat CategoryCubit lokal untuk halaman ini
+    // ✅ Buat cubit lokal untuk halaman ini
     _categoryCubit = sl<CategoryCubit>();
+    _transactionCubit = sl<TransactionCubit>();
 
     // Load kategori awal sesuai tipe default (expense)
     _categoryCubit.loadCategories(type: _selectedType);
@@ -59,7 +61,8 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
   void dispose() {
     _amountController.dispose();
     _noteController.dispose();
-    // ❌ JANGAN close karena _categoryCubit adalah singleton
+    _categoryCubit.close();
+    _transactionCubit.close();
     super.dispose();
   }
 
@@ -85,13 +88,13 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
     _categoryCubit.loadCategories(type: newType);
   }
 
-  void _saveTransaction() {
+  Future<void> _saveTransaction() async {
     if (!_formKey.currentState!.validate()) return;
 
     if (_selectedCategory == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('⚠️  Pilih kategori terlebih dahulu'),
+          content: Text(AppStrings.selectCategoryFirst),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -114,8 +117,26 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
       createdAt: DateTime.now(),
     );
 
-    // Simpan via singleton cubit (broadcast ke semua page)
-    sl<TransactionCubit>().addNewTransaction(transaction);
+    // Simpan lewat cubit halaman ini. Setelah tersimpan, cubit
+    // mem-broadcast event sehingga Beranda/Riwayat/Ringkasan/Anggaran
+    // ikut memuat ulang datanya.
+    //
+    // Di-await supaya halaman tidak di-pop (dan cubit tidak ditutup)
+    // sebelum proses simpan selesai.
+    final saved = await _transactionCubit.addNewTransaction(transaction);
+
+    if (!mounted) return;
+
+    if (!saved) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(AppStrings.transactionSaveFailed),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.expense,
+        ),
+      );
+      return;
+    }
 
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(

@@ -19,6 +19,7 @@ class TrendCubit extends Cubit<TrendState> {
   }
 
   void _onDataChange(DataChangeType type) {
+    if (isClosed) return;
     if (type == DataChangeType.transactionAdded ||
         type == DataChangeType.transactionDeleted ||
         type == DataChangeType.transactionUpdated) {
@@ -27,13 +28,16 @@ class TrendCubit extends Cubit<TrendState> {
   }
 
   Future<void> loadTrend(DateRange dateRange) async {
+    if (isClosed) return;
     emit(const TrendLoading());
     _lastRange = dateRange;
 
     try {
       final points = await _getTrend(dateRange);
+      if (isClosed) return;
       emit(TrendLoaded(points: points, selectedRange: dateRange));
     } catch (e) {
+      if (isClosed) return;
       emit(TrendError('Gagal memuat data trend: ${e.toString()}'));
     }
   }

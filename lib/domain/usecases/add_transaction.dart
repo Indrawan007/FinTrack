@@ -1,6 +1,6 @@
 import 'package:fintrack/domain/repositories/transaction_repository.dart';
 
-import '../entites/transaction_entity.dart';
+import '../entities/transaction_entity.dart';
 
 /// Use case untuk menambahkan transaksi baru.
 class AddTransaction {

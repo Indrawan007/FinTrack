@@ -5,7 +5,7 @@ import 'package:fintrack/domain/usecases/manage_budget.dart';
 import 'package:fintrack/presentation/cubits/budget/budget_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../domain/entites/budget_entity.dart';
+import '../../../domain/entities/budget_entity.dart';
 
 class BudgetCubit extends Cubit<BudgetState> {
   final ManageBudget _manageBudget;
@@ -19,6 +19,7 @@ class BudgetCubit extends Cubit<BudgetState> {
   }
 
   void _onDataChange(DataChangeType type) {
+    if (isClosed) return;
     if (type == DataChangeType.transactionAdded ||
         type == DataChangeType.transactionDeleted ||
         type == DataChangeType.transactionUpdated ||
@@ -29,6 +30,7 @@ class BudgetCubit extends Cubit<BudgetState> {
 
   /// Muat semua budget aktif.
   Future<void> loadBudgets() async {
+    if (isClosed) return;
     emit(const BudgetLoading());
 
     try {
@@ -38,11 +40,13 @@ class BudgetCubit extends Cubit<BudgetState> {
       // Muat budget aktif yang tersisa
       final budgets = await _manageBudget.getActiveBudgetsWithUsage();
 
+      if (isClosed) return;
       emit(BudgetLoaded(
         budgets: budgets,
         recentlyExpired: expiredBudgets,
       ));
     } catch (e) {
+      if (isClosed) return;
       emit(BudgetError('Gagal memuat anggaran: ${e.toString()}'));
     }
   }
@@ -52,9 +56,9 @@ class BudgetCubit extends Cubit<BudgetState> {
   Future<void> saveBudget(BudgetEntity budget) async {
     try {
       await _manageBudget.saveBudget(budget);
-      await reload();
       DataChangeNotifier().notify(DataChangeType.budgetChanged);
     } catch (e) {
+      if (isClosed) return;
       emit(BudgetError('Gagal menyimpan anggaran: ${e.toString()}'));
     }
   }
@@ -62,9 +66,9 @@ class BudgetCubit extends Cubit<BudgetState> {
   Future<void> deleteBudget(String id) async {
     try {
       await _manageBudget.deleteBudget(id);
-      await reload();
       DataChangeNotifier().notify(DataChangeType.budgetChanged);
     } catch (e) {
+      if (isClosed) return;
       emit(BudgetError('Gagal menghapus anggaran: ${e.toString()}'));
     }
   }

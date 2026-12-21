@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:fintrack/core/constants/app_enums.dart';
 
-import '../../../domain/entites/trend_entity.dart';
+import '../../../domain/entities/trend_entity.dart';
 
 /// State untuk TrendCubit.
 sealed class TrendState extends Equatable {

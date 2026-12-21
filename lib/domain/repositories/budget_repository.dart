@@ -1,4 +1,4 @@
-import '../entites/budget_entity.dart';
+import '../entities/budget_entity.dart';
 
 abstract class BudgetRepository {
   /// Ambil semua budget yang belum diarsipkan.

@@ -2,10 +2,11 @@ import 'dart:async';
 
 import 'package:fintrack/core/services/data_change_notifier.dart';
 import 'package:fintrack/core/services/notification_service.dart';
+import 'package:fintrack/core/utils/app_logger.dart';
 import 'package:fintrack/domain/usecases/manage_budget.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../domain/entites/budget_entity.dart';
+import '../../domain/entities/budget_entity.dart';
 
 /// Service yang otomatis memonitor budget dan mengirim notifikasi.
 ///
@@ -102,10 +103,14 @@ class BudgetNotifierService {
 
         await _checkSingleBudget(budget);
       }
-    } catch (e) {
-      // Silent fail - jangan sampai crash app
-      // ignore: avoid_print
-      print('[BudgetNotifier] Error: $e');
+    } catch (e, stackTrace) {
+      // Silent fail - jangan sampai crash app, tapi tetap ada jejak log.
+      AppLogger.error(
+        'Gagal memeriksa anggaran',
+        error: e,
+        stackTrace: stackTrace,
+        name: 'BudgetNotifier',
+      );
     }
   }
 

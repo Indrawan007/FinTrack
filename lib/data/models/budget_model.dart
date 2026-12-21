@@ -1,4 +1,4 @@
-import '../../domain/entites/budget_entity.dart';
+import '../../domain/entities/budget_entity.dart';
 
 class BudgetModel {
   final String id;

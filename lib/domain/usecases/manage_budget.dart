@@ -1,7 +1,7 @@
 import 'package:fintrack/domain/repositories/budget_repository.dart';
 import 'package:fintrack/domain/repositories/transaction_repository.dart';
 
-import '../entites/budget_entity.dart';
+import '../entities/budget_entity.dart';
 
 class ManageBudget {
   final BudgetRepository _budgetRepo;

@@ -13,6 +13,27 @@ abstract class AppStrings {
   static const String navHistory = 'Riwayat';
   static const String navSummary = 'Ringkasan';
   static const String navCategory = 'Kategori';
+  static const String navAnalytics = 'Analitik';
+  static const String navBudget = 'Anggaran';
+
+  // === Judul halaman ===
+  static const String titleAnalytics = 'Analitik';
+  static const String titleBudget = 'Anggaran';
+
+  // === Budget / Anggaran ===
+  static const String addBudget = 'Tambah Anggaran';
+  static const String deleteBudget = 'Hapus Anggaran';
+  static const String checkBudgetNotification = 'Cek Notifikasi';
+  static const String budgetCheckDone = '✓ Pengecekan anggaran selesai';
+
+  /// Pesan konfirmasi hapus anggaran untuk kategori tertentu.
+  static String deleteBudgetConfirm(String categoryName) =>
+      'Hapus anggaran untuk kategori "$categoryName"?';
+
+  // === Error & empty state ===
+  static const String errorTitle = 'Terjadi Kesalahan';
+  static const String seeAll = 'Lihat Semua';
+  static const String retry = 'Coba Lagi';
 
   // === Actions ===
   static const String addTransaction = 'Tambah Transaksi';
@@ -41,9 +62,12 @@ abstract class AppStrings {
   static const String deleteWarning = 'Tindakan ini tidak dapat dibatalkan.';
   static const String transactionAdded = 'Transaksi berhasil ditambahkan';
   static const String transactionDeleted = 'Transaksi berhasil dihapus';
+  static const String transactionSaveFailed =
+      'Gagal menyimpan transaksi, coba lagi';
 
   // === Validation ===
   static const String requiredField = 'Field ini wajib diisi';
   static const String invalidAmount = 'Masukkan jumlah yang valid';
   static const String amountMustBePositive = 'Jumlah harus lebih dari 0';
+  static const String selectCategoryFirst = '⚠️  Pilih kategori terlebih dahulu';
 }

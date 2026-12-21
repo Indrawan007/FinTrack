@@ -9,7 +9,7 @@ import 'package:fintrack/presentation/widgets/transaction_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../domain/entites/transaction_entity.dart';
+import '../../../../domain/entities/transaction_entity.dart';
 
 /// Halaman riwayat semua transaksi.
 ///
@@ -34,6 +34,7 @@ class _HistoryPageState extends State<HistoryPage> {
 
   @override
   void dispose() {
+    _cubit.close();
     super.dispose();
   }
 
@@ -54,7 +55,7 @@ class _HistoryPageState extends State<HistoryPage> {
             if (state is TransactionError) {
               return EmptyState(
                 icon: Icons.error_outline_rounded,
-                title: 'Terjadi Kesalahan',
+                title: AppStrings.errorTitle,
                 subtitle: state.message,
               );
             }

@@ -1,3 +1,4 @@
+import 'package:fintrack/core/utils/app_logger.dart';
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 
@@ -240,10 +241,15 @@ class AppDatabase {
         'CREATE INDEX IF NOT EXISTS idx_budgets_archived '
         'ON budgets(is_archived)',
       );
-    } catch (e) {
-      // Log error tapi jangan crash
-      // ignore: avoid_print
-      print('[Migration] Error migrating to v3: $e');
+    } catch (e, stackTrace) {
+      // Migrasi gagal: catat penyebabnya, lalu recreate tabel sebagai fallback
+      // agar app tidak crash total.
+      AppLogger.error(
+        'Migrasi budgets ke v3 gagal, tabel dibuat ulang',
+        error: e,
+        stackTrace: stackTrace,
+        name: 'Migration',
+      );
 
       // Fallback: recreate table fresh
       await db.execute('DROP TABLE IF EXISTS budgets');

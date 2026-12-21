@@ -4,7 +4,7 @@ import 'package:fintrack/data/models/category_model.dart';
 import 'package:fintrack/domain/repositories/category_repository.dart';
 import 'package:uuid/uuid.dart';
 
-import '../../domain/entites/category_entity.dart';
+import '../../domain/entities/category_entity.dart';
 
 /// Implementasi konkret dari [CategoryRepository].
 ///

@@ -2,7 +2,7 @@ import 'package:fintrack/data/database/daos/budget_dao.dart';
 import 'package:fintrack/data/models/budget_model.dart';
 import 'package:fintrack/domain/repositories/budget_repository.dart';
 
-import '../../domain/entites/budget_entity.dart';
+import '../../domain/entities/budget_entity.dart';
 
 /// Implementasi konkret dari [BudgetRepository].
 ///
