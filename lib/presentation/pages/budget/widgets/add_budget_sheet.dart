@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:fintrack/core/constants/app_colors.dart';
 import 'package:fintrack/core/constants/app_enums.dart';
 import 'package:fintrack/core/constants/app_strings.dart';
 import 'package:fintrack/core/di/injection.dart';
+import 'package:fintrack/core/services/notification_service.dart';
 import 'package:fintrack/presentation/cubits/budget/budget_cubit.dart';
 import 'package:fintrack/presentation/cubits/category/category_cubit.dart';
 import 'package:flutter/material.dart';
@@ -334,6 +337,10 @@ class _AddBudgetSheetState extends State<AddBudgetSheet> {
       _showMessage(AppStrings.budgetSaveFailed);
       return;
     }
+
+    // Notifikasi baru relevan setelah ada anggaran: minta izin di sini
+    // (sekali saja), bukan di startup.
+    unawaited(sl<NotificationService>().requestPermissionOnce());
 
     Navigator.pop(context);
   }

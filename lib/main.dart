@@ -95,13 +95,17 @@ void _installErrorHandlers() {
 
 /// Inisialisasi notifikasi + pemantau anggaran.
 ///
-/// Sengaja tidak di-await di [main]: `requestPermission()` bisa memunculkan
-/// dialog sistem dan menahan tampilnya halaman pertama.
+/// Sengaja tidak di-await di [main] supaya kanal notifikasi dan pemantau
+/// anggaran disiapkan di belakang layar. **Izin notifikasi tidak diminta di
+/// sini** — permintaan izin terjadi saat user membuat anggaran pertama
+/// (`NotificationService.requestPermissionOnce`).
 Future<void> _initializeNotifications() async {
   try {
     final notificationService = NotificationService();
     await notificationService.initialize();
-    await notificationService.requestPermission();
+    // Izin notifikasi sengaja TIDAK diminta di sini: dialog izin tanpa
+    // konteks di awal aplikasi mudah ditolak. Permintaan dilakukan saat
+    // user membuat anggaran pertama (NotificationService.requestPermissionOnce).
 
     await sl<BudgetNotifierService>().initialize(
       manageBudget: sl<ManageBudget>(),

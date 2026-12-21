@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart' show Color, debugPrint;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -40,10 +41,13 @@ class NotificationService {
       '@mipmap/ic_launcher',
     );
 
+    // Izin TIDAK diminta saat inisialisasi: dialog izin di awal aplikasi
+    // tanpa konteks mudah ditolak. Permintaan dilakukan saat user benar-benar
+    // butuh notifikasi (lihat [requestPermissionOnce]).
     const darwinSettings = DarwinInitializationSettings(
-      requestAlertPermission: true,
-      requestBadgePermission: true,
-      requestSoundPermission: true,
+      requestAlertPermission: false,
+      requestBadgePermission: false,
+      requestSoundPermission: false,
     );
 
     const initSettings = InitializationSettings(
@@ -62,6 +66,23 @@ class NotificationService {
 
     await _createAndroidChannels();
     _isInitialized = true;
+  }
+
+  /// Kunci preferensi: dialog izin sudah pernah ditampilkan.
+  static const String _permissionAskedKey = 'notif_permission_asked';
+
+  /// Minta izin notifikasi **saat dibutuhkan**, dan hanya sekali.
+  ///
+  /// Dipanggil ketika user membuat anggaran pertama (di situlah notifikasi
+  /// mulai relevan). Setelah ditolak, tidak ditanyakan lagi — user bisa
+  /// mengaktifkannya lewat pengaturan sistem.
+  Future<bool> requestPermissionOnce() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getBool(_permissionAskedKey) ?? false) return false;
+
+    final granted = await requestPermission();
+    await prefs.setBool(_permissionAskedKey, true);
+    return granted;
   }
 
   Future<bool> requestPermission() async {

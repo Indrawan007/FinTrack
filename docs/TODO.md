@@ -105,8 +105,12 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       `TransactionCubit.editTransaction()` setelah update berhasil. — 2026-12-21
 - [x] **`FinancialSummary` tanpa equality** → `SummaryLoaded.props` bandingkan identitas.
       Kini `Equatable` (map distribusi dibandingkan per entri). — 2026-12-21
-- [ ] **Izin notifikasi diminta di awal** tanpa konteks; pindahkan ke saat user
-      membuat anggaran atau ke halaman pengaturan.
+- [x] **Izin notifikasi diminta di awal** tanpa konteks. Sekarang `initialize()`
+      tidak meminta izin (darwin `request*Permission: false`), dan
+      `NotificationService.requestPermissionOnce()` dipanggil saat user
+      menyimpan anggaran pertama — hanya sekali, dicatat di
+      `shared_preferences`. (`main.dart`, `notification_service.dart`,
+      `add_budget_sheet.dart`) — 2026-12-21
 
 ## P3 — test, CI, packaging
 
