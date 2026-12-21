@@ -209,9 +209,10 @@ void main() {
       endDate: DateTime(2024, 5, 31, 23, 59),
     );
 
-    expect(totals['cat-food']?.expense, 50000);
-    expect(totals['cat-food']?.income, 0);
-    expect(totals['cat-salary']?.income, 500000);
+    // Kunci map adalah nama kategori (join), bukan id.
+    expect(totals['Makanan']?.expense, 50000);
+    expect(totals['Makanan']?.income, 0);
+    expect(totals['Gaji']?.income, 500000);
   });
 
   test('getTotalsByDay memakai kunci tanggal tanpa jam', () async {
