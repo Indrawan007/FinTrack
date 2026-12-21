@@ -15,10 +15,15 @@ class ExpensePieChart extends StatefulWidget {
   final Map<String, num> data;
   final num totalExpense;
 
+  /// Tampilkan legend di bawah chart. Set `false` bila halaman sudah punya
+  /// daftar rincian sendiri (mis. kartu ringkasan di Beranda).
+  final bool showLegend;
+
   const ExpensePieChart({
     super.key,
     required this.data,
     required this.totalExpense,
+    this.showLegend = true,
   });
 
   @override
@@ -96,10 +101,12 @@ class _ExpensePieChartState extends State<ExpensePieChart> {
           ),
         ),
 
-        const SizedBox(height: 20),
+        if (widget.showLegend) ...[
+          const SizedBox(height: 20),
 
-        // ── Legend ──
-        _buildLegend(context, entries),
+          // ── Legend ──
+          _buildLegend(context, entries),
+        ],
       ],
     );
   }

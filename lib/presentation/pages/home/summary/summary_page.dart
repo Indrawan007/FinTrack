@@ -5,8 +5,8 @@ import 'package:fintrack/core/utils/currency_formatter.dart';
 import 'package:fintrack/core/utils/date_formatter.dart';
 import 'package:fintrack/presentation/cubits/summary/summary_cubit.dart';
 import 'package:fintrack/presentation/cubits/summary/summary_state.dart';
+import 'package:fintrack/presentation/widgets/charts/expense_pie_chart.dart';
 import 'package:fintrack/presentation/widgets/empty_state.dart';
-import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -119,9 +119,11 @@ class _SummaryPageState extends State<SummaryPage> {
                       const SizedBox(height: 16),
                       Semantics(
                         label: AppStrings.a11yExpenseChart,
-                        child: SizedBox(
-                          height: 220,
-                          child: _buildPieChart(summary.expenseByCategory),
+                        child: ExpensePieChart(
+                          data: summary.expenseByCategory,
+                          totalExpense: summary.totalExpense,
+                          // Rincian di bawah sudah berperan sebagai legend.
+                          showLegend: false,
                         ),
                       ),
                       const SizedBox(height: 24),
@@ -145,32 +147,6 @@ class _SummaryPageState extends State<SummaryPage> {
             return const SizedBox.shrink();
           },
         ),
-      ),
-    );
-  }
-
-  /// Membangun Pie Chart dari data pengeluaran per kategori.
-  Widget _buildPieChart(Map<String, int> data) {
-    final entries = data.entries.toList();
-
-    return PieChart(
-      PieChartData(
-        sections: entries.asMap().entries.map((entry) {
-          final index = entry.key;
-          final item = entry.value;
-          final color =
-              AppColors.chartPalette[index % AppColors.chartPalette.length];
-
-          return PieChartSectionData(
-            value: item.value.toDouble(),
-            color: color,
-            radius: 80,
-            title: '',
-            titleStyle: const TextStyle(fontSize: 0),
-          );
-        }).toList(),
-        sectionsSpace: 2,
-        centerSpaceRadius: 30,
       ),
     );
   }

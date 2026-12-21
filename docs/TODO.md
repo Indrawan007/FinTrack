@@ -284,12 +284,16 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       (63 file) karena `sqflite`/notifikasi/share hanya jalan di mobile. Konfigurasi
       `flutter_launcher_icons` untuk web/windows/macos juga dilepas; target resmi
       kini Android + iOS. — 2026-12-21
-- [ ] **Font Inter runtime** (`google_fonts`): bundel ke `assets/fonts/` +
-      `allowRuntimeFetching = false` agar benar-benar offline.
-- [ ] **Regenerate launcher icon** (`dart run flutter_launcher_icons`).
-      Aset foreground sudah diperbaiki: `app_icon_foreground.png` kini 1024×1024
-      dengan artwork di dalam safe zone (62% kanvas). Sebelumnya file itu identik
-      byte-per-byte dengan `app_icon.png`, jadi mask Android memotong ikon. — 2026-12-21
+- [x] **Font Inter runtime** (`google_fonts`): font dibundel di `assets/fonts/`
+      (Inter 400/500/600/700 + italic, SIL OFL dengan lisensi disertakan),
+      `google_fonts` dilepas dari dependency. Bonus: `PdfReportBuilder` kini
+      memuat font PDF dari aset (bukan `PdfGoogleFonts` yang mengunduh dari
+      jaringan), jadi ekspor PDF tetap memakai Inter saat offline. — 2026-12-21
+- [x] **Regenerate launcher icon** (`dart run flutter_launcher_icons`): 27 file
+      diperbarui — `drawable-*/ic_launcher_foreground.png` (adaptive icon),
+      seluruh `AppIcon.appiconset` iOS, dan `values/colors.xml` yang ternyata
+      masih `#2563EB` (sekarang `#0F172A` sesuai konfigurasi). Dijalankan lewat
+      CI karena tidak ada Dart SDK lokal. — 2026-12-21
 - [x] **Chart tanpa `Semantics`** → tidak terbaca screen reader. Ketiga grafik
       (trend, perbandingan, distribusi) dan pie chart di Ringkasan kini
       dibungkus `Semantics` dengan label dari `AppStrings.a11y*`. — 2026-12-21
@@ -353,8 +357,11 @@ Teks & dead code:
       `NotificationService.checkAndNotifyBudgets()` dihapus. — 2026-12-21
 - [x] **`debugPrint` di notification_service** diganti `AppLogger.debug`, dan
       `BigTextStyleInformation('')` (teks ekspansi kosong) dilepas. — 2026-12-21
-- [ ] **Duplikasi**: pie chart di `summary_page._buildPieChart` mengulang
-      `widgets/charts/expense_pie_chart.dart` (yang punya tooltip + legend).
+- [x] **Duplikasi**: `summary_page._buildPieChart` dihapus; halaman Ringkasan
+      kini memakai `ExpensePieChart` bersama (interaktif: touch highlight +
+      tooltip) dengan `showLegend: false` karena daftar rincian di bawahnya
+      sudah berperan sebagai legend. Ada widget test baru
+      (`test/presentation/widgets/expense_pie_chart_test.dart`, 3 kasus). — 2026-12-21
 - [x] **Komentar usang**: 11 komentar `✅ FIX:` diganti kalimat yang
       menjelaskan kode, dan doc chart dikoreksi (fl_chart 0.66.x sesuai
       `pubspec.yaml`, bukan ^0.69.0). — 2026-12-21
@@ -372,6 +379,8 @@ Test yang belum ada:
       terpisah, anggaran dengan `isUpcoming` dilewati. Memakai fake
       `NotificationService` + `ManageBudget` yang dipasang di `setUpAll`
       karena service ini singleton. — 2026-12-21
+- [x] Widget test `ExpensePieChart` (pesan kosong, legend tampil/hidden).
+      — 2026-12-21
 - [ ] Masih belum ada test: `ExportService`/`ExportStrings` dan widget test
       `summary_page` / `history_page` / `settings_page` / `analytics_page`.
 

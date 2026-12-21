@@ -295,6 +295,10 @@ AppLogger.error('gagal simpan', error: e);      // tetap tercatat di release
 ini: **0 error, 0 warning, 0 info**, seluruh file sudah `dart format`-clean,
 163 test hijau.
 
+Tipografi memakai **Inter yang dibundel** di `assets/fonts/` (400/500/600/700
++ italic, lisensi SIL OFL) — `google_fonts` sudah dilepas, jadi tidak ada
+pengambilan font dari jaringan, termasuk untuk ekspor PDF.
+
 Catatan migrasi Material: seluruh widget memakai `package:material_ui`
 (`pubspec.yaml`: `material_ui: ^1.14.0`). Tiga penyesuaian yang perlu diketahui
 saat menambah kode baru:
@@ -339,8 +343,8 @@ Daftar lengkap (dengan prioritas dan lokasi file) ada di
   dan `app_database.dart` sudah dipecah.)
 - **Test** sudah menyentuh util, entity, usecase, DAO/SQLite (lewat
   `sqflite_common_ffi`), kelima cubit, tiga halaman, `BackupValidator`,
-  `PreferenceService`, `DataChangeNotifier`, dan `BudgetNotifierService`
-  (163 test). Tiap file test database memakai file SQLite sendiri
+  `PreferenceService`, `DataChangeNotifier`, `BudgetNotifierService`, dan
+  chart `ExpensePieChart` (166 test). Tiap file test database memakai file SQLite sendiri
   (`AppDatabase.overrideDatabasePath`) karena test berjalan paralel.
   `BudgetNotifierService` diuji lewat fake `NotificationService`; belum ada
   test untuk `NotificationService` sendiri (butuh platform channel) dan
