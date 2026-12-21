@@ -171,6 +171,15 @@ Tab dan widget pendukungnya ada di
 | `period_summary_table.dart` | tabel ringkasan per periode |
 | `category_detail_list.dart` | daftar detail kategori + progress bar |
 
+Widget chart-nya ada di `lib/presentation/widgets/charts/`:
+
+| File | Isi |
+| --- | --- |
+| `trend_line_chart.dart` | `LineChartData` + interaksi sentuh |
+| `trend_line_series.dart` | titik data, styling garis, isi tooltip |
+| `trend_axis_titles.dart` | label sumbu bawah (Sen/M1/Jan) & kiri (nominal) |
+| `balance_bar_chart.dart` | grafik batang pemasukan vs pengeluaran |
+
 ### Form Transaksi
 
 `add_transaction_page.dart` mengurus state editor (tipe, kategori, nominal,
@@ -240,8 +249,7 @@ Daftar lengkap (dengan prioritas dan lokasi file) ada di
   kali dipakai. Tanpa internet, aplikasi memakai font fallback sistem.
   Untuk benar-benar offline, bundel file font ke `assets/fonts/` lalu set
   `GoogleFonts.config.allowRuntimeFetching = false`.
-- **File besar berikutnya:** chart (`trend_line_chart.dart`,
-  `balance_bar_chart.dart`) dan `budget_card.dart`.
+- **File besar berikutnya:** `balance_bar_chart.dart` dan `budget_card.dart`.
   (`export_service.dart`, `excel_report_builder.dart`, `backup_service.dart`,
   dan `app_database.dart` sudah dipecah.)
 - **Test belum menyentuh layer data** (DAO/SQLite) — baru usecase, util,

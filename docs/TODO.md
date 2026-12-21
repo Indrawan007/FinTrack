@@ -193,6 +193,13 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       formatter + helper `headerCell`/`dataCell`). Susunan halaman, warna,
       dan teks tidak berubah. — 2026-12-21
 
+- [x] **Pecah `trend_line_chart.dart` (318 baris)** → data, sumbu, interaksi.
+      Kini 164 baris (state `_touchedIndex`, grid, tooltip, perakitan garis);
+      styling garis + tooltip ke `widgets/charts/trend_line_series.dart`, label
+      sumbu ke `widgets/charts/trend_axis_titles.dart`. Komentar `✅ FIX`
+      usang (menyebut API lama `tooltipColor`) dibuang. Tampilan tidak berubah.
+      — 2026-12-21
+
 - [x] **Test cubit** `CategoryCubit` dan `TrendCubit` (bloc_test): state awal,
       load (loading → loaded), filter/rentang diteruskan ke usecase, error,
       reload memakai filter terakhir, `addCategory`/`deleteCategory`, dan
