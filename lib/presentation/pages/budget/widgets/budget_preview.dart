@@ -14,6 +14,7 @@ class BudgetPreview extends StatelessWidget {
   final DateTime endDate;
 
   const BudgetPreview({
+    super.key,
     required this.amount,
     required this.startDate,
     required this.endDate,
@@ -79,7 +80,7 @@ class PreviewItem extends StatelessWidget {
   final String label;
   final double value;
 
-  const PreviewItem({required this.label, required this.value});
+  const PreviewItem({super.key, required this.label, required this.value});
 
   @override
   Widget build(BuildContext context) {

@@ -19,6 +19,7 @@ class CategoryGrid extends StatelessWidget {
   final void Function(CategoryEntity) onSelect;
 
   const CategoryGrid({
+    super.key,
     required this.selectedCategory,
     required this.onSelect,
   });
@@ -102,6 +103,7 @@ class CategoryTile extends StatelessWidget {
   final VoidCallback onTap;
 
   const CategoryTile({
+    super.key,
     required this.category,
     required this.isSelected,
     required this.onTap,
@@ -175,7 +177,7 @@ class CategoryTile extends StatelessWidget {
 
 class CategoryInfoCard extends StatelessWidget {
   final String categoryName;
-  const CategoryInfoCard({required this.categoryName});
+  const CategoryInfoCard({super.key, required this.categoryName});
 
   @override
   Widget build(BuildContext context) {

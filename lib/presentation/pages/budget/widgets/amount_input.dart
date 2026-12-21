@@ -13,7 +13,7 @@ import 'package:flutter/services.dart';
 class AmountInput extends StatelessWidget {
   final TextEditingController controller;
 
-  const AmountInput({required this.controller});
+  const AmountInput({super.key, required this.controller});
 
   @override
   Widget build(BuildContext context) {

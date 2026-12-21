@@ -18,6 +18,7 @@ class BudgetListView extends StatelessWidget {
   final void Function(BudgetEntity) onDelete;
 
   const BudgetListView({
+    super.key,
     required this.state,
     required this.onEdit,
     required this.onDelete,
@@ -62,7 +63,7 @@ class BudgetListView extends StatelessWidget {
 class EmptyBudgetState extends StatelessWidget {
   final VoidCallback onAddTap;
 
-  const EmptyBudgetState({required this.onAddTap});
+  const EmptyBudgetState({super.key, required this.onAddTap});
 
   @override
   Widget build(BuildContext context) {

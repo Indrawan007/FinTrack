@@ -11,7 +11,7 @@ import 'package:flutter/material.dart';
 class QuickRangePresets extends StatelessWidget {
   final void Function(DateTime start, DateTime end) onSelect;
 
-  const QuickRangePresets({required this.onSelect});
+  const QuickRangePresets({super.key, required this.onSelect});
 
   @override
   Widget build(BuildContext context) {
@@ -55,7 +55,7 @@ class PresetChip extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
 
-  const PresetChip({required this.label, required this.onTap});
+  const PresetChip({super.key, required this.label, required this.onTap});
 
   @override
   Widget build(BuildContext context) {

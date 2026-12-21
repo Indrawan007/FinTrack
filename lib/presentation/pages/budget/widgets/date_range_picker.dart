@@ -14,6 +14,7 @@ class DateRangePicker extends StatelessWidget {
   final void Function(DateTime start, DateTime end) onChanged;
 
   const DateRangePicker({
+    super.key,
     required this.startDate,
     required this.endDate,
     required this.onChanged,
@@ -118,6 +119,7 @@ class DateCard extends StatelessWidget {
   final VoidCallback onTap;
 
   const DateCard({
+    super.key,
     required this.label,
     required this.date,
     required this.onTap,

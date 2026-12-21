@@ -261,12 +261,15 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
 - [ ] **CI lebih ketat**: hapus `--no-fatal-infos --no-fatal-warnings` setelah
       112 info bersih (rincian di bawah), tambah `dart format
       --set-exit-if-changed`, publikasikan coverage.
-- [ ] **112 info analyzer**: 72 `deprecated_member_use` (Flutter stable kini
-      menandai `package:flutter/material.dart` deprecated → `material_ui`),
-      22 `prefer_const_constructors`, 15 `use_key_in_widget_constructors`
-      (widget form anggaran: `AmountInput`, `CategoryGrid`, `DateRangePicker`,
-      `QuickRangePresets`, `QuickAmountButtons`, `SectionLabel`,
-      `BudgetListView`, `BudgetPreview`, dll), 3
+- [x] **15 `use_key_in_widget_constructors`**: semua widget publik di
+      `pages/budget/widgets/` (`AmountInput`, `CategoryGrid`, `CategoryTile`,
+      `CategoryInfoCard`, `DateRangePicker`, `DateCard`, `QuickRangePresets`,
+      `PresetChip`, `QuickAmountButtons`, `QuickAmountChip`, `SectionLabel`,
+      `BudgetListView`, `EmptyBudgetState`, `BudgetPreview`, `PreviewItem`)
+      kini menerima `super.key`. — 2026-12-21
+- [ ] **Sisa 97 info analyzer**: 72 `deprecated_member_use` (Flutter stable
+      kini menandai `package:flutter/material.dart` deprecated → `material_ui`;
+      migrasi tunggu keputusan), 22 `prefer_const_constructors`, 3
       `prefer_const_literals_to_create_immutables`.
 - [x] **Target platform mati**: `linux/`, `macos/`, `web/`, `windows/` dihapus
       (63 file) karena `sqflite`/notifikasi/share hanya jalan di mobile. Konfigurasi

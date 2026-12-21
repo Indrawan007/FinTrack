@@ -11,7 +11,7 @@ import 'package:flutter/material.dart';
 class QuickAmountButtons extends StatelessWidget {
   final void Function(int amount) onSelect;
 
-  const QuickAmountButtons({required this.onSelect});
+  const QuickAmountButtons({super.key, required this.onSelect});
 
   static const _quickAmounts = [
     (100000, '100rb'),
@@ -54,7 +54,7 @@ class QuickAmountChip extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
 
-  const QuickAmountChip({required this.label, required this.onTap});
+  const QuickAmountChip({super.key, required this.label, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
