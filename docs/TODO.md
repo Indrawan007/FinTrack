@@ -264,8 +264,13 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       seluruh file diformat (165 file, 0 berubah). — 2026-12-21
 - [x] **Publikasikan coverage**: `flutter test --coverage` + ringkasan angka
       line coverage di halaman job + artifact `coverage-lcov` (7 hari).
-      Belum ada ambang minimum (threshold) — perlu ditentukan setelah angka
-      awalnya terlihat. — 2026-12-21
+      Angka awal (2026-12-21): **46.0% baris (1787/3885)**. — 2026-12-21
+- [ ] **Ambang coverage minimum** belum dipasang. Usulan: gate `>= 45%` (sedikit
+      di bawah angka sekarang) supaya tidak langsung merah, lalu naikkan
+      bertahap setelah `ExportService`/PDF/Excel punya test.
+- [ ] **Celah coverage terbesar** (0% per 2026-12-21): `backup_service.dart` dan
+      seluruh `export/pdf/*` + `export/excel/*` — semua berkas yang menyusun
+      dokumen/backup. Inilah target test berikutnya.
 - [x] **15 `use_key_in_widget_constructors`**: semua widget publik di
       `pages/budget/widgets/` (`AmountInput`, `CategoryGrid`, `CategoryTile`,
       `CategoryInfoCard`, `DateRangePicker`, `DateCard`, `QuickRangePresets`,
