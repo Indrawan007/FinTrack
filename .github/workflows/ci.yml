@@ -82,25 +82,45 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # Gradle 9.5 (dipakai project ini) belum mendukung Java 25 yang menjadi
-      # default runner GitHub, jadi pakai JDK 21.
-      - name: Setup JDK 21
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
 
+      # Gradle 9.5 (dipakai project ini) belum mendukung Java 25 yang menjadi
+      # default runner GitHub, jadi pakai JDK 21. Dipasang **setelah** Flutter
+      # karena `JAVA_HOME` yang di-set belakanganlah yang dipakai Gradle.
+      - name: Setup JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
       - name: Install dependencies
         run: flutter pub get
 
+      # Log lengkap disimpan sebagai artifact bila build gagal (log Actions
+      # tidak selalu bisa dibaca dari CLI), lalu 60 baris terakhir ditampilkan.
       - name: Build APK release
-        run: flutter build apk --release
+        run: |
+          set +e
+          flutter build apk --release > /tmp/build.log 2>&1
+          status=$?
+          if [ $status -ne 0 ]; then
+            cp /tmp/build.log build-failure.log
+          fi
+          tail -60 /tmp/build.log
+          exit $status
+
+      - name: Upload log build bila gagal
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk-build-log
+          path: build-failure.log
+          retention-days: 7
+          if-no-files-found: warn
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
