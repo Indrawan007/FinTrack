@@ -120,6 +120,29 @@ jobs:
             echo '```'
           } >> /tmp/report.md
 
+      # Sementara: menghasilkan ulang ikon launcher (butuh Dart SDK).
+      # Hasilnya di-commit oleh bot; langkah ini dihapus setelah dipakai.
+      - name: Regenerate launcher icons
+        run: |
+          set +e
+          dart run flutter_launcher_icons > /tmp/icons.txt 2>&1
+          echo "EXIT:$?" >> /tmp/icons.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -n "$(git status --porcelain)" ]; then
+            git add -A
+            git commit -m "chore(icons): regenerate launcher icons dari app_icon.png"
+            git push
+          fi
+          {
+            echo
+            echo "### launcher icons"
+            echo '```'
+            tail -12 /tmp/icons.txt
+            git show --stat --oneline HEAD | head -30
+            echo '```'
+          } >> /tmp/report.md
+
       - name: Post report as commit comment
         if: always()
         env:
