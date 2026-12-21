@@ -65,7 +65,7 @@ jobs:
               | sed -E 's/^ +//' \
               | sed -E 's/^info • .* • (lib[^ ]+) • ([a-z_]+)$/\1 • \2/'
             echo '```'
-          } > /tmp/report.md
+          } >> /tmp/report.md
 
       - name: Format check
         run: |
