@@ -4,6 +4,9 @@ name: Diag
 # Hapus setelah dipakai.
 
 on:
+  push:
+    paths:
+      - '.github/workflows/diag.yml'
   workflow_dispatch:
 
 permissions:
