@@ -1,5 +1,6 @@
 import 'package:fintrack/core/constants/app_colors.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 /// Konfigurasi tema lengkap aplikasi FinTrack.
@@ -136,6 +137,15 @@ abstract class AppTheme {
           backgroundColor: appBarBg,
           foregroundColor: textPrimary,
           surfaceTintColor: Colors.transparent,
+          // Ikon status bar harus kontras dengan AppBar (dulu dipaku gelap
+          // sehingga tak terbaca di dark mode).
+          systemOverlayStyle: SystemUiOverlayStyle(
+            statusBarColor: Colors.transparent,
+            statusBarIconBrightness: brightness == Brightness.dark
+                ? Brightness.light
+                : Brightness.dark,
+            statusBarBrightness: brightness, // iOS
+          ),
           titleTextStyle: GoogleFonts.inter(
             fontSize: 18,
             fontWeight: FontWeight.w600,

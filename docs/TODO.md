@@ -1,0 +1,82 @@
+# TODO & Known Issues — FinTrack
+
+Checklist perbaikan yang sudah diverifikasi langsung di kode.
+Urutan: P0 (risiko data/bug terlihat) → P3 (polish).
+Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
+
+## P0 — risiko data / bug yang terlihat user
+
+- [x] **Status bar selalu ikon gelap.** Di dark mode ikon tidak terbaca.
+      `AnnotatedRegion` dibuat di `MaterialApp.builder` mengikuti `Theme.brightness`.
+      (`lib/app.dart`, `lib/main.dart`) — 2026-12-21
+- [x] **Restore hanya validasi 6 byte header SQLite.** Tambah cek
+      `PRAGMA integrity_check` + `user_version` + daftar tabel wajib sebelum
+      menimpa database. (`lib/core/services/backup_service.dart`) — 2026-12-21
+- [x] **Restore menimpa file DB saat handle masih terbuka.** `AppDatabase.close()`
+      di-inject ke `BackupService` dan dipanggil sebelum copy.
+      (`lib/core/di/injection.dart`, `backup_service.dart`) — 2026-12-21
+- [x] **Migrasi v3 gagal → `DROP TABLE budgets`** (data anggaran hilang).
+      Sekarang tabel lama di-rename ke `budgets_migrasi_gagal` agar bisa diselamatkan.
+      (`lib/data/database/app_database.dart`) — 2026-12-21
+- [ ] **Uang disimpan sebagai `double`.** Pertimbangkan `int` (rupiah utuh) atau
+      decimal di entity + DAO; migrasi data lama perlu skrip v4.
+      (`transaction_entity.dart`, `budget_entity.dart`, DAO)
+- [ ] **Edit transaksi belum ada UI** padahal `updateTransaction` + `AppStrings.editTransaction`
+      sudah tersedia. Tambah halaman edit + emit `DataChangeType.transactionUpdated`.
+- [ ] **Tidak ada global error handler.** Pasang `FlutterError.onError` dan
+      `PlatformDispatcher.instance.onError` di `main.dart` → `AppLogger`.
+- [ ] **15 `catch (e)` tanpa stack trace.** Ganti ke `catch (e, st)` lalu teruskan
+      `stackTrace` ke `AppLogger.error` di cubit.
+
+## P1 — performa
+
+- [ ] **Trend N+1.** `GetTrend` menjalankan 2 query per titik (yearly = 24 query).
+      Ganti dengan satu query agregasi `GROUP BY` di `TransactionDao`.
+      (`lib/domain/usecases/get_trend.dart`, `transaction_dao.dart`)
+- [ ] **Usage anggaran N+1.** `ManageBudget._calculateUsage` query per budget.
+      Ganti dengan satu `getExpenseByCategory` per rentang lalu map per kategori.
+      (`lib/domain/usecases/manage_budget.dart`)
+- [ ] **Semua tab dimuat saat startup.** `IndexedStack` membangun 5 halaman sekaligus;
+      buat lazy (muat saat tab pertama kali dibuka). (`lib/presentation/pages/home/home_page.dart`)
+- [ ] **Riwayat tanpa paginasi.** Tambah `limit`/`offset` di DAO + infinite scroll.
+      (`transaction_dao.dart`, `history_page.dart`)
+- [ ] **`BudgetNotifierService` menghitung ulang semua budget** tiap perubahan transaksi;
+      manfaatkan hasil agregasi dari poin di atas. (`budget_notifier_service.dart`)
+
+## P2 — struktur & kualitas kode
+
+- [ ] **Pecah `export_service.dart` (766 baris)** → pdf / excel / share.
+- [ ] **Pecah `analytics_page.dart` (696 baris)** → tab widgets.
+- [ ] **Pecah `budget_form_fields.dart` (663)** dan `add_transaction_page.dart` (618).
+- [ ] **String hardcode** → `AppStrings`: `settings_page.dart` (31), `analytics_page.dart` (23),
+      `add_budget_sheet` (9), `budget_form_fields` (8), `budget_card` (6).
+- [ ] **`Validator` pakai teks sendiri**, bukan `AppStrings` (dua sumber teks).
+- [x] **Dead code**: `AppSnackbar` dihapus (0 pemakai). — 2026-12-21
+- [ ] **Dead code lain**: `CurrencyFormatter.parse`, `getBudgetsInRange`,
+      `getTransactionById`, `CategoryCubit.addCategory/deleteCategory`,
+      `NotificationService.scheduleDailyReminder`, `AppStrings.navCategory`, `appTagline`.
+      (Sebagian akan terpakai setelah fitur edit/manajemen kategori ada — putuskan dulu.)
+- [ ] **`_ThousandsSeparatorFormatter` diduplikasi** di `add_transaction_page.dart`
+      dan `budget_form_fields.dart` → jadikan satu util di `core/utils`.
+- [ ] **`DataChangeType.transactionUpdated` tidak pernah di-emit** (menunggu fitur edit).
+- [ ] **`FinancialSummary` tanpa equality** → `SummaryLoaded.props` bandingkan identitas.
+      Tambahkan `Equatable`/`==`.
+- [ ] **Izin notifikasi diminta di awal** tanpa konteks; pindahkan ke saat user
+      membuat anggaran atau ke halaman pengaturan.
+
+## P3 — test, CI, packaging
+
+- [ ] **Test layer data** (DAO/SQLite) dengan `sqflite_common_ffi`.
+- [ ] **Widget test** untuk halaman utama, form tambah transaksi, dan sheet anggaran.
+- [ ] **Test cubit** `TransactionCubit` & `BudgetCubit` (bloc_test).
+- [ ] **CI lebih ketat**: hapus `--no-fatal-infos --no-fatal-warnings`, tambah
+      `dart format --set-exit-if-changed`, publikasikan coverage.
+- [ ] **Target platform mati**: `linux/`, `macos/`, `web/`, `windows/` ada tapi
+      `sqflite`/notifikasi/share tidak jalan → hapus atau tambah `sqflite_common_ffi`.
+- [ ] **Font Inter runtime** (`google_fonts`): bundel ke `assets/fonts/` +
+      `allowRuntimeFetching = false` agar benar-benar offline.
+- [ ] **Regenerate launcher icon** (`dart run flutter_launcher_icons`) setelah
+      `app_icon_foreground.png` di-rename.
+- [ ] **Chart tanpa `Semantics`** → tidak terbaca screen reader.
+- [x] **Nama file backup hanya tanggal** (dua backup sehari saling menimpa).
+      Sekarang `FinTrack_Backup_YYYY-MM-DD_HHmm.db`. — 2026-12-21

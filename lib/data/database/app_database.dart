@@ -17,6 +17,12 @@ class AppDatabase {
 
   AppDatabase._internal();
 
+  /// Versi skema yang dipakai aplikasi saat ini.
+  ///
+  /// Dipakai untuk memvalidasi file backup sebelum di-restore: backup dari
+  /// versi aplikasi yang lebih baru tidak boleh ditimpa ke database lama.
+  static int get schemaVersion => _currentVersion;
+
   factory AppDatabase() => _instance;
 
   Future<Database> get database async {
@@ -242,18 +248,40 @@ class AppDatabase {
         'ON budgets(is_archived)',
       );
     } catch (e, stackTrace) {
-      // Migrasi gagal: catat penyebabnya, lalu recreate tabel sebagai fallback
-      // agar app tidak crash total.
+      // Migrasi gagal: catat penyebabnya, lalu siapkan tabel baru agar app
+      // tetap bisa dibuka.
+      //
+      // Data lama TIDAK langsung di-drop: tabel di-rename supaya masih bisa
+      // diselamatkan manual (mis. lewat DB browser) sebelum dihapus.
       AppLogger.error(
-        'Migrasi budgets ke v3 gagal, tabel dibuat ulang',
+        'Migrasi budgets ke v3 gagal, tabel lama disimpan sebagai '
+        'budgets_migrasi_gagal',
         error: e,
         stackTrace: stackTrace,
         name: 'Migration',
       );
 
-      // Fallback: recreate table fresh
-      await db.execute('DROP TABLE IF EXISTS budgets');
+      // Index lama harus dilepas dulu, kalau tidak `CREATE INDEX IF NOT EXISTS`
+      // akan dilewati dan tabel baru berjalan tanpa index.
+      await db.execute('DROP INDEX IF EXISTS idx_budgets_dates');
+      await db.execute('DROP INDEX IF EXISTS idx_budgets_archived');
+
+      try {
+        await db.execute('ALTER TABLE budgets RENAME TO budgets_migrasi_gagal');
+      } catch (_) {
+        // Rename gagal (mis. tabel cadangan sudah ada dari percobaan sebelumnya).
+        await db.execute('DROP TABLE IF EXISTS budgets');
+      }
+
       await _createBudgetsTableV3(db);
+      await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_budgets_dates '
+        'ON budgets(start_date, end_date)',
+      );
+      await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_budgets_archived '
+        'ON budgets(is_archived)',
+      );
     }
   }
 

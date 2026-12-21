@@ -34,13 +34,8 @@ void main() async {
   // seperti: DateFormat('EEEE, d MMMM yyyy', 'id_ID').format(date)
   await initializeDateFormatting('id_ID', null);
 
-  // System UI
-  SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.dark,
-    ),
-  );
+  // Catatan: style status bar diatur di `FinTrackApp` (mengikuti tema),
+  // bukan di sini — dulu dipaku ke ikon gelap dan tidak terbaca di dark mode.
 
   // Portrait only
   await SystemChrome.setPreferredOrientations([

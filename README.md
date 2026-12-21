@@ -117,6 +117,9 @@ menggagalkan build (hanya error) sampai codebase bersih sepenuhnya.
 
 ## Diketahui / TODO
 
+Daftar lengkap (dengan prioritas dan lokasi file) ada di
+**[`docs/TODO.md`](docs/TODO.md)**.
+
 - **Font Inter diambil runtime.** `google_fonts` mengunduh Inter saat pertama
   kali dipakai. Tanpa internet, aplikasi memakai font fallback sistem.
   Untuk benar-benar offline, bundel file font ke `assets/fonts/` lalu set
@@ -126,8 +129,9 @@ menggagalkan build (hanya error) sampai codebase bersih sepenuhnya.
   `add_transaction_page.dart` (~600).
 - **Test belum menyentuh layer data** (DAO/SQLite) — baru usecase, util,
   dan satu cubit.
-- **Rollback migrasi DB** masih "drop & recreate" tabel `budgets` bila
-  migrasi v3 gagal (data anggaran lama hilang, transaksi tetap aman).
+- **Rollback migrasi DB**: bila migrasi v3 gagal, tabel lama di-rename ke
+  `budgets_migrasi_gagal` (tidak langsung dihapus) dan tabel baru dibuat kosong.
+  Data anggaran lama perlu diselamatkan manual.
 
 ## Konvensi
 

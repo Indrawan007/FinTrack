@@ -42,7 +42,14 @@ Future<void> initDependencies() async {
   // ===== Services =====
   sl.registerLazySingleton<PreferenceService>(() => PreferenceService(sl()));
   sl.registerLazySingleton<ExportService>(() => ExportService());
-  sl.registerLazySingleton<BackupService>(() => BackupService());
+  sl.registerLazySingleton<BackupService>(
+    () => BackupService(
+      // Restore butuh handle DB ditutup sebelum file diganti.
+      closeDatabase: sl<AppDatabase>().close,
+      // Backup dari skema lebih baru ditolak.
+      expectedSchemaVersion: AppDatabase.schemaVersion,
+    ),
+  );
 
   // ===== DAOs =====
   sl.registerLazySingleton<CategoryDao>(() => CategoryDao(sl()));
