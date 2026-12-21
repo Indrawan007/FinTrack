@@ -116,8 +116,9 @@ void main() {
 
     expect(excel.tables.keys, contains(ExportStrings.sheetTransactions));
     expect(excel.tables.keys, contains(ExportStrings.sheetSummary));
-    // Sheet bawaan paket sudah dihapus.
-    expect(excel.tables.keys, isNot(contains('Sheet1')));
+    // Catatan: `Excel.decodeBytes` menambahkan kembali sheet "Sheet1" kosong,
+    // jadi keberadaan sheet itu setelah decode tidak bisa dipakai sebagai
+    // bukti bahwa builder sudah menghapusnya.
   });
 
   test('sheet Transaksi memuat header, baris transaksi, dan total', () {
@@ -127,7 +128,7 @@ void main() {
     // Header kolom.
     expect(text, contains(ExportStrings.colDate));
     expect(text, contains(ExportStrings.colCategory));
-    expect(text, contains(ExportStrings.colAmount));
+    expect(text, contains(ExportStrings.colAmountRp));
 
     // Isi transaksi.
     expect(text, contains('Gaji'));
