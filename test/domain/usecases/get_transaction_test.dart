@@ -41,7 +41,7 @@ void main() {
           endDate: end,
           type: null,
           limit: 3,
-          offset: 0,
+          offset: null,
         ),
       ).thenAnswer((_) async => [
             transaction('1', 100),
@@ -73,7 +73,7 @@ void main() {
           endDate: end,
           type: null,
           limit: 3,
-          offset: 0,
+          offset: null,
         ),
       ).called(1);
     });
@@ -107,7 +107,7 @@ void main() {
           endDate: end,
           type: null,
           limit: 3,
-          offset: 0,
+          offset: null,
         ),
       ).thenAnswer((_) async => [
             transaction('1', 100),

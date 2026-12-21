@@ -50,7 +50,7 @@ jobs:
             echo
             echo "### flutter test"
             echo '```'
-            grep -E "^EXIT:|Some tests failed|All tests passed|Failed to load|\+[0-9]+" /tmp/test.txt | tail -60
+            tail -80 /tmp/test.txt
             echo '```'
           } >> /tmp/report.md
 
