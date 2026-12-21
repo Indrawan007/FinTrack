@@ -84,7 +84,7 @@ jobs:
       - name: Test
         run: |
           set +e
-          flutter test > /tmp/test.txt 2>&1
+          flutter test --coverage > /tmp/test.txt 2>&1
           echo "EXIT:$?" >> /tmp/test.txt
           {
             echo
@@ -96,6 +96,26 @@ jobs:
             echo '--- ekor output ---'
             tail -10 /tmp/test.txt
             echo '```'
+            if [ -f coverage/lcov.info ]; then
+              echo
+              echo "### coverage (line)"
+              echo '```'
+              awk -F: '
+                /^LF:/ { lf += $2 }
+                /^LH:/ { lh += $2 }
+                END { if (lf > 0) printf "total: %.1f%% (%d/%d)\n", lh * 100 / lf, lh, lf }
+              ' coverage/lcov.info
+              echo '--- cakupan terendah (file >20 baris) ---'
+              awk -F: '
+                /^SF:/ { f = substr($0, 4) }
+                /^LF:/ { lf = $2 }
+                /^LH:/ {
+                  lh = $2
+                  if (lf > 20) printf "%5.1f%%  %s\n", lh * 100 / lf, f
+                }
+              ' coverage/lcov.info | sort -n | head -5
+              echo '```'
+            fi
           } >> /tmp/report.md
 
       # Runner GitHub memakai Java 25; Gradle 9.5 + AGP 9.3 diuji dengan JDK 21.
