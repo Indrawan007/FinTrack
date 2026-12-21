@@ -117,20 +117,6 @@ flutter_launcher_icons:
   ios: true
   remove_alpha_ios: true  # iOS tidak support transparansi
 
-  # ── Web (opsional) ──
-  web:
-    generate: true
-    image_path: "assets/icon/app_icon.png"
-    background_color: "#2563EB"
-    theme_color: "#2563EB"
-
-  # ── Windows (opsional) ──
-  windows:
-    generate: true
-    image_path: "assets/icon/app_icon.png"
-    icon_size: 256
-
-  # ── macOS (opsional) ──
-  macos:
-    generate: true
-    image_path: "assets/icon/app_icon.png"
+  # Catatan: target linux/macos/web/windows sengaja tidak dipakai. Aplikasi
+  # hanya untuk Android/iOS karena sqflite, notifikasi, dan share sheet
+  # bergantung pada plugin mobile.

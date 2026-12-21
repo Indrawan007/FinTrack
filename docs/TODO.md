@@ -159,8 +159,10 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       dipakai supaya tidak menyentuh database. — 2026-12-21
 - [ ] **CI lebih ketat**: hapus `--no-fatal-infos --no-fatal-warnings`, tambah
       `dart format --set-exit-if-changed`, publikasikan coverage.
-- [ ] **Target platform mati**: `linux/`, `macos/`, `web/`, `windows/` ada tapi
-      `sqflite`/notifikasi/share tidak jalan → hapus atau tambah `sqflite_common_ffi`.
+- [x] **Target platform mati**: `linux/`, `macos/`, `web/`, `windows/` dihapus
+      (63 file) karena `sqflite`/notifikasi/share hanya jalan di mobile. Konfigurasi
+      `flutter_launcher_icons` untuk web/windows/macos juga dilepas; target resmi
+      kini Android + iOS. — 2026-12-21
 - [ ] **Font Inter runtime** (`google_fonts`): bundel ke `assets/fonts/` +
       `allowRuntimeFetching = false` agar benar-benar offline.
 - [ ] **Regenerate launcher icon** (`dart run flutter_launcher_icons`) setelah

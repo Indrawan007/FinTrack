@@ -26,7 +26,9 @@ v4 membulatkan nominal lama ke rupiah terdekat.
 
 ## Menjalankan
 
-Prasyarat: Flutter 3.16+ (Dart 3.2+).
+Prasyarat: Flutter 3.16+ (Dart 3.2+). Target resmi hanya **Android dan iOS**;
+folder `linux/`, `macos/`, `web/`, `windows/` sudah dihapus karena `sqflite`,
+notifikasi lokal, dan share sheet bergantung pada plugin mobile.
 
 ```bash
 flutter pub get
