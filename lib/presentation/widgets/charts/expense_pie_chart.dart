@@ -133,10 +133,10 @@ class _ExpensePieChartState extends State<ExpensePieChart> {
               vertical: 6,
             ),
             decoration: BoxDecoration(
-              color: isTouched ? color.withOpacity(0.1) : Colors.transparent,
+              color: isTouched ? color.withValues(alpha: 0.1) : Colors.transparent,
               borderRadius: BorderRadius.circular(8),
               border:
-                  isTouched ? Border.all(color: color.withOpacity(0.4)) : null,
+                  isTouched ? Border.all(color: color.withValues(alpha: 0.4)) : null,
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -190,7 +190,7 @@ class _TooltipBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
         boxShadow: [
           BoxShadow(
-            color: color.withOpacity(0.3),
+            color: color.withValues(alpha: 0.3),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),

@@ -40,7 +40,7 @@ class CategoryChip extends StatelessWidget {
           ),
           decoration: BoxDecoration(
             color: isSelected
-                ? activeColor.withOpacity(0.12)
+                ? activeColor.withValues(alpha: 0.12)
                 : (isDark ? AppColors.darkSurface : AppColors.lightBackground),
             border: Border.all(
               color: isSelected

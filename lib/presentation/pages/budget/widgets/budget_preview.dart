@@ -27,9 +27,9 @@ class BudgetPreview extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.income.withOpacity(0.08),
+        color: AppColors.income.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.income.withOpacity(0.2)),
+        border: Border.all(color: AppColors.income.withValues(alpha: 0.2)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -61,7 +61,7 @@ class BudgetPreview extends StatelessWidget {
               Container(
                 width: 1,
                 height: 32,
-                color: AppColors.income.withOpacity(0.2),
+                color: AppColors.income.withValues(alpha: 0.2),
               ),
               Expanded(
                 child: PreviewItem(label: 'Per Hari', value: perDay),

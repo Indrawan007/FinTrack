@@ -138,9 +138,9 @@ class _BudgetResultCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: accentColor.withOpacity(0.08),
+        color: accentColor.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: accentColor.withOpacity(0.3)),
+        border: Border.all(color: accentColor.withValues(alpha: 0.3)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -184,8 +184,8 @@ class _BudgetResultCard extends StatelessWidget {
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
               color: isDark
-                  ? AppColors.darkSurface.withOpacity(0.5)
-                  : Colors.white.withOpacity(0.7),
+                  ? AppColors.darkSurface.withValues(alpha: 0.5)
+                  : Colors.white.withValues(alpha: 0.7),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Text(

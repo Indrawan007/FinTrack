@@ -49,7 +49,7 @@ class TransactionTypeToggle extends StatelessWidget {
                     duration: const Duration(milliseconds: 200),
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     decoration: BoxDecoration(
-                      color: isSelected ? color.withOpacity(0.1) : null,
+                      color: isSelected ? color.withValues(alpha: 0.1) : null,
                       border: Border.all(
                         color: isSelected ? color : AppColors.lightBorder,
                         width: isSelected ? 2 : 1,

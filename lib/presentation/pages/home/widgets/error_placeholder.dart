@@ -20,9 +20,9 @@ class ErrorPlaceholder extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: 16),
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: AppColors.expense.withOpacity(0.08),
+        color: AppColors.expense.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.expense.withOpacity(0.3)),
+        border: Border.all(color: AppColors.expense.withValues(alpha: 0.3)),
       ),
       child: Column(
         children: [

@@ -247,8 +247,8 @@ class _TrendLineChartState extends State<TrendLineChart> {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            color.withOpacity(0.18),
-            color.withOpacity(0.0),
+            color.withValues(alpha: 0.18),
+            color.withValues(alpha: 0.0),
           ],
         ),
       ),

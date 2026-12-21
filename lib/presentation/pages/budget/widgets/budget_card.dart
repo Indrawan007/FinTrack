@@ -33,7 +33,7 @@ class BudgetCard extends StatelessWidget {
             : AppColors.income;
 
     final borderColor = budget.isOverBudget
-        ? AppColors.expense.withOpacity(0.4)
+        ? AppColors.expense.withValues(alpha: 0.4)
         : isDark
             ? AppColors.darkBorder
             : AppColors.lightBorder;
@@ -67,7 +67,7 @@ class BudgetCard extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            color: progressColor.withOpacity(0.12),
+            color: progressColor.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(12),
           ),
           child: Icon(
@@ -110,7 +110,7 @@ class BudgetCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: AppColors.primary.withOpacity(0.06),
+        color: AppColors.primary.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
@@ -158,7 +158,7 @@ class BudgetCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(6),
           child: LinearProgressIndicator(
             value: percentage,
-            backgroundColor: progressColor.withOpacity(0.15),
+            backgroundColor: progressColor.withValues(alpha: 0.15),
             valueColor: AlwaysStoppedAnimation<Color>(progressColor),
             minHeight: 8,
           ),
@@ -259,9 +259,9 @@ class StatusBadge extends StatelessWidget {
       margin: const EdgeInsets.only(right: 4),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.12),
+        color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color.withOpacity(0.3)),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
       child: Text(
         label,
@@ -292,9 +292,9 @@ class BudgetAlert extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withOpacity(0.3)),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
       child: Row(
         children: [

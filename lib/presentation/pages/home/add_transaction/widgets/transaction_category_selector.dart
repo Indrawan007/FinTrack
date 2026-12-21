@@ -51,7 +51,7 @@ class TransactionCategorySelector extends StatelessWidget {
                 vertical: 2,
               ),
               decoration: BoxDecoration(
-                color: activeColor.withOpacity(0.1),
+                color: activeColor.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
@@ -116,7 +116,7 @@ class TransactionCategorySelector extends StatelessWidget {
       return Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: AppColors.expense.withOpacity(0.1),
+          color: AppColors.expense.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(10),
         ),
         child: Row(
@@ -148,7 +148,7 @@ class TransactionCategorySelector extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.warning.withOpacity(0.1),
+        color: AppColors.warning.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(10),
       ),
       child: Row(

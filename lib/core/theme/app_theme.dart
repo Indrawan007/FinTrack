@@ -269,7 +269,7 @@ abstract class AppTheme {
           headerBackgroundColor: AppColors.primary,
           headerForegroundColor: Colors.white,
           todayBackgroundColor: WidgetStateProperty.all(
-            AppColors.primary.withOpacity(0.15),
+            AppColors.primary.withValues(alpha: 0.15),
           ),
           todayForegroundColor: WidgetStateProperty.all(AppColors.primary),
           dayStyle: const TextStyle(fontSize: 13),

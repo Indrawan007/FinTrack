@@ -265,7 +265,7 @@ class _BalanceBarChartState extends State<BalanceBarChart> {
   }) {
     return BarChartRodData(
       toY: value,
-      color: color.withOpacity(isTouched ? 1.0 : 0.72),
+      color: color.withValues(alpha: isTouched ? 1.0 : 0.72),
       width: 12,
       borderRadius: const BorderRadius.vertical(
         top: Radius.circular(5),
@@ -274,8 +274,8 @@ class _BalanceBarChartState extends State<BalanceBarChart> {
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: [
-          color.withOpacity(isTouched ? 1.0 : 0.85),
-          color.withOpacity(isTouched ? 0.85 : 0.65),
+          color.withValues(alpha: isTouched ? 1.0 : 0.85),
+          color.withValues(alpha: isTouched ? 0.85 : 0.65),
         ],
       ),
     );

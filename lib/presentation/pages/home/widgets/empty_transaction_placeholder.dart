@@ -27,7 +27,7 @@ class EmptyTransactionPlaceholder extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: AppColors.primary.withOpacity(0.1),
+              color: AppColors.primary.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
             child: const Icon(
@@ -54,7 +54,7 @@ class EmptyTransactionPlaceholder extends StatelessWidget {
               Icon(
                 Icons.arrow_downward_rounded,
                 size: 16,
-                color: AppColors.primary.withOpacity(0.6),
+                color: AppColors.primary.withValues(alpha: 0.6),
               ),
               const SizedBox(width: 6),
               Text(

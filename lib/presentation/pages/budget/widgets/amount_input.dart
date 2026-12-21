@@ -46,7 +46,7 @@ class AmountInput extends StatelessWidget {
         hintText: '0',
         hintStyle: theme.textTheme.headlineMedium?.copyWith(
           fontSize: 22,
-          color: theme.hintColor.withOpacity(0.5),
+          color: theme.hintColor.withValues(alpha: 0.5),
         ),
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 16, vertical: 16),

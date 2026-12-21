@@ -26,7 +26,8 @@ v4 membulatkan nominal lama ke rupiah terdekat.
 
 ## Menjalankan
 
-Prasyarat: Flutter 3.16+ (Dart 3.2+). Target resmi hanya **Android dan iOS**;
+Prasyarat: Flutter 3.27+ (Dart 3.6+) — kode memakai `Color.withValues()`.
+Target resmi hanya **Android dan iOS**;
 folder `linux/`, `macos/`, `web/`, `windows/` sudah dihapus karena `sqflite`,
 notifikasi lokal, dan share sheet bergantung pada plugin mobile.
 
