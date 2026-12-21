@@ -192,6 +192,17 @@ abstract class AppStrings {
   static const String nameMaxLength = 'Nama maksimal 50 karakter';
   static const String noteMaxLength = 'Catatan maksimal 200 karakter';
 
+  // === Beranda ===
+  static const String recentTransactions = 'Transaksi Terakhir';
+  static const String tapPlusToAdd = 'Tap tombol + untuk menambahkan';
+  static const String seeAllHint = 'Buka halaman Riwayat untuk melihat semua';
+  static String showingRecentTransactions(int count) =>
+      'Menampilkan $count transaksi terbaru';
+  static String transactionsThisMonth(int count) =>
+      '$count transaksi bulan ini';
+  static String seeOtherTransactions(int count) =>
+      'Lihat $count Transaksi Lainnya';
+
   // === Form transaksi ===
 
   /// Pesan saat daftar kategori gagal dimuat di form transaksi.

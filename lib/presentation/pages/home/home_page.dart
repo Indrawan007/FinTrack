@@ -263,7 +263,7 @@ class _HomeContent extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Transaksi Terakhir',
+                  AppStrings.recentTransactions,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
@@ -275,8 +275,10 @@ class _HomeContent extends StatelessWidget {
                     padding: const EdgeInsets.only(top: 2),
                     child: Text(
                       hasMoreThanLimit
-                          ? 'Menampilkan $maxTransactions transaksi terbaru'
-                          : '$loadedCount transaksi bulan ini',
+                          ? AppStrings.showingRecentTransactions(
+                              maxTransactions,
+                            )
+                          : AppStrings.transactionsThisMonth(loadedCount),
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                             fontSize: 11,
                           ),
@@ -468,7 +470,7 @@ class _SeeAllTransactionsCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Lihat $remainingCount Transaksi Lainnya',
+                      AppStrings.seeOtherTransactions(remainingCount),
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
@@ -477,7 +479,7 @@ class _SeeAllTransactionsCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Buka halaman Riwayat untuk melihat semua',
+                      AppStrings.seeAllHint,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         fontSize: 11,
                         color: isDark
@@ -559,7 +561,7 @@ class _EmptyTransactionPlaceholder extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               Text(
-                'Tap tombol + untuk menambahkan',
+                AppStrings.tapPlusToAdd,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: AppColors.primary,
                   fontSize: 12,

@@ -51,7 +51,8 @@ test/
 ├── data/database/         # schema v4 + migrasi v3 -> v4 (sqflite_common_ffi)
 ├── data/daos/             # CategoryDao, TransactionDao, BudgetDao
 ├── domain/                # entity & usecase
-└── presentation/cubits/   # SummaryCubit, TransactionCubit, BudgetCubit
+├── presentation/cubits/   # SummaryCubit, TransactionCubit, BudgetCubit
+└── presentation/pages/    # widget test Beranda, form transaksi, sheet anggaran
 ```
 
 Test DAO memakai SQLite in-memory lewat `sqflite_common_ffi`, jadi tidak butuh

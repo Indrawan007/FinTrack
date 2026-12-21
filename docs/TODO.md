@@ -143,7 +143,15 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       v3 → v4 (pembulatan REAL → INTEGER, backup `transactions_v3`/`budgets_v3`).
       `AppDatabase.close()`/`deleteDatabase()` kini tidak lagi membuka database
       hanya untuk menutupnya (dibutuhkan test). — 2026-12-21
-- [ ] **Widget test** untuk halaman utama, form tambah transaksi, dan sheet anggaran.
+- [x] **Widget test** untuk halaman utama, form tambah transaksi, dan sheet anggaran.
+      `test/presentation/pages/`: `home_page_test` (daftar terbaru, empty state,
+      tab dibangun saat dipilih), `add_transaction_page_test` (kategori per tipe,
+      validasi nominal, simpan -> usecase), `budget_sheet_test` (kategori
+      pengeluaran, validasi kategori, simpan 750rb -> `createBudget`, izin
+      notifikasi diminta sekali). Semua memakai `sl` asli + fake usecase, tanpa
+      database. Enam teks Beranda juga pindah ke `AppStrings`
+      (`recentTransactions`, `showingRecentTransactions`, `transactionsThisMonth`,
+      `seeOtherTransactions`, `seeAllHint`, `tapPlusToAdd`). -- 2026-12-21
 - [x] **Test cubit** `TransactionCubit` (bloc_test): halaman pertama, `loadMore`,
       dan permintaan yang harus diabaikan. — 2026-12-21
 - [x] **Test cubit** `BudgetCubit` (bloc_test): load + error, submit
