@@ -4,6 +4,7 @@ import 'package:fintrack/data/models/transaction_model.dart';
 import 'package:fintrack/domain/repositories/transaction_repository.dart';
 
 import '../../domain/entities/transaction_entity.dart';
+import '../../domain/entities/transaction_totals.dart';
 
 /// Implementasi konkret dari [TransactionRepository].
 ///
@@ -89,6 +90,54 @@ class TransactionRepositoryImpl implements TransactionRepository {
     required DateTime endDate,
   }) {
     return _dao.getExpenseByCategory(
+      startDate: startDate.toIso8601String(),
+      endDate: endDate.toIso8601String(),
+    );
+  }
+
+  @override
+  Future<Map<DateTime, TransactionTotals>> getTotalsByDay({
+    required DateTime startDate,
+    required DateTime endDate,
+  }) async {
+    final raw = await _dao.getTotalsByDay(
+      startDate: startDate.toIso8601String(),
+      endDate: endDate.toIso8601String(),
+    );
+
+    final result = <DateTime, TransactionTotals>{};
+    raw.forEach((bucket, totals) {
+      final day = DateTime.tryParse(bucket);
+      if (day != null) result[day] = totals;
+    });
+    return result;
+  }
+
+  @override
+  Future<Map<DateTime, TransactionTotals>> getTotalsByMonth({
+    required DateTime startDate,
+    required DateTime endDate,
+  }) async {
+    final raw = await _dao.getTotalsByMonth(
+      startDate: startDate.toIso8601String(),
+      endDate: endDate.toIso8601String(),
+    );
+
+    final result = <DateTime, TransactionTotals>{};
+    raw.forEach((bucket, totals) {
+      // Bucket berformat `YYYY-MM` → jadikan tanggal 1 bulan tersebut.
+      final month = DateTime.tryParse('$bucket-01');
+      if (month != null) result[month] = totals;
+    });
+    return result;
+  }
+
+  @override
+  Future<List<CategoryDailyExpense>> getExpenseByCategoryPerDay({
+    required DateTime startDate,
+    required DateTime endDate,
+  }) {
+    return _dao.getExpenseByCategoryPerDay(
       startDate: startDate.toIso8601String(),
       endDate: endDate.toIso8601String(),
     );

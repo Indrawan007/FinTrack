@@ -1,4 +1,5 @@
 import 'package:fintrack/domain/entities/budget_entity.dart';
+import 'package:fintrack/domain/entities/transaction_totals.dart';
 import 'package:fintrack/domain/repositories/budget_repository.dart';
 import 'package:fintrack/domain/repositories/transaction_repository.dart';
 import 'package:fintrack/domain/usecases/manage_budget.dart';
@@ -84,15 +85,26 @@ void main() {
   });
 
   group('ManageBudget.getActiveBudgetsWithUsage', () {
-    test('mengisi spentAmount dari pengeluaran per kategori', () async {
-      when(() => budgetRepo.getActiveBudgets())
-          .thenAnswer((_) async => [budgetWith()]);
+    /// Stub pengeluaran harian per kategori untuk rentang [startDate]-[endDate].
+    void stubDailyExpenses(List<CategoryDailyExpense> expenses) {
       when(
-        () => transactionRepo.getExpenseByCategory(
+        () => transactionRepo.getExpenseByCategoryPerDay(
           startDate: startDate,
           endDate: endDate,
         ),
-      ).thenAnswer((_) async => {'Makanan': 250000});
+      ).thenAnswer((_) async => expenses);
+    }
+
+    test('mengisi spentAmount dari pengeluaran per kategori', () async {
+      when(() => budgetRepo.getActiveBudgets())
+          .thenAnswer((_) async => [budgetWith()]);
+      stubDailyExpenses([
+        CategoryDailyExpense(
+          categoryName: 'Makanan',
+          day: DateTime(2026, 3, 5),
+          amount: 250000,
+        ),
+      ]);
 
       final result = await manageBudget.getActiveBudgetsWithUsage();
 
@@ -105,12 +117,13 @@ void main() {
     test('kategori tanpa transaksi dihitung 0, bukan error', () async {
       when(() => budgetRepo.getActiveBudgets())
           .thenAnswer((_) async => [budgetWith(categoryName: 'Transportasi')]);
-      when(
-        () => transactionRepo.getExpenseByCategory(
-          startDate: startDate,
-          endDate: endDate,
+      stubDailyExpenses([
+        CategoryDailyExpense(
+          categoryName: 'Makanan',
+          day: DateTime(2026, 3, 5),
+          amount: 250000,
         ),
-      ).thenAnswer((_) async => {'Makanan': 250000});
+      ]);
 
       final result = await manageBudget.getActiveBudgetsWithUsage();
 
@@ -120,16 +133,95 @@ void main() {
     test('budget tanpa kategori tidak dihitung sebagai over budget', () async {
       when(() => budgetRepo.getActiveBudgets())
           .thenAnswer((_) async => [budgetWith(categoryName: null)]);
-      when(
-        () => transactionRepo.getExpenseByCategory(
-          startDate: startDate,
-          endDate: endDate,
+      stubDailyExpenses([
+        CategoryDailyExpense(
+          categoryName: 'Makanan',
+          day: DateTime(2026, 3, 5),
+          amount: 250000,
         ),
-      ).thenAnswer((_) async => {'Makanan': 250000});
+      ]);
 
       final result = await manageBudget.getActiveBudgetsWithUsage();
 
       expect(result.single.spentAmount, 0);
+    });
+
+    test('budget kosong tidak memicu query transaksi', () async {
+      when(() => budgetRepo.getActiveBudgets()).thenAnswer((_) async => []);
+
+      final result = await manageBudget.getActiveBudgetsWithUsage();
+
+      // Tidak ada stub untuk query pengeluaran: kalau tetap dipanggil,
+      // mocktail akan melempar MissingStubError.
+      expect(result, isEmpty);
+    });
+
+    test('beberapa budget: satu query, rentang tiap budget difilter', () async {
+      final earlyBudget = BudgetEntity(
+        id: 'budget-early',
+        categoryId: 'cat-makanan',
+        categoryName: 'Makanan',
+        limitAmount: 1000000,
+        startDate: DateTime(2026, 3, 1),
+        endDate: DateTime(2026, 3, 10, 23, 59, 59),
+        createdAt: DateTime(2026, 3, 1),
+      );
+      final lateBudget = BudgetEntity(
+        id: 'budget-late',
+        categoryId: 'cat-transport',
+        categoryName: 'Transportasi',
+        limitAmount: 500000,
+        startDate: DateTime(2026, 3, 11),
+        endDate: DateTime(2026, 3, 20, 23, 59, 59),
+        createdAt: DateTime(2026, 3, 1),
+      );
+
+      when(() => budgetRepo.getActiveBudgets())
+          .thenAnswer((_) async => [earlyBudget, lateBudget]);
+
+      when(
+        () => transactionRepo.getExpenseByCategoryPerDay(
+          startDate: DateTime(2026, 3, 1),
+          endDate: DateTime(2026, 3, 20, 23, 59, 59),
+        ),
+      ).thenAnswer((_) async => [
+            CategoryDailyExpense(
+              categoryName: 'Makanan',
+              day: DateTime(2026, 3, 5),
+              amount: 100000,
+            ),
+            // Di luar rentang budget Makanan → harus diabaikan.
+            CategoryDailyExpense(
+              categoryName: 'Makanan',
+              day: DateTime(2026, 3, 15),
+              amount: 50000,
+            ),
+            CategoryDailyExpense(
+              categoryName: 'Transportasi',
+              day: DateTime(2026, 3, 12),
+              amount: 75000,
+            ),
+            // Di luar rentang semua budget → diabaikan.
+            CategoryDailyExpense(
+              categoryName: 'Transportasi',
+              day: DateTime(2026, 3, 25),
+              amount: 30000,
+            ),
+          ]);
+
+      final result = await manageBudget.getActiveBudgetsWithUsage();
+
+      expect(result, hasLength(2));
+      expect(result[0].spentAmount, 100000);
+      expect(result[1].spentAmount, 75000);
+
+      // Kunci perbaikan N+1: hanya satu query agregasi.
+      verify(
+        () => transactionRepo.getExpenseByCategoryPerDay(
+          startDate: DateTime(2026, 3, 1),
+          endDate: DateTime(2026, 3, 20, 23, 59, 59),
+        ),
+      ).called(1);
     });
   });
 }

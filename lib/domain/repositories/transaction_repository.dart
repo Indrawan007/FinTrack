@@ -1,6 +1,7 @@
 import 'package:fintrack/core/constants/app_enums.dart';
 
 import '../entities/transaction_entity.dart';
+import '../entities/transaction_totals.dart';
 
 /// Kontrak repository untuk operasi transaksi keuangan.
 ///
@@ -66,6 +67,32 @@ abstract class TransactionRepository {
   /// - Pie chart distribusi pengeluaran
   /// - Hitung usage budget per kategori
   Future<Map<String, double>> getExpenseByCategory({
+    required DateTime startDate,
+    required DateTime endDate,
+  });
+
+  /// Total pemasukan & pengeluaran **per hari** dalam rentang.
+  ///
+  /// Key = tanggal (jam 00:00). Satu query agregasi untuk seluruh rentang,
+  /// sehingga membangun trend mingguan/bulanan tidak lagi N+1.
+  Future<Map<DateTime, TransactionTotals>> getTotalsByDay({
+    required DateTime startDate,
+    required DateTime endDate,
+  });
+
+  /// Total pemasukan & pengeluaran **per bulan** dalam rentang.
+  ///
+  /// Key = tanggal 1 pada bulan tersebut.
+  Future<Map<DateTime, TransactionTotals>> getTotalsByMonth({
+    required DateTime startDate,
+    required DateTime endDate,
+  });
+
+  /// Pengeluaran per kategori **per hari** dalam rentang.
+  ///
+  /// Satu query untuk banyak budget: rentang tanggal tiap budget difilter
+  /// di memori oleh pemanggil.
+  Future<List<CategoryDailyExpense>> getExpenseByCategoryPerDay({
     required DateTime startDate,
     required DateTime endDate,
   });

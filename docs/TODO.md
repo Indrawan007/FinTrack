@@ -30,14 +30,19 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
 
 ## P1 — performa
 
-- [ ] **Trend N+1.** `GetTrend` menjalankan 2 query per titik (yearly = 24 query).
-      Ganti dengan satu query agregasi `GROUP BY` di `TransactionDao`.
-      (`lib/domain/usecases/get_trend.dart`, `transaction_dao.dart`)
-- [ ] **Usage anggaran N+1.** `ManageBudget._calculateUsage` query per budget.
-      Ganti dengan satu `getExpenseByCategory` per rentang lalu map per kategori.
-      (`lib/domain/usecases/manage_budget.dart`)
+- [x] **Trend N+1.** `GetTrend` dulu 2 query per titik (yearly = 24 query).
+      Sekarang 1 query agregasi `GROUP BY` (`getTotalsByDay` / `getTotalsByMonth`)
+      lalu bucket dijumlahkan di memori.
+      (`transaction_dao.dart`, `transaction_repository_impl.dart`, `get_trend.dart`;
+      test: `test/domain/usecases/get_trend_test.dart`) — 2026-12-21
+- [x] **Usage anggaran N+1.** Dulu 1 query per budget. Sekarang 1 query
+      `getExpenseByCategoryPerDay` untuk rentang gabungan, lalu tiap budget
+      memfilter rentangnya di memori. (`manage_budget.dart`) — 2026-12-21
 - [ ] **Semua tab dimuat saat startup.** `IndexedStack` membangun 5 halaman sekaligus;
       buat lazy (muat saat tab pertama kali dibuka). (`lib/presentation/pages/home/home_page.dart`)
+- [ ] **`GetSummary` masih 3 query paralel** (`getTotalIncome`,
+      `getTotalExpense`, `getExpenseByCategory`). Bisa digabung memakai
+      `getTotalsByDay` + satu query kategori bila perlu.
 - [ ] **Riwayat tanpa paginasi.** Tambah `limit`/`offset` di DAO + infinite scroll.
       (`transaction_dao.dart`, `history_page.dart`)
 - [ ] **`BudgetNotifierService` menghitung ulang semua budget** tiap perubahan transaksi;

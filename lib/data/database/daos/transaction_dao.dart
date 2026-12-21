@@ -1,5 +1,6 @@
 import 'package:fintrack/data/database/app_database.dart';
 import 'package:fintrack/data/models/transaction_model.dart';
+import 'package:fintrack/domain/entities/transaction_totals.dart';
 
 /// Data Access Object untuk operasi CRUD tabel `transactions`.
 ///
@@ -146,5 +147,107 @@ class TransactionDao {
       map[name] = total;
     }
     return map;
+  }
+
+  /// Total pemasukan & pengeluaran per hari.
+  ///
+  /// Key = `YYYY-MM-DD` (prefix ISO 8601 dari kolom `date`).
+  /// Satu query untuk seluruh rentang — dipakai membangun trend.
+  Future<Map<String, TransactionTotals>> getTotalsByDay({
+    required String startDate,
+    required String endDate,
+  }) {
+    return _getTotalsBucketed(
+      bucketExpression: 'substr(t.date, 1, 10)',
+      startDate: startDate,
+      endDate: endDate,
+    );
+  }
+
+  /// Total pemasukan & pengeluaran per bulan.
+  ///
+  /// Key = `YYYY-MM`.
+  Future<Map<String, TransactionTotals>> getTotalsByMonth({
+    required String startDate,
+    required String endDate,
+  }) {
+    return _getTotalsBucketed(
+      bucketExpression: 'substr(t.date, 1, 7)',
+      startDate: startDate,
+      endDate: endDate,
+    );
+  }
+
+  Future<Map<String, TransactionTotals>> _getTotalsBucketed({
+    required String bucketExpression,
+    required String startDate,
+    required String endDate,
+  }) async {
+    final db = await _appDatabase.database;
+    final result = await db.rawQuery(
+      '''
+      SELECT
+        $bucketExpression AS bucket,
+        SUM(CASE WHEN t.type = 'income' THEN t.amount ELSE 0 END) AS income,
+        SUM(CASE WHEN t.type = 'expense' THEN t.amount ELSE 0 END) AS expense
+      FROM transactions t
+      WHERE t.date >= ? AND t.date <= ?
+      GROUP BY bucket
+      ''',
+      [startDate, endDate],
+    );
+
+    final totals = <String, TransactionTotals>{};
+    for (final row in result) {
+      final bucket = row['bucket'] as String?;
+      if (bucket == null) continue;
+
+      totals[bucket] = TransactionTotals(
+        income: (row['income'] as num?)?.toDouble() ?? 0,
+        expense: (row['expense'] as num?)?.toDouble() ?? 0,
+      );
+    }
+    return totals;
+  }
+
+  /// Pengeluaran per kategori per hari.
+  ///
+  /// Hasilnya dipakai untuk menghitung pemakaian beberapa budget sekaligus
+  /// tanpa query per budget.
+  Future<List<CategoryDailyExpense>> getExpenseByCategoryPerDay({
+    required String startDate,
+    required String endDate,
+  }) async {
+    final db = await _appDatabase.database;
+    final result = await db.rawQuery(
+      '''
+      SELECT
+        substr(t.date, 1, 10) AS bucket,
+        COALESCE(c.name, 'Lainnya') AS category_name,
+        SUM(t.amount) AS total
+      FROM transactions t
+      LEFT JOIN categories c ON t.category_id = c.id
+      WHERE t.type = 'expense' AND t.date >= ? AND t.date <= ?
+      GROUP BY bucket, t.category_id
+      ''',
+      [startDate, endDate],
+    );
+
+    final expenses = <CategoryDailyExpense>[];
+    for (final row in result) {
+      final bucket = row['bucket'] as String?;
+      final categoryName = row['category_name'] as String?;
+      if (bucket == null || categoryName == null) continue;
+
+      final day = DateTime.tryParse(bucket);
+      if (day == null) continue;
+
+      expenses.add(CategoryDailyExpense(
+        categoryName: categoryName,
+        day: day,
+        amount: (row['total'] as num?)?.toDouble() ?? 0,
+      ));
+    }
+    return expenses;
   }
 }

@@ -3,6 +3,7 @@ import 'package:fintrack/domain/repositories/transaction_repository.dart';
 import 'package:uuid/uuid.dart';
 
 import '../entities/budget_entity.dart';
+import '../entities/transaction_totals.dart';
 
 class ManageBudget {
   final BudgetRepository _budgetRepo;
@@ -21,22 +22,77 @@ class ManageBudget {
   }
 
   /// Hitung spent amount aktual per budget berdasarkan transaksi.
+  ///
+  /// **PERFORMA:** dulu satu query per budget (N+1). Sekarang satu query
+  /// untuk rentang gabungan semua budget, lalu tiap budget memfilter
+  /// baris harian yang masuk rentangnya di memori.
   Future<List<BudgetEntity>> _calculateUsage(
     List<BudgetEntity> budgets,
   ) async {
-    final result = <BudgetEntity>[];
+    if (budgets.isEmpty) return const [];
 
-    for (final budget in budgets) {
-      final expenseByCategory = await _transactionRepo.getExpenseByCategory(
-        startDate: budget.startDate,
-        endDate: budget.endDate,
-      );
+    var rangeStart = budgets.first.startDate;
+    var rangeEnd = budgets.first.endDate;
 
-      final spent = expenseByCategory[budget.categoryName] ?? 0;
-      result.add(budget.copyWith(spentAmount: spent));
+    for (final budget in budgets.skip(1)) {
+      if (budget.startDate.isBefore(rangeStart)) {
+        rangeStart = budget.startDate;
+      }
+      if (budget.endDate.isAfter(rangeEnd)) {
+        rangeEnd = budget.endDate;
+      }
     }
 
-    return result;
+    final expenses = await _transactionRepo.getExpenseByCategoryPerDay(
+      startDate: rangeStart,
+      endDate: rangeEnd,
+    );
+
+    // Kelompokkan pengeluaran harian per kategori sekali saja.
+    final expensesByCategory = <String, List<CategoryDailyExpense>>{};
+    for (final expense in expenses) {
+      expensesByCategory
+          .putIfAbsent(expense.categoryName, () => [])
+          .add(expense);
+    }
+
+    return budgets.map((budget) {
+      final categoryName = budget.categoryName;
+      final expensesForCategory = categoryName == null
+          ? null
+          : expensesByCategory[categoryName];
+
+      if (expensesForCategory == null) {
+        return budget.copyWith(spentAmount: 0);
+      }
+
+      // Bandingkan per tanggal (abaikan jam) karena bucket harian
+      // selalu bertanda 00:00.
+      final startDay = DateTime(
+        budget.startDate.year,
+        budget.startDate.month,
+        budget.startDate.day,
+      );
+      final endDay = DateTime(
+        budget.endDate.year,
+        budget.endDate.month,
+        budget.endDate.day,
+      );
+
+      var spent = 0.0;
+      for (final expense in expensesForCategory) {
+        final day = DateTime(
+          expense.day.year,
+          expense.day.month,
+          expense.day.day,
+        );
+
+        if (day.isBefore(startDay) || day.isAfter(endDay)) continue;
+        spent += expense.amount;
+      }
+
+      return budget.copyWith(spentAmount: spent);
+    }).toList();
   }
 
   /// Buat budget baru.
