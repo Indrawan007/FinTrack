@@ -187,8 +187,10 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       kini Android + iOS. — 2026-12-21
 - [ ] **Font Inter runtime** (`google_fonts`): bundel ke `assets/fonts/` +
       `allowRuntimeFetching = false` agar benar-benar offline.
-- [ ] **Regenerate launcher icon** (`dart run flutter_launcher_icons`) setelah
-      `app_icon_foreground.png` di-rename.
+- [ ] **Regenerate launcher icon** (`dart run flutter_launcher_icons`).
+      Aset foreground sudah diperbaiki: `app_icon_foreground.png` kini 1024×1024
+      dengan artwork di dalam safe zone (62% kanvas). Sebelumnya file itu identik
+      byte-per-byte dengan `app_icon.png`, jadi mask Android memotong ikon. — 2026-12-21
 - [x] **Chart tanpa `Semantics`** → tidak terbaca screen reader. Ketiga grafik
       (trend, perbandingan, distribusi) dan pie chart di Ringkasan kini
       dibungkus `Semantics` dengan label dari `AppStrings.a11y*`. — 2026-12-21

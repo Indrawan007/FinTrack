@@ -218,6 +218,9 @@ menggagalkan build (hanya error) sampai codebase bersih sepenuhnya.
 Daftar lengkap (dengan prioritas dan lokasi file) ada di
 **[`docs/TODO.md`](docs/TODO.md)**.
 
+- **Ikon adaptive.** `assets/icon/app_icon_foreground.png` sudah memakai safe
+  zone (artwork 62% kanvas), tapi ikon launcher belum di-generate ulang —
+  jalankan `dart run flutter_launcher_icons`.
 - **Font Inter diambil runtime.** `google_fonts` mengunduh Inter saat pertama
   kali dipakai. Tanpa internet, aplikasi memakai font fallback sistem.
   Untuk benar-benar offline, bundel file font ke `assets/fonts/` lalu set
