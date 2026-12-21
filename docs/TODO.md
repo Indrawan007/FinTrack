@@ -264,15 +264,18 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       seluruh file diformat (165 file, 0 berubah). — 2026-12-21
 - [x] **Publikasikan coverage**: `flutter test --coverage` + ringkasan angka
       line coverage di halaman job + artifact `coverage-lcov` (7 hari).
-      Angka per 2026-12-21: **55.1% baris (2146/3893)** — naik dari 46.0%
-      setelah test backup/export ditambahkan.
-- [ ] **Ambang coverage minimum** belum dipasang. Usulan: gate `>= 55%`
-      (sedikit di bawah angka sekarang) supaya tidak langsung merah, lalu
-      naikkan bertahap.
-- [ ] **Celah coverage terbesar** (0% per 2026-12-21, setelah backup/export
-      diuji): `notification_service.dart` (butuh fake platform channel),
-      `migrations/budgets_v3_migration.dart`, `category_repository_impl.dart`,
-      `transaction_repository_impl.dart`, dan `category_detail_list.dart`.
+      Angka per 2026-12-21: **72,4% baris (2818/3893)** — naik dari 55,1%
+      (2146/3893) dan 46,0% sebelumnya, setelah test backup/export dan widget
+      test empat halaman ditambahkan.
+- [x] **Ambang coverage minimum**: langkah `Gate coverage` di `ci.yml`
+      memasang `MIN_COVERAGE=55` (di bawah angka sekarang). Build gagal bila
+      `lcov.info` tidak dibuat atau line coverage < 55%. Naikkan bertahap
+      (usulan berikutnya 70%) mengikuti bertambahnya test. — 2026-12-21
+- [ ] **Celah coverage terbesar** (0% per 2026-12-21, setelah test backup/
+      export dan widget test halaman): `notification_service.dart` (butuh fake
+      platform channel), `migrations/budgets_v3_migration.dart`,
+      `category_repository_impl.dart`, `transaction_repository_impl.dart`,
+      dan `category_detail_list.dart` (file >20 baris dengan cakupan 0%).
 - [x] **15 `use_key_in_widget_constructors`**: semua widget publik di
       `pages/budget/widgets/` (`AmountInput`, `CategoryGrid`, `CategoryTile`,
       `CategoryInfoCard`, `DateRangePicker`, `DateCard`, `QuickRangePresets`,
@@ -412,9 +415,26 @@ Test yang belum ada:
       `ExcelReportBuilder` diperiksa dengan membaca ulang byte (`decodeBytes`);
       `PdfReportBuilder` diperiksa header `%PDF-`/`%%EOF`, termasuk tanpa
       transaksi (sekaligus membuktikan font aset ikut terpakai). — 2026-12-21
-- [ ] Masih belum ada test: widget test `summary_page` / `history_page` /
-      `settings_page` / `analytics_page`, dan `NotificationService` (butuh
-      fake `FlutterLocalNotificationsPlugin`).
+- [x] Widget test empat halaman utama — 18 kasus baru (total 200 test):
+      `summary_page` (data + persentase kategori, kosong, error),
+      `history_page` (grup tanggal, kosong, error, geser kartu → konfirmasi
+      hapus memanggil `removeTransaction`), `settings_page` (semua bagian
+      tampil, tema gelap tersimpan `theme_mode=2`, ekspor PDF/Excel memanggil
+      `ExportService` dengan ringkasan & periode, backup, restore batal dan
+      restore terkonfirmasi → dialog restart), serta `analytics_page` (3 tab,
+      ChoiceChip rentang, filter yearly/weekly dikirim ke cubit, tab
+      perbandingan, tab distribusi memuat `ExpensePieChart`).
+      `ExportService`/`BackupService` dipalsukan lewat `sl.registerSingleton`.
+      Line coverage naik 55,1% → **72,4%** (2818/3893 baris). — 2026-12-21
+- [x] **Gate coverage di CI**: langkah `Gate coverage` (`MIN_COVERAGE=55`)
+      menggagalkan job Analyze & Test bila `coverage/lcov.info` tidak dibuat
+      atau line coverage < 55%, sekaligus menulis angkanya ke halaman job.
+      Ambang dinaikkan bertahap mengikuti bertambahnya test. — 2026-12-21
+- [ ] Masih belum ada test: `NotificationService` (butuh fake
+      `FlutterLocalNotificationsPlugin`). File yang cakupannya masih 0%:
+      `notification_service.dart`, `budgets_v3_migration.dart`,
+      `category_repository_impl.dart`, `transaction_repository_impl.dart`,
+      `budget_card.dart`.
 
 - [x] **Test flaky** ("157 passed, 1 failed" muncul sesekali): semua file test
       database memakai `fintrack.db` yang sama padahal `flutter test` berjalan
@@ -422,7 +442,7 @@ Test yang belum ada:
       lain. Sekarang tiap isolate test memakai file sendiri lewat
       `AppDatabase.overrideDatabasePath()` (dipakai `dao_test_helper` dan
       `app_database_test`). — 2026-12-21
-- [x] `BudgetNotifierService` sudah diuji lewat fake `NotificationService`
+- [ ] `BudgetNotifierService` sudah diuji lewat fake `NotificationService`
       (lihat atas). `NotificationService` sendiri belum (butuh platform
       channel; bisa diuji dengan fake `FlutterLocalNotificationsPlugin`).
 
