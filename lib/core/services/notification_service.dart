@@ -55,7 +55,7 @@ class NotificationService {
       macOS: darwinSettings,
     );
 
-    // ✅ FIX: 'settings' sebagai named parameter
+    // API v22 memakai named parameter `settings`.
     await _plugin.initialize(
       settings: initSettings,
       onDidReceiveNotificationResponse: _onNotificationResponse,
@@ -140,26 +140,8 @@ class NotificationService {
     );
   }
 
-  Future<void> checkAndNotifyBudgets({
-    required List<Map<String, dynamic>> budgetData,
-  }) async {
-    for (final item in budgetData) {
-      final name = item['name'] as String;
-      final percentage = item['percentage'] as double;
-      final isOver = item['isOver'] as bool;
-
-      if (isOver || percentage >= 80.0) {
-        await showBudgetWarning(
-          categoryName: name,
-          percentage: percentage,
-          isOverBudget: isOver,
-        );
-      }
-    }
-  }
-
   Future<void> cancel(int id) async {
-    // ✅ FIX: named parameter
+    // API v22 memakai named parameter `id`.
     await _plugin.cancel(id: id);
   }
 

@@ -103,7 +103,7 @@ class BudgetNotifierService {
     if (!_isInitialized) return;
 
     try {
-      // ✅ FIX: Gunakan getActiveBudgetsWithUsage() sesuai API baru
+      // getActiveBudgetsWithUsage() sudah menyaring anggaran aktif.
       // Method ini otomatis:
       // - Ambil budget yang masih aktif (belum expired/archived)
       // - Hitung spentAmount aktual dari transaksi dalam periodenya

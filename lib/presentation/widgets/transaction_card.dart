@@ -36,7 +36,7 @@ class TransactionCard extends StatelessWidget {
     final amountColor = isIncome ? AppColors.income : AppColors.expense;
     final prefix = transaction.type.prefix;
 
-    // ✅ FIX: Warna teks eksplisit sesuai theme
+    // Warna teks eksplisit agar tetap terbaca di light & dark.
     final primaryTextColor =
         isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
 
@@ -106,7 +106,7 @@ class TransactionCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      // ✅ FIX: Warna eksplisit + font weight tegas
+                      // Warna eksplisit + font weight tegas.
                       Text(
                         transaction.categoryName ?? 'Kategori',
                         style: TextStyle(

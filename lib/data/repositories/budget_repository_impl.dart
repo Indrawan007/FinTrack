@@ -15,7 +15,7 @@ class BudgetRepositoryImpl implements BudgetRepository {
 
   @override
   Future<List<BudgetEntity>> getActiveBudgets() async {
-    // ✅ FIX: Panggil getActiveAll() bukan getByPeriod()
+    // getActiveAll() mengembalikan semua anggaran yang belum berakhir.
     final models = await _dao.getActiveAll();
     return models.map((m) => m.toEntity()).toList();
   }

@@ -16,7 +16,7 @@ import 'balance_bar_series.dart';
 /// Group/rod & tooltip ada di `balance_bar_series.dart`, label sumbu di
 /// `balance_axis_titles.dart`.
 ///
-/// Kompatibel dengan fl_chart ^0.69.0
+/// Dipakai dengan fl_chart 0.66.x (versi yang di-pin `pubspec.yaml`).
 class BalanceBarChart extends StatefulWidget {
   final List<TrendPoint> points;
   final double maxValue;

@@ -19,7 +19,7 @@ import 'trend_line_series.dart';
 /// Data garis & tooltip ada di `trend_line_series.dart`, label sumbu di
 /// `trend_axis_titles.dart`.
 ///
-/// Kompatibel dengan fl_chart ^0.69.0
+/// Dipakai dengan fl_chart 0.66.x (versi yang di-pin `pubspec.yaml`).
 class TrendLineChart extends StatefulWidget {
   final List<TrendPoint> points;
   final DateRange dateRange;

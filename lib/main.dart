@@ -31,7 +31,7 @@ void main() async {
   _installErrorHandlers();
   FlutterNativeSplash.preserve(widgetsBinding: binding);
 
-  // ✅ FIX: Inisialisasi locale data untuk format tanggal Indonesia
+  // Inisialisasi locale data untuk format tanggal Bahasa Indonesia.
   //
   // Diperlukan untuk menggunakan DateFormat dengan locale 'id_ID'
   // seperti: DateFormat('EEEE, d MMMM yyyy', 'id_ID').format(date)

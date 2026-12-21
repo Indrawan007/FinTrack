@@ -144,7 +144,7 @@ class _BudgetPageState extends State<BudgetPage> {
       message: AppStrings.deleteBudgetConfirm(budget.categoryName ?? ''),
     );
 
-    // ✅ FIX: deleteBudget hanya butuh ID, tidak perlu month/year
+    // deleteBudget hanya butuh ID; periode tidak relevan.
     if (confirmed && context.mounted) {
       _budgetCubit.deleteBudget(budget.id);
     }

@@ -28,7 +28,7 @@ class FinTrackApp extends StatelessWidget {
             darkTheme: AppTheme.darkTheme,
             themeMode: themeState.themeMode,
 
-            // ✅ FIX: Localizations Delegates
+            // Delegasi lokalisasi Material/Cupertino.
             //
             // GlobalMaterialLocalizations   → Material widgets (DatePicker, dll)
             // GlobalWidgetsLocalizations    → Direction (LTR/RTL)
@@ -39,7 +39,7 @@ class FinTrackApp extends StatelessWidget {
               GlobalCupertinoLocalizations.delegate,
             ],
 
-            // ✅ FIX: Supported Locales
+            // Bahasa yang didukung aplikasi.
             //
             // Locale pertama = default locale untuk aplikasi
             supportedLocales: const [
