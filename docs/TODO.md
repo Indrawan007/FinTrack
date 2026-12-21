@@ -133,6 +133,13 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       `shared_preferences`. (`main.dart`, `notification_service.dart`,
       `add_budget_sheet.dart`) — 2026-12-21
 
+- [x] **Pecah `home_page.dart` (636 baris)** → konten tab Beranda.
+      Halaman kini 143 baris (bottom nav + cubit + tab lazy); isi Beranda pindah
+      ke `pages/home/widgets/`: `home_content`, `home_header`,
+      `home_summary_card`, `home_section_header`, `home_transaction_list`,
+      `see_all_transactions_card`, `empty_transaction_placeholder`,
+      `error_placeholder`. Widget publik memakai `const ...({super.key})`. — 2026-12-21
+
 ## P3 — test, CI, packaging
 
 - [x] **Test layer data** (DAO/SQLite) dengan `sqflite_common_ffi`.

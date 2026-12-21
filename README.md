@@ -95,6 +95,23 @@ Perubahan data di-broadcast lewat `DataChangeNotifier`
 mendengarkan stream tersebut lalu memuat ulang datanya sendiri, sehingga
 Beranda/Riwayat/Ringkasan/Anggaran tetap sinkron tanpa berbagi instance.
 
+### Beranda
+
+`home_page.dart` (143 baris) hanya mengurus bottom navigation, pemilihan
+`TransactionCubit`, dan tab lazy (`IndexedStack` baru membangun tab saat
+pertama dibuka). Isi Beranda ada di `lib/presentation/pages/home/widgets/`:
+
+| File | Isi |
+| --- | --- |
+| `home_content.dart` | `RefreshIndicator` + urutan header/ringkasan/daftar |
+| `home_header.dart` | nama app, bulan berjalan, tombol Pengaturan |
+| `home_summary_card.dart` | kartu saldo (0 saat data belum termuat) |
+| `home_section_header.dart` | judul "Transaksi Terakhir" + tombol Lihat Semua |
+| `home_transaction_list.dart` | daftar 5 transaksi terbaru, aksi hapus, buka editor |
+| `see_all_transactions_card.dart` | ajakan membuka halaman Riwayat |
+| `empty_transaction_placeholder.dart` | state kosong |
+| `error_placeholder.dart` | state gagal + tombol coba lagi |
+
 ### Halaman Anggaran
 
 `budget_page.dart` hanya berisi halaman dan orkestrasi. Widget-nya dipecah ke
@@ -188,7 +205,7 @@ Daftar lengkap (dengan prioritas dan lokasi file) ada di
   kali dipakai. Tanpa internet, aplikasi memakai font fallback sistem.
   Untuk benar-benar offline, bundel file font ke `assets/fonts/` lalu set
   `GoogleFonts.config.allowRuntimeFetching = false`.
-- **File besar berikutnya:** `home_page.dart` (~640).
+- **File besar berikutnya:** `settings_page.dart` (~480).
   (`export_service.dart` sudah dipecah — lihat bagian Ekspor di bawah.)
 - **Test belum menyentuh layer data** (DAO/SQLite) — baru usecase, util,
   dan satu cubit.
