@@ -168,6 +168,14 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       dobel sekarang satu konstanta. Tata letak sel dan teks tidak berubah.
       — 2026-12-21
 
+- [x] **Pecah `backup_service.dart` (347 baris)** → service + validator.
+      Kini 208 baris (backup, restore, tutup DB, info backup terakhir);
+      `core/services/backup/backup_validator.dart` memuat 5 lapis validasi
+      file + `isHealthyFile` (dipakai juga setelah copy), dan
+      `backup/backup_result.dart` memuat `BackupResult` (di-`export` ulang
+      dari `backup_service.dart` agar import lama tetap jalan). Dua salinan
+      logika `PRAGMA integrity_check` digabung jadi satu. — 2026-12-21
+
 - [x] **Test cubit** `CategoryCubit` dan `TrendCubit` (bloc_test): state awal,
       load (loading → loaded), filter/rentang diteruskan ke usecase, error,
       reload memakai filter terakhir, `addCategory`/`deleteCategory`, dan

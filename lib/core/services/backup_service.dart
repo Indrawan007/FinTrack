@@ -7,16 +7,10 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:sqflite/sqflite.dart';
 
-/// Hasil operasi backup/restore.
-class BackupResult {
-  final bool success;
-  final String message;
+import 'backup/backup_result.dart';
+import 'backup/backup_validator.dart';
 
-  const BackupResult({
-    required this.success,
-    required this.message,
-  });
-}
+export 'backup/backup_result.dart';
 
 /// Service untuk backup dan restore database SQLite.
 ///
@@ -25,6 +19,9 @@ class BackupResult {
 ///
 /// ⚠️ PENTING: Setelah restore, app sebaiknya di-restart agar semua
 /// halaman memuat ulang data dari database baru.
+///
+/// Aturan validasi file backup ada di `backup/backup_validator.dart` supaya
+/// file ini fokus ke alur backup/restore + share sheet.
 class BackupService {
   static const String _dbName = 'fintrack.db';
   static const String _backupPrefix = 'FinTrack_Backup_';
@@ -35,14 +32,16 @@ class BackupService {
   /// bergantung langsung ke layer data.
   final Future<void> Function()? _closeDatabase;
 
-  /// Versi skema aplikasi saat ini. Backup dengan skema lebih baru ditolak.
-  final int? _expectedSchemaVersion;
+  /// Pemeriksa file backup (ekstensi, header, integrity, versi skema, tabel).
+  final BackupValidator _validator;
 
   BackupService({
     Future<void> Function()? closeDatabase,
     int? expectedSchemaVersion,
   })  : _closeDatabase = closeDatabase,
-        _expectedSchemaVersion = expectedSchemaVersion;
+        _validator = BackupValidator(
+          expectedSchemaVersion: expectedSchemaVersion,
+        );
 
   /// Nama file backup unik sampai level menit, mis.
   /// `FinTrack_Backup_2026-12-21_1435.db`.
@@ -84,7 +83,7 @@ class BackupService {
 
       // Pastikan hasil copy benar-benar database yang sehat sebelum
       // dibagikan ke user.
-      if (!await _isHealthyDatabase(backupFile)) {
+      if (!await BackupValidator.isHealthyFile(backupFile)) {
         return const BackupResult(
           success: false,
           message: 'Backup gagal: file hasil copy tidak lolos integrity check',
@@ -142,7 +141,7 @@ class BackupService {
       final selectedFile = File(result.files.first.path!);
 
       // Validasi file
-      final validation = await _validateBackupFile(selectedFile);
+      final validation = await _validator.validate(selectedFile);
       if (!validation.success) return validation;
 
       // Tutup database yang aktif sebelum file diganti. Kalau handle masih
@@ -188,144 +187,6 @@ class BackupService {
     final dbPath = await getDatabasesPath();
     final db = await openDatabase(p.join(dbPath, _dbName));
     await db.close();
-  }
-
-  /// Cek `PRAGMA integrity_check` pada sebuah file database.
-  Future<bool> _isHealthyDatabase(File file) async {
-    Database? db;
-    try {
-      db = await openDatabase(
-        file.path,
-        readOnly: true,
-        singleInstance: false,
-      );
-      final result = await db.rawQuery('PRAGMA integrity_check');
-      final message = result.isEmpty
-          ? ''
-          : '${result.first.values.first}'.toLowerCase();
-      return message == 'ok';
-    } catch (_) {
-      return false;
-    } finally {
-      await db?.close();
-    }
-  }
-
-  /// Tabel yang wajib ada di file backup FinTrack.
-  static const Set<String> _requiredTables = {
-    'categories',
-    'transactions',
-    'budgets',
-  };
-
-  /// Validasi file backup sebelum menimpa database.
-  ///
-  /// Pengecekan berlapis:
-  /// 1. ekstensi & ukuran file
-  /// 2. magic header SQLite
-  /// 3. `PRAGMA integrity_check` (file tidak korup)
-  /// 4. `user_version` tidak lebih baru dari skema aplikasi
-  /// 5. tabel wajib (`categories`, `transactions`, `budgets`) tersedia
-  Future<BackupResult> _validateBackupFile(File file) async {
-    // Cek ekstensi file
-    if (!file.path.toLowerCase().endsWith('.db')) {
-      return const BackupResult(
-        success: false,
-        message: 'File harus berformat .db',
-      );
-    }
-
-    // Cek ukuran file (minimal 100 bytes untuk SQLite yang valid)
-    final stat = await file.stat();
-    if (stat.size < 100) {
-      return const BackupResult(
-        success: false,
-        message: 'File backup tidak valid (terlalu kecil)',
-      );
-    }
-
-    // Cek SQLite magic header ("SQLite format 3\x00")
-    final bytes = await file.openRead(0, 16).first;
-    final header = String.fromCharCodes(bytes);
-    if (!header.startsWith('SQLite format 3')) {
-      return const BackupResult(
-        success: false,
-        message: 'File bukan merupakan database SQLite yang valid',
-      );
-    }
-
-    Database? inspection;
-    try {
-      inspection = await openDatabase(
-        file.path,
-        readOnly: true,
-        singleInstance: false,
-      );
-
-      // 3. Integrity check
-      final integrity = await inspection.rawQuery('PRAGMA integrity_check');
-      final integrityResult = integrity.isEmpty
-          ? ''
-          : '${integrity.first.values.first}'.toLowerCase();
-      if (integrityResult != 'ok') {
-        return const BackupResult(
-          success: false,
-          message: 'File backup rusak (integrity check gagal)',
-        );
-      }
-
-      // 4. Versi skema
-      final version = await inspection.getVersion();
-      final expected = _expectedSchemaVersion;
-
-      if (version < 1) {
-        return const BackupResult(
-          success: false,
-          message: 'File backup tidak memiliki versi skema yang valid',
-        );
-      }
-
-      if (expected != null && version > expected) {
-        return BackupResult(
-          success: false,
-          message: 'Backup dibuat oleh aplikasi versi lebih baru '
-              '(skema v$version). Perbarui aplikasi sebelum restore.',
-        );
-      }
-
-      // 5. Tabel wajib
-      final tables = await inspection.rawQuery(
-        "SELECT name FROM sqlite_master WHERE type = 'table'",
-      );
-      final tableNames = tables
-          .map((row) => row['name'])
-          .whereType<String>()
-          .toSet();
-      final missing = _requiredTables.difference(tableNames);
-
-      if (missing.isNotEmpty) {
-        return BackupResult(
-          success: false,
-          message: 'Struktur backup tidak lengkap: '
-              '${missing.join(', ')} tidak ditemukan',
-        );
-      }
-
-      return const BackupResult(success: true, message: 'File valid');
-    } catch (e, stackTrace) {
-      AppLogger.error(
-        'File backup tidak dapat dibaca',
-        error: e,
-        stackTrace: stackTrace,
-        name: 'BackupService',
-      );
-      return BackupResult(
-        success: false,
-        message: 'File backup tidak dapat dibaca: ${e.toString()}',
-      );
-    } finally {
-      await inspection?.close();
-    }
   }
 
   /// Mendapatkan informasi backup terakhir.

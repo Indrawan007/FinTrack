@@ -234,9 +234,10 @@ Daftar lengkap (dengan prioritas dan lokasi file) ada di
   kali dipakai. Tanpa internet, aplikasi memakai font fallback sistem.
   Untuk benar-benar offline, bundel file font ke `assets/fonts/` lalu set
   `GoogleFonts.config.allowRuntimeFetching = false`.
-- **File besar berikutnya:** `backup_service.dart` (~350) dan
-  `add_budget_sheet.dart` (~356).
-  (`export_service.dart` sudah dipecah — lihat bagian Ekspor di bawah.)
+- **File besar berikutnya:** `add_budget_sheet.dart` (~356), lalu
+  `pdf_report_builder.dart`, chart, dan `budget_card.dart`.
+  (`export_service.dart`, `excel_report_builder.dart`, `backup_service.dart`,
+  dan `app_database.dart` sudah dipecah.)
 - **Test belum menyentuh layer data** (DAO/SQLite) — baru usecase, util,
   dan satu cubit.
 - **Rollback migrasi DB**: bila migrasi v3 gagal, tabel lama di-rename ke
