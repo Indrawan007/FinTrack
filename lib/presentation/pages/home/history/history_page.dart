@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../domain/entities/transaction_entity.dart';
+import '../add_transaction/add_transaction_page.dart';
 
 /// Halaman riwayat semua transaksi.
 ///
@@ -162,6 +163,7 @@ class _HistoryPageState extends State<HistoryPage> {
             padding: const EdgeInsets.only(bottom: 8),
             child: TransactionCard(
               transaction: tx,
+              onTap: () => openTransactionEditor(context, initial: tx),
               onDelete: () => _confirmDelete(context, tx.id),
             ),
           ),

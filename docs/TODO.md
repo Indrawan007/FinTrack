@@ -21,8 +21,12 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
 - [ ] **Uang disimpan sebagai `double`.** Pertimbangkan `int` (rupiah utuh) atau
       decimal di entity + DAO; migrasi data lama perlu skrip v4.
       (`transaction_entity.dart`, `budget_entity.dart`, DAO)
-- [ ] **Edit transaksi belum ada UI** padahal `updateTransaction` + `AppStrings.editTransaction`
-      sudah tersedia. Tambah halaman edit + emit `DataChangeType.transactionUpdated`.
+- [x] **Edit transaksi belum ada UI** padahal `updateTransaction` + `AppStrings.editTransaction`
+      sudah tersedia. Sekarang `AddTransactionPage(initial: ...)` berjalan sebagai
+      mode edit (field terisi, `id`/`createdAt` dipertahankan), dibuka dengan
+      mengetuk kartu di Beranda/Riwayat lewat `openTransactionEditor`. Usecase
+      baru `UpdateTransaction`, cubit `editTransaction()` meng-emit
+      `DataChangeType.transactionUpdated`. — 2026-12-21
 - [x] **Tidak ada global error handler.** `FlutterError.onError` (framework) dan
       `PlatformDispatcher.instance.onError` (async) kini meneruskan ke `AppLogger`
       lalu memanggil handler bawaan. (`lib/main.dart`) — 2026-12-21
@@ -66,13 +70,16 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       `add_budget_sheet` (9), `budget_form_fields` (8), `budget_card` (6).
 - [ ] **`Validator` pakai teks sendiri**, bukan `AppStrings` (dua sumber teks).
 - [x] **Dead code**: `AppSnackbar` dihapus (0 pemakai). — 2026-12-21
-- [ ] **Dead code lain**: `CurrencyFormatter.parse`, `getBudgetsInRange`,
-      `getTransactionById`, `CategoryCubit.addCategory/deleteCategory`,
+- [ ] **Dead code lain**: `getBudgetsInRange`, `getTransactionById`,
+      `CategoryCubit.addCategory/deleteCategory`,
       `NotificationService.scheduleDailyReminder`, `AppStrings.navCategory`, `appTagline`.
-      (Sebagian akan terpakai setelah fitur edit/manajemen kategori ada — putuskan dulu.)
-- [ ] **`_ThousandsSeparatorFormatter` diduplikasi** di `add_transaction_page.dart`
-      dan `budget_form_fields.dart` → jadikan satu util di `core/utils`.
-- [ ] **`DataChangeType.transactionUpdated` tidak pernah di-emit** (menunggu fitur edit).
+      (`CurrencyFormatter.parse` kini dipakai halaman transaksi; `updateTransaction`
+      dipakai fitur edit.)
+- [x] **`_ThousandsSeparatorFormatter` diduplikasi** di `add_transaction_page.dart`
+      dan `budget_form_fields.dart`. Sekarang satu util
+      `core/utils/thousands_separator_formatter.dart` (+ `format()` untuk prefill). — 2026-12-21
+- [x] **`DataChangeType.transactionUpdated` tidak pernah di-emit.** Kini di-emit
+      `TransactionCubit.editTransaction()` setelah update berhasil. — 2026-12-21
 - [ ] **`FinancialSummary` tanpa equality** → `SummaryLoaded.props` bandingkan identitas.
       Tambahkan `Equatable`/`==`.
 - [ ] **Izin notifikasi diminta di awal** tanpa konteks; pindahkan ke saat user

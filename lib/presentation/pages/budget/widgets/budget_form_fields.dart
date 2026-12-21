@@ -1,4 +1,5 @@
 import 'package:fintrack/core/constants/app_colors.dart';
+import 'package:fintrack/core/utils/thousands_separator_formatter.dart';
 import 'package:fintrack/presentation/cubits/category/category_cubit.dart';
 import 'package:fintrack/presentation/cubits/category/category_state.dart';
 import 'package:fintrack/presentation/widgets/icon_mapper.dart';
@@ -300,30 +301,6 @@ class AmountInput extends StatelessWidget {
         }
         return null;
       },
-    );
-  }
-}
-
-class ThousandsSeparatorFormatter extends TextInputFormatter {
-  @override
-  TextEditingValue formatEditUpdate(
-    TextEditingValue oldValue,
-    TextEditingValue newValue,
-  ) {
-    if (newValue.text.isEmpty) return newValue;
-    final cleaned = newValue.text.replaceAll('.', '');
-    if (int.tryParse(cleaned) == null) return oldValue;
-
-    final buffer = StringBuffer();
-    for (int i = 0; i < cleaned.length; i++) {
-      if (i > 0 && (cleaned.length - i) % 3 == 0) buffer.write('.');
-      buffer.write(cleaned[i]);
-    }
-
-    final formatted = buffer.toString();
-    return TextEditingValue(
-      text: formatted,
-      selection: TextSelection.collapsed(offset: formatted.length),
     );
   }
 }

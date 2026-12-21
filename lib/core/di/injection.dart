@@ -16,6 +16,7 @@ import 'package:fintrack/domain/usecases/get_summary.dart';
 import 'package:fintrack/domain/usecases/get_trend.dart';
 import 'package:fintrack/domain/usecases/manage_budget.dart';
 import 'package:fintrack/domain/usecases/manage_category.dart';
+import 'package:fintrack/domain/usecases/update_transaction.dart';
 import 'package:fintrack/presentation/cubits/budget/budget_cubit.dart';
 import 'package:fintrack/presentation/cubits/category/category_cubit.dart';
 import 'package:fintrack/presentation/cubits/summary/summary_cubit.dart';
@@ -71,6 +72,7 @@ Future<void> initDependencies() async {
   sl.registerLazySingleton(() => GetTransactions(sl()));
   sl.registerLazySingleton(() => AddTransaction(sl()));
   sl.registerLazySingleton(() => DeleteTransaction(sl()));
+  sl.registerLazySingleton(() => UpdateTransaction(sl()));
   sl.registerLazySingleton(() => GetSummary(sl()));
   sl.registerLazySingleton(() => GetTrend(sl()));
   sl.registerLazySingleton(() => ManageCategory(sl()));
@@ -95,6 +97,7 @@ Future<void> initDependencies() async {
   sl.registerFactory(() => TransactionCubit(
         getTransactions: sl(),
         addTransaction: sl(),
+        updateTransaction: sl(),
         deleteTransaction: sl(),
       ));
 

@@ -65,6 +65,7 @@ abstract class AppStrings {
   static const String deleteWarning = 'Tindakan ini tidak dapat dibatalkan.';
   static const String transactionAdded = 'Transaksi berhasil ditambahkan';
   static const String transactionDeleted = 'Transaksi berhasil dihapus';
+  static const String transactionUpdated = 'Transaksi berhasil diperbarui';
   static const String transactionSaveFailed =
       'Gagal menyimpan transaksi, coba lagi';
 

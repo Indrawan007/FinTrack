@@ -5,6 +5,7 @@ import 'package:fintrack/domain/entities/transaction_page.dart';
 import 'package:fintrack/domain/usecases/add_transaction.dart';
 import 'package:fintrack/domain/usecases/delete_transaction.dart';
 import 'package:fintrack/domain/usecases/get_transaction.dart';
+import 'package:fintrack/domain/usecases/update_transaction.dart';
 import 'package:fintrack/presentation/cubits/transaction/transaction_cubit.dart';
 import 'package:fintrack/presentation/cubits/transaction/transaction_state.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -52,6 +53,15 @@ class FakeAddTransaction implements AddTransaction {
   }
 }
 
+class FakeUpdateTransaction implements UpdateTransaction {
+  TransactionEntity? updated;
+
+  @override
+  Future<void> call(TransactionEntity transaction) async {
+    updated = transaction;
+  }
+}
+
 class FakeDeleteTransaction implements DeleteTransaction {
   bool called = false;
 
@@ -62,10 +72,14 @@ class FakeDeleteTransaction implements DeleteTransaction {
 }
 
 void main() {
-  TransactionCubit buildCubit(List<TransactionPage> pages) {
+  TransactionCubit buildCubit(
+    List<TransactionPage> pages, {
+    FakeUpdateTransaction? updateTransaction,
+  }) {
     return TransactionCubit(
       getTransactions: FakeGetTransactions(pages),
       addTransaction: FakeAddTransaction(),
+      updateTransaction: updateTransaction ?? FakeUpdateTransaction(),
       deleteTransaction: FakeDeleteTransaction(),
     );
   }
@@ -152,5 +166,26 @@ void main() {
         expect(state.transactions, hasLength(1));
       },
     );
+  });
+
+  group('TransactionCubit.editTransaction', () {
+    test('meneruskan transaksi ke usecase update dan mengembalikan true',
+        () async {
+      final updateTransaction = FakeUpdateTransaction();
+      final cubit = buildCubit(
+        [firstPage],
+        updateTransaction: updateTransaction,
+      );
+      addTearDown(cubit.close);
+
+      await cubit.loadTransactions();
+      final loaded = cubit.state as TransactionLoaded;
+      final edited = loaded.transactions.first;
+
+      final result = await cubit.editTransaction(edited);
+
+      expect(result, isTrue);
+      expect(updateTransaction.updated, same(edited));
+    });
   });
 }

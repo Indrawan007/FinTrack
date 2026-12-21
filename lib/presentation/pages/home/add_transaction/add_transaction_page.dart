@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:fintrack/core/constants/app_colors.dart';
 import 'package:fintrack/core/constants/app_enums.dart';
 import 'package:fintrack/core/constants/app_strings.dart';
 import 'package:fintrack/core/di/injection.dart';
+import 'package:fintrack/core/utils/currency_formatter.dart';
 import 'package:fintrack/core/utils/date_formatter.dart';
+import 'package:fintrack/core/utils/thousands_separator_formatter.dart';
 import 'package:fintrack/presentation/cubits/category/category_cubit.dart';
 import 'package:fintrack/presentation/cubits/category/category_state.dart';
 import 'package:fintrack/presentation/cubits/transaction/transaction_cubit.dart';
@@ -16,15 +20,25 @@ import 'package:uuid/uuid.dart';
 import '../../../../domain/entities/category_entity.dart';
 import '../../../../domain/entities/transaction_entity.dart';
 
-/// Halaman tambah transaksi baru.
+/// Halaman tambah **atau** edit transaksi.
 ///
 /// Fitur:
 /// - Toggle tipe (Pemasukan/Pengeluaran)
 /// - Kategori otomatis difilter sesuai tipe
 /// - Auto format currency saat input
 /// - Pilih tanggal transaksi
+///
+/// Bila [initial] diisi, halaman berjalan dalam mode edit: semua field
+/// diisi dari transaksi tersebut dan penyimpanan memanggil `updateTransaction`
+/// (bukan insert), sehingga `id` dan `createdAt` tetap.
 class AddTransactionPage extends StatefulWidget {
-  const AddTransactionPage({super.key});
+  /// Transaksi yang akan diubah; `null` berarti mode tambah.
+  final TransactionEntity? initial;
+
+  const AddTransactionPage({super.key, this.initial});
+
+  /// `true` bila halaman dipakai untuk mengubah transaksi.
+  bool get isEditing => initial != null;
 
   @override
   State<AddTransactionPage> createState() => _AddTransactionPageState();
@@ -45,6 +59,10 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
   CategoryEntity? _selectedCategory;
   DateTime _selectedDate = DateTime.now();
 
+  /// Dipakai mode edit: pilih otomatis kategori yang sedang terpasang
+  /// begitu daftar kategori selesai dimuat.
+  StreamSubscription<CategoryState>? _categorySubscription;
+
   @override
   void initState() {
     super.initState();
@@ -53,12 +71,46 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
     _categoryCubit = sl<CategoryCubit>();
     _transactionCubit = sl<TransactionCubit>();
 
-    // Load kategori awal sesuai tipe default (expense)
+    final initial = widget.initial;
+    if (initial != null) {
+      _selectedType = initial.type;
+      _selectedDate = initial.date;
+      _amountController.text = ThousandsSeparatorFormatter.format(
+        initial.amount,
+      );
+      _noteController.text = initial.note;
+    }
+
+    _categorySubscription = _categoryCubit.stream.listen(
+      _onCategoryStateChanged,
+    );
+
+    // Load kategori awal sesuai tipe transaksi
     _categoryCubit.loadCategories(type: _selectedType);
+  }
+
+  /// Pilih kategori awal saat mode edit.
+  ///
+  /// Sengaja lewat stream (bukan `await` di [initState]) supaya tidak
+  /// memanggil `setState` sebelum frame pertama.
+  void _onCategoryStateChanged(CategoryState state) {
+    final initial = widget.initial;
+    if (initial == null) return;
+    if (_selectedCategory != null) return;
+    if (state is! CategoryLoaded) return;
+
+    final match =
+        state.categories.where((cat) => cat.id == initial.categoryId);
+    if (match.isEmpty) return;
+
+    if (mounted) {
+      setState(() => _selectedCategory = match.first);
+    }
   }
 
   @override
   void dispose() {
+    _categorySubscription?.cancel();
     _amountController.dispose();
     _noteController.dispose();
     _categoryCubit.close();
@@ -102,11 +154,13 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
     }
 
     // Parse amount dari format ribuan
-    final amountStr = _amountController.text.replaceAll('.', '');
-    final amount = double.parse(amountStr);
+    final amount = CurrencyFormatter.parse(_amountController.text);
 
+    final initial = widget.initial;
     final transaction = TransactionEntity(
-      id: const Uuid().v4(),
+      // Mode edit mempertahankan id & createdAt agar baris yang sama
+      // benar-benar diperbarui, bukan digandakan.
+      id: initial?.id ?? const Uuid().v4(),
       amount: amount,
       type: _selectedType,
       categoryId: _selectedCategory!.id,
@@ -114,7 +168,7 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
       categoryIcon: _selectedCategory!.icon,
       note: _noteController.text.trim(),
       date: _selectedDate,
-      createdAt: DateTime.now(),
+      createdAt: initial?.createdAt ?? DateTime.now(),
     );
 
     // Simpan lewat cubit halaman ini. Setelah tersimpan, cubit
@@ -123,7 +177,9 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
     //
     // Di-await supaya halaman tidak di-pop (dan cubit tidak ditutup)
     // sebelum proses simpan selesai.
-    final saved = await _transactionCubit.addNewTransaction(transaction);
+    final saved = initial == null
+        ? await _transactionCubit.addNewTransaction(transaction)
+        : await _transactionCubit.editTransaction(transaction);
 
     if (!mounted) return;
 
@@ -139,8 +195,12 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
     }
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(AppStrings.transactionAdded),
+      SnackBar(
+        content: Text(
+          initial == null
+              ? AppStrings.transactionAdded
+              : AppStrings.transactionUpdated,
+        ),
         behavior: SnackBarBehavior.floating,
         backgroundColor: AppColors.income,
       ),
@@ -159,7 +219,11 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
       value: _categoryCubit,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text(AppStrings.addTransaction),
+          title: Text(
+            widget.isEditing
+                ? AppStrings.editTransaction
+                : AppStrings.addTransaction,
+          ),
         ),
         body: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
@@ -302,7 +366,7 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
       keyboardType: TextInputType.number,
       inputFormatters: [
         FilteringTextInputFormatter.digitsOnly,
-        _ThousandsSeparatorFormatter(),
+        const ThousandsSeparatorFormatter(),
       ],
       prefix: const Padding(
         padding: EdgeInsets.only(left: 12),
@@ -318,8 +382,7 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
         if (value == null || value.isEmpty) {
           return AppStrings.requiredField;
         }
-        final cleaned = value.replaceAll('.', '');
-        if (double.tryParse(cleaned) == null || double.parse(cleaned) <= 0) {
+        if (CurrencyFormatter.parse(value) <= 0) {
           return AppStrings.amountMustBePositive;
         }
         return null;
@@ -587,32 +650,18 @@ class _CategoryChip extends StatelessWidget {
 }
 
 // ============================================================
-// _ThousandsSeparatorFormatter
+// openTransactionEditor
 // ============================================================
 
-/// Formatter untuk auto-format ribuan.
-/// "1500000" → "1.500.000"
-class _ThousandsSeparatorFormatter extends TextInputFormatter {
-  @override
-  TextEditingValue formatEditUpdate(
-    TextEditingValue oldValue,
-    TextEditingValue newValue,
-  ) {
-    if (newValue.text.isEmpty) return newValue;
-
-    final cleaned = newValue.text.replaceAll('.', '');
-    if (int.tryParse(cleaned) == null) return oldValue;
-
-    final buffer = StringBuffer();
-    for (int i = 0; i < cleaned.length; i++) {
-      if (i > 0 && (cleaned.length - i) % 3 == 0) buffer.write('.');
-      buffer.write(cleaned[i]);
-    }
-
-    final formatted = buffer.toString();
-    return TextEditingValue(
-      text: formatted,
-      selection: TextSelection.collapsed(offset: formatted.length),
-    );
-  }
+/// Membuka halaman transaksi: mode tambah (`initial == null`) atau edit.
+///
+/// Return `true` bila transaksi tersimpan, sehingga pemanggil bisa
+/// menampilkan pesan atau mengabaikan hasilnya.
+Future<bool?> openTransactionEditor(
+  BuildContext context, {
+  TransactionEntity? initial,
+}) {
+  return Navigator.of(context).push<bool>(
+    MaterialPageRoute(builder: (_) => AddTransactionPage(initial: initial)),
+  );
 }

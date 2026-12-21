@@ -9,13 +9,14 @@ di SQLite lokal, tanpa server dan tanpa akun.
 | Fitur | Keterangan |
 | --- | --- |
 | Catat transaksi | Pemasukan/pengeluaran, kategori, catatan, tanggal |
-| Riwayat | Filter per rentang tanggal dan jenis transaksi |
+| Edit transaksi | Ketuk kartu di Beranda/Riwayat untuk mengubah transaksi |
+| Riwayat | Daftar per tanggal, dimuat bertahap 20 baris (infinite scroll) |
 | Ringkasan | Total pemasukan, pengeluaran, saldo, per kategori |
 | Analitik | Tren, perbandingan periode, distribusi pengeluaran (grafik) |
 | Anggaran | Limit per kategori dengan rentang tanggal, status & peringatan |
 | Notifikasi lokal | Peringatan saat anggaran mendekati/melewati limit |
 | Ekspor | PDF dan Excel, lalu dibagikan lewat share sheet |
-| Backup / Restore | File backup JSON yang bisa dipulihkan kapan saja |
+| Backup / Restore | File `.db` yang divalidasi (integritas + skema) sebelum dipulihkan |
 | Tema | Light / dark / ikuti sistem |
 
 ## Menjalankan

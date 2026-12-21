@@ -143,9 +143,8 @@ class _HomePageState extends State<HomePage> {
   /// tambah mem-broadcast `transactionAdded` lewat DataChangeNotifier,
   /// lalu TransactionCubit di Beranda memuat ulang datanya sendiri.
   void _navigateToAddTransaction(BuildContext context) {
-    Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => const AddTransactionPage()),
-    );
+    // Helper yang sama dipakai untuk mode edit dari kartu transaksi.
+    openTransactionEditor(context);
   }
 }
 
@@ -352,6 +351,10 @@ class _HomeContent extends StatelessWidget {
             for (int i = 0; i < recentTransactions.length; i++) ...[
               TransactionCard(
                 transaction: recentTransactions[i],
+                onTap: () => openTransactionEditor(
+                  context,
+                  initial: recentTransactions[i],
+                ),
                 onDelete: () => _confirmDelete(
                   context,
                   recentTransactions[i].id,

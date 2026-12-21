@@ -6,6 +6,7 @@ import 'package:fintrack/core/utils/app_logger.dart';
 import 'package:fintrack/core/utils/extensions.dart';
 import 'package:fintrack/domain/usecases/add_transaction.dart';
 import 'package:fintrack/domain/usecases/delete_transaction.dart';
+import 'package:fintrack/domain/usecases/update_transaction.dart';
 import 'package:fintrack/presentation/cubits/transaction/transaction_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -25,6 +26,7 @@ import '../../../domain/usecases/get_transaction.dart';
 class TransactionCubit extends Cubit<TransactionState> {
   final GetTransactions _getTransactions;
   final AddTransaction _addTransaction;
+  final UpdateTransaction _updateTransaction;
   final DeleteTransaction _deleteTransaction;
 
   /// Jumlah baris default per halaman.
@@ -43,9 +45,11 @@ class TransactionCubit extends Cubit<TransactionState> {
   TransactionCubit({
     required GetTransactions getTransactions,
     required AddTransaction addTransaction,
+    required UpdateTransaction updateTransaction,
     required DeleteTransaction deleteTransaction,
   })  : _getTransactions = getTransactions,
         _addTransaction = addTransaction,
+        _updateTransaction = updateTransaction,
         _deleteTransaction = deleteTransaction,
         super(const TransactionInitial()) {
     // Dengarkan perubahan dari halaman lain (mis. tambah transaksi).
@@ -195,6 +199,33 @@ class TransactionCubit extends Cubit<TransactionState> {
 
       if (!isClosed) {
         emit(TransactionError('Gagal menambahkan transaksi: ${e.toString()}'));
+      }
+      return false;
+    }
+  }
+
+  /// Menyimpan perubahan transaksi yang sudah ada.
+  ///
+  /// Sama seperti [addNewTransaction], keberhasilan di-broadcast lewat
+  /// [DataChangeNotifier] (`transactionUpdated`) sehingga Beranda, Riwayat,
+  /// Ringkasan, dan Anggaran ikut memuat ulang.
+  ///
+  /// Mengembalikan `false` bila penyimpanan gagal.
+  Future<bool> editTransaction(TransactionEntity transaction) async {
+    try {
+      await _updateTransaction(transaction);
+      DataChangeNotifier().notify(DataChangeType.transactionUpdated);
+      return true;
+    } catch (e, stackTrace) {
+      AppLogger.error(
+        'Gagal memperbarui transaksi',
+        error: e,
+        stackTrace: stackTrace,
+        name: 'TransactionCubit',
+      );
+
+      if (!isClosed) {
+        emit(TransactionError('Gagal memperbarui transaksi: ${e.toString()}'));
       }
       return false;
     }
