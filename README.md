@@ -192,7 +192,12 @@ tiap format punya file sendiri:
 
 | File | Isi |
 | --- | --- |
-| `lib/core/services/export/pdf_report_builder.dart` | header, kartu ringkasan, tabel transaksi, footer PDF |
+| `lib/core/services/export/pdf_report_builder.dart` | `build()` — menyusun halaman & font PDF |
+| `lib/core/services/export/pdf/pdf_header_section.dart` | header: nama app, periode, waktu cetak |
+| `lib/core/services/export/pdf/pdf_summary_section.dart` | tiga kartu ringkasan |
+| `lib/core/services/export/pdf/pdf_transaction_table.dart` | tabel transaksi + warnanya |
+| `lib/core/services/export/pdf/pdf_footer_section.dart` | footer + nomor halaman |
+| `lib/core/services/export/pdf/pdf_report_style.dart` | palet warna, formatter, helper cell |
 | `lib/core/services/export/excel_report_builder.dart` | `build()` — merakit workbook `.xlsx` |
 | `lib/core/services/export/excel/excel_transaction_sheet.dart` | sheet "Transaksi" + baris total |
 | `lib/core/services/export/excel/excel_summary_sheet.dart` | sheet "Ringkasan" + pengeluaran per kategori |
@@ -235,8 +240,8 @@ Daftar lengkap (dengan prioritas dan lokasi file) ada di
   kali dipakai. Tanpa internet, aplikasi memakai font fallback sistem.
   Untuk benar-benar offline, bundel file font ke `assets/fonts/` lalu set
   `GoogleFonts.config.allowRuntimeFetching = false`.
-- **File besar berikutnya:** `pdf_report_builder.dart`, lalu chart
-  (`trend_line_chart.dart`, `balance_bar_chart.dart`) dan `budget_card.dart`.
+- **File besar berikutnya:** chart (`trend_line_chart.dart`,
+  `balance_bar_chart.dart`) dan `budget_card.dart`.
   (`export_service.dart`, `excel_report_builder.dart`, `backup_service.dart`,
   dan `app_database.dart` sudah dipecah.)
 - **Test belum menyentuh layer data** (DAO/SQLite) — baru usecase, util,

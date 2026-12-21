@@ -185,6 +185,14 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       `CurrencyFormatter.parse` (sama seperti `add_transaction_page.dart`).
       — 2026-12-21
 
+- [x] **Pecah `pdf_report_builder.dart` (339 baris)** → per bagian dokumen.
+      Kini 58 baris (`build()`: font Inter + `MultiPage`); bagiannya di
+      `core/services/export/pdf/`: `pdf_header_section.dart`,
+      `pdf_summary_section.dart`, `pdf_transaction_table.dart`,
+      `pdf_footer_section.dart`, dan `pdf_report_style.dart` (palet +
+      formatter + helper `headerCell`/`dataCell`). Susunan halaman, warna,
+      dan teks tidak berubah. — 2026-12-21
+
 - [x] **Test cubit** `CategoryCubit` dan `TrendCubit` (bloc_test): state awal,
       load (loading → loaded), filter/rentang diteruskan ke usecase, error,
       reload memakai filter terakhir, `addCategory`/`deleteCategory`, dan
