@@ -70,13 +70,20 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
 - [ ] **Pecah `budget_form_fields.dart` (663)** dan `add_transaction_page.dart` (618).
 - [ ] **String hardcode** → `AppStrings`: `settings_page.dart` (31), `analytics_page.dart` (23),
       `add_budget_sheet` (9), `budget_form_fields` (8), `budget_card` (6).
-- [ ] **`Validator` pakai teks sendiri**, bukan `AppStrings` (dua sumber teks).
+- [x] **`Validator` pakai teks sendiri**, bukan `AppStrings` (dua sumber teks).
+      Semua pesan kini dari `AppStrings` (ditambah `amountRequired`,
+      `amountTooLarge`, `nameRequired`, `nameMinLength`, `nameMaxLength`,
+      `noteMaxLength`). — 2026-12-21
 - [x] **Dead code**: `AppSnackbar` dihapus (0 pemakai). — 2026-12-21
-- [ ] **Dead code lain**: `getBudgetsInRange`, `getTransactionById`,
-      `CategoryCubit.addCategory/deleteCategory`,
-      `NotificationService.scheduleDailyReminder`, `AppStrings.navCategory`, `appTagline`.
-      (`CurrencyFormatter.parse` kini dipakai halaman transaksi; `updateTransaction`
-      dipakai fitur edit.)
+- [x] **Dead code lain**: `getBudgetsInRange` (+ `BudgetDao.getByDateRange`),
+      `getTransactionById` (+ `TransactionDao.getById`),
+      `NotificationService.scheduleDailyReminder`/`cancelDailyReminder`,
+      `AppStrings.navCategory`, `appTagline` dihapus.
+      Jalur tulis kategori (`CategoryCubit.addCategory/deleteCategory` →
+      `ManageCategory` → repository) **sengaja dipertahankan** sebagai
+      kapabilitas domain untuk layar "Kelola Kategori" nanti.
+      (`CurrencyFormatter.parse` kini dipakai halaman transaksi;
+      `updateTransaction` dipakai fitur edit.) — 2026-12-21
 - [x] **`_ThousandsSeparatorFormatter` diduplikasi** di `add_transaction_page.dart`
       dan `budget_form_fields.dart`. Sekarang satu util
       `core/utils/thousands_separator_formatter.dart` (+ `format()` untuk prefill). — 2026-12-21

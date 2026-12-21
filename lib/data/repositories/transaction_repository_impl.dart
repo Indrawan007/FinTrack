@@ -42,12 +42,6 @@ class TransactionRepositoryImpl implements TransactionRepository {
   }
 
   @override
-  Future<TransactionEntity?> getTransactionById(String id) async {
-    final model = await _dao.getById(id);
-    return model?.toEntity();
-  }
-
-  @override
   Future<void> addTransaction(TransactionEntity transaction) async {
     final model = TransactionModel.fromEntity(transaction);
     await _dao.insert(model);

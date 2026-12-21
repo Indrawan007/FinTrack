@@ -21,18 +21,6 @@ class BudgetRepositoryImpl implements BudgetRepository {
   }
 
   @override
-  Future<List<BudgetEntity>> getBudgetsInRange({
-    required DateTime startDate,
-    required DateTime endDate,
-  }) async {
-    final models = await _dao.getByDateRange(
-      startDate: startDate,
-      endDate: endDate,
-    );
-    return models.map((m) => m.toEntity()).toList();
-  }
-
-  @override
   Future<List<BudgetEntity>> getExpiredBudgets() async {
     final models = await _dao.getExpiredBudgets();
     return models.map((m) => m.toEntity()).toList();

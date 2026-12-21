@@ -26,11 +26,6 @@ abstract class TransactionRepository {
     int? offset,
   });
 
-  /// Mengambil satu transaksi berdasarkan [id].
-  ///
-  /// Return `null` jika tidak ditemukan.
-  Future<TransactionEntity?> getTransactionById(String id);
-
   /// Menyimpan transaksi baru ke database.
   ///
   /// Throws [Exception] jika terjadi error saat insert.

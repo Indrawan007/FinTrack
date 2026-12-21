@@ -20,7 +20,6 @@ class NotificationService {
   // ── IDs ───────────────────────────────────────────────────
   static const int _budgetWarningBaseId = 1000;
   static const int _budgetOverBaseId = 2000;
-  static const int _dailyReminderId = 9000;
 
   // ── Channels ──────────────────────────────────────────────
   static const String _budgetChannelId = 'fintrack_budget';
@@ -137,55 +136,6 @@ class NotificationService {
         );
       }
     }
-  }
-
-  // ============================================================
-  // DAILY REMINDER
-  // ============================================================
-
-  Future<void> scheduleDailyReminder({
-    int hour = 20,
-    int minute = 0,
-  }) async {
-    if (!_isInitialized) await initialize();
-
-    await cancelDailyReminder();
-
-    final now = tz.TZDateTime.now(tz.local);
-    var scheduled = tz.TZDateTime(
-      tz.local,
-      now.year,
-      now.month,
-      now.day,
-      hour,
-      minute,
-    );
-
-    if (scheduled.isBefore(now)) {
-      scheduled = scheduled.add(const Duration(days: 1));
-    }
-
-    // ✅ FIX: semua named parameters
-    await _plugin.zonedSchedule(
-      id: _dailyReminderId,
-      title: '📝 Jangan Lupa Catat!',
-      body: 'Sudahkah kamu mencatat transaksi hari ini? '
-          'Tap untuk membuka FinTrack.',
-      scheduledDate: scheduled,
-      notificationDetails: _buildDetails(
-        channelId: _reminderChannelId,
-        channelName: _reminderChannelName,
-        importance: Importance.defaultImportance,
-        priority: Priority.defaultPriority,
-      ),
-      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-      matchDateTimeComponents: DateTimeComponents.time,
-    );
-  }
-
-  Future<void> cancelDailyReminder() async {
-    // ✅ FIX: named parameter
-    await _plugin.cancel(id: _dailyReminderId);
   }
 
   Future<void> cancel(int id) async {

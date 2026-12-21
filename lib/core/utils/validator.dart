@@ -1,8 +1,14 @@
+import 'package:fintrack/core/constants/app_strings.dart';
+
 /// Kumpulan validator untuk form input.
 ///
 /// Semua method mengembalikan [String?]:
 /// - `null` = valid
 /// - `String` = pesan error
+///
+/// Pesan error diambil dari [AppStrings] supaya teks validasi tidak
+/// punya dua sumber (dulu util ini menulis teksnya sendiri, berbeda
+/// dengan yang dipakai form).
 ///
 /// Penggunaan:
 /// ```dart
@@ -14,7 +20,7 @@ abstract class Validator {
   /// Field tidak boleh kosong.
   static String? required(String? value) {
     if (value == null || value.trim().isEmpty) {
-      return 'Field ini wajib diisi';
+      return AppStrings.requiredField;
     }
     return null;
   }
@@ -22,16 +28,16 @@ abstract class Validator {
   /// Validasi jumlah uang (harus lebih dari 0).
   static String? amount(String? value) {
     if (value == null || value.trim().isEmpty) {
-      return 'Jumlah wajib diisi';
+      return AppStrings.amountRequired;
     }
 
     // Hapus separator ribuan
     final cleaned = value.replaceAll('.', '').replaceAll(',', '');
     final parsed = double.tryParse(cleaned);
 
-    if (parsed == null) return 'Masukkan angka yang valid';
-    if (parsed <= 0) return 'Jumlah harus lebih dari 0';
-    if (parsed > 999999999999) return 'Jumlah terlalu besar';
+    if (parsed == null) return AppStrings.invalidAmount;
+    if (parsed <= 0) return AppStrings.amountMustBePositive;
+    if (parsed > 999999999999) return AppStrings.amountTooLarge;
 
     return null;
   }
@@ -39,13 +45,13 @@ abstract class Validator {
   /// Validasi nama (min 2 karakter, max 50).
   static String? name(String? value) {
     if (value == null || value.trim().isEmpty) {
-      return 'Nama wajib diisi';
+      return AppStrings.nameRequired;
     }
     if (value.trim().length < 2) {
-      return 'Nama minimal 2 karakter';
+      return AppStrings.nameMinLength;
     }
     if (value.trim().length > 50) {
-      return 'Nama maksimal 50 karakter';
+      return AppStrings.nameMaxLength;
     }
     return null;
   }
@@ -53,7 +59,7 @@ abstract class Validator {
   /// Validasi catatan (opsional, max 200 karakter).
   static String? note(String? value) {
     if (value != null && value.length > 200) {
-      return 'Catatan maksimal 200 karakter';
+      return AppStrings.noteMaxLength;
     }
     return null;
   }

@@ -31,23 +31,6 @@ class BudgetDao {
   }
 
   /// Ambil budget yang overlap dengan periode tertentu.
-  Future<List<BudgetModel>> getByDateRange({
-    required DateTime startDate,
-    required DateTime endDate,
-  }) async {
-    final db = await _appDatabase.database;
-    final result = await db.rawQuery(
-      '''
-      $_baseQuery
-      WHERE b.is_archived = 0
-        AND b.start_date <= ?
-        AND b.end_date >= ?
-      ORDER BY b.end_date ASC
-      ''',
-      [endDate.toIso8601String(), startDate.toIso8601String()],
-    );
-    return result.map((map) => BudgetModel.fromMap(map)).toList();
-  }
 
   /// Ambil budget yang sudah expired.
   Future<List<BudgetModel>> getExpiredBudgets() async {

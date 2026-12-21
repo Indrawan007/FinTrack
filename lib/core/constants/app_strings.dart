@@ -6,13 +6,11 @@
 abstract class AppStrings {
   // === App ===
   static const String appName = 'FinTrack';
-  static const String appTagline = 'Kelola Keuanganmu dengan Mudah';
 
   // === Navigation ===
   static const String navHome = 'Beranda';
   static const String navHistory = 'Riwayat';
   static const String navSummary = 'Ringkasan';
-  static const String navCategory = 'Kategori';
   static const String navAnalytics = 'Analitik';
   static const String navBudget = 'Anggaran';
 
@@ -74,4 +72,10 @@ abstract class AppStrings {
   static const String invalidAmount = 'Masukkan jumlah yang valid';
   static const String amountMustBePositive = 'Jumlah harus lebih dari 0';
   static const String selectCategoryFirst = '⚠️  Pilih kategori terlebih dahulu';
+  static const String amountRequired = 'Jumlah wajib diisi';
+  static const String amountTooLarge = 'Jumlah terlalu besar';
+  static const String nameRequired = 'Nama wajib diisi';
+  static const String nameMinLength = 'Nama minimal 2 karakter';
+  static const String nameMaxLength = 'Nama maksimal 50 karakter';
+  static const String noteMaxLength = 'Catatan maksimal 200 karakter';
 }

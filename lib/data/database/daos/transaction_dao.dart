@@ -77,18 +77,6 @@ class TransactionDao {
     return result.map((map) => TransactionModel.fromMap(map)).toList();
   }
 
-  /// Mengambil transaksi berdasarkan [id].
-  Future<TransactionModel?> getById(String id) async {
-    final db = await _appDatabase.database;
-    final result = await db.rawQuery(
-      '$_baseSelectQuery WHERE t.id = ? LIMIT 1',
-      [id],
-    );
-
-    if (result.isEmpty) return null;
-    return TransactionModel.fromMap(result.first);
-  }
-
   /// Menyimpan transaksi baru.
   Future<void> insert(TransactionModel transaction) async {
     final db = await _appDatabase.database;
