@@ -58,17 +58,23 @@ jobs:
             echo '```'
           } > /tmp/report.md
 
-      - name: Format check
+      - name: Format diff
         run: |
           set +e
-          dart format --output=none --set-exit-if-changed . > /tmp/format.txt 2>&1
-          echo "EXIT:$?" >> /tmp/format.txt
+          # `dart format` menulis ulang file; diff-nya dilampirkan ke komentar
+          # supaya bisa diterapkan lokal (tidak ada Dart SDK di mesin agen).
+          dart format . > /tmp/format.txt 2>&1
+          git diff --stat >> /tmp/format.txt
+          git diff > /tmp/format.diff
           {
             echo
             echo "### dart format"
             echo '```'
-            grep -c "^Changed " /tmp/format.txt || true
-            tail -40 /tmp/format.txt
+            tail -25 /tmp/format.txt
+            echo '```'
+            echo "### diff format"
+            echo '```diff'
+            head -c 40000 /tmp/format.diff
             echo '```'
           } >> /tmp/report.md
 
@@ -85,7 +91,7 @@ jobs:
             echo '--- test gagal ---'
             grep -E "❌" /tmp/test.txt | head -5
             echo '--- ekor output ---'
-            tail -25 /tmp/test.txt
+            tail -10 /tmp/test.txt
             echo '```'
           } >> /tmp/report.md
 
