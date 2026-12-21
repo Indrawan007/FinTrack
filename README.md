@@ -289,9 +289,18 @@ AppLogger.error('gagal simpan', error: e);      // tetap tercatat di release
 
 ## CI
 
-`.github/workflows/ci.yml` menjalankan `flutter pub get`, `flutter analyze`
-(tanpa `--no-fatal-infos`/`--no-fatal-warnings`), `dart format
---set-exit-if-changed .`, dan `flutter test` pada setiap push/PR. Status saat
+`.github/workflows/ci.yml` punya dua job pada setiap push/PR:
+
+1. **Analyze & Test** — `flutter pub get`, `flutter analyze` (tanpa
+   `--no-fatal-infos`/`--no-fatal-warnings`), `dart format
+   --set-exit-if-changed .`, lalu `flutter test --coverage`. Ringkasan angka
+   line coverage ditulis ke halaman job, dan `coverage/lcov.info` diunggah
+   sebagai artifact (disimpan 7 hari).
+2. **Build APK (release)** — hanya jalan bila job pertama hijau. Memakai JDK 21
+   (Gradle 9.5 belum mendukung Java 25), dan menghasilkan artifact
+   `fintrack-release-apk` yang bisa langsung dipasang di device. APK itu
+   bertanda tangan **debug** (CI tidak punya keystore), jadi bukan untuk Play
+   Store. Status saat
 ini: **0 error, 0 warning, 0 info**, seluruh file sudah `dart format`-clean,
 163 test hijau.
 
@@ -315,10 +324,6 @@ saat menambah kode baru:
    `material_ui` lewat `_remapTextTheme`, dan `MaterialApp.builder` membungkus
    aplikasi dengan `MaterialUiCompatibilityBridge`. Keduanya bisa dihapus
    setelah dependency tersebut pindah ke `material_ui`.
-
-Build Android sudah diverifikasi di CI (`flutter build apk --release`,
-JDK 21): sukses dengan `applicationId app.fintrack` dan signing debug sebagai
-fallback.
 
 `.github/workflows/diag.yml` adalah workflow diagnostik opsional: buat commit
 yang pesannya mengandung `[diag]`, lalu hasil `flutter analyze` + `flutter test`

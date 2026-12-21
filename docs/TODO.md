@@ -262,7 +262,10 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       `--no-fatal-infos`/`--no-fatal-warnings` (info = gagal) dan menambah
       langkah `dart format --output=none --set-exit-if-changed .` setelah
       seluruh file diformat (165 file, 0 berubah). — 2026-12-21
-- [ ] **Publikasikan coverage** test ke CI (mis. `--coverage` + artifact).
+- [x] **Publikasikan coverage**: `flutter test --coverage` + ringkasan angka
+      line coverage di halaman job + artifact `coverage-lcov` (7 hari).
+      Belum ada ambang minimum (threshold) — perlu ditentukan setelah angka
+      awalnya terlihat. — 2026-12-21
 - [x] **15 `use_key_in_widget_constructors`**: semua widget publik di
       `pages/budget/widgets/` (`AmountInput`, `CategoryGrid`, `CategoryTile`,
       `CategoryInfoCard`, `DateRangePicker`, `DateCard`, `QuickRangePresets`,
@@ -334,9 +337,10 @@ Android (manifest `android/app/src/main/AndroidManifest.xml`):
 - [ ] **`isMinifyEnabled`/`isShrinkResources` masih `false`**: perlu diuji di
       device (R8 + sqflite/notifikasi/fl_chart) sebelum dinyalakan, plus
       `proguard-rules.pro` bila ada kelas yang dipangkas.
-- [ ] **Build APK belum jadi gate CI resmi**: langkah `flutter build apk
-      --release` baru ada di `diag.yml` (butuh ~5 menit). Pertimbangkan job
-      terpisah di `ci.yml` (mis. hanya untuk PR ke `main`).
+- [x] **Build APK jadi gate CI**: job `build-apk` di `ci.yml` menjalankan
+      `flutter build apk --release` (JDK 21) setelah job analyze/test hijau,
+      dan mengunggah `fintrack-release-apk` sebagai artifact. APK bertanda
+      tangan debug — untuk uji lokal, bukan Play Store. — 2026-12-21
 
 Teks & dead code:
 
