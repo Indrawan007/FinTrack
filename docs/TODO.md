@@ -259,7 +259,7 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       `validate()` tetap dijalankan untuk error inline, pesan
       `selectCategoryFirst` tampil lebih dulu. — 2026-12-21
 - [ ] **CI lebih ketat**: hapus `--no-fatal-infos --no-fatal-warnings` setelah
-      112 info bersih (rincian di bawah), tambah `dart format
+      97 info bersih (rincian di bawah), tambah `dart format
       --set-exit-if-changed`, publikasikan coverage.
 - [x] **15 `use_key_in_widget_constructors`**: semua widget publik di
       `pages/budget/widgets/` (`AmountInput`, `CategoryGrid`, `CategoryTile`,
@@ -314,11 +314,13 @@ Teks & dead code:
       `NotificationStrings`), pesan backup/restore/validasi (→
       `BackupStrings`), subjek & teks share + error simpan Excel (→
       `ExportStrings`). — 2026-12-21
-- [ ] **Teks hardcoded yang masih tersisa**: pesan error di kelima cubit
+- [x] **Teks hardcoded yang masih tersisa**: pesan error di kelima cubit
       (`Gagal memuat anggaran`, `Gagal menghapus transaksi`, dst.) dan pesan
-      validasi usecase (`Jumlah transaksi harus lebih dari 0`, dll.);
-      `budget_message_generator` (30+ kalimat motivasi) sengaja dibiarkan
-      karena file itu memang modul teks.
+      validasi usecase (`Jumlah transaksi harus lebih dari 0`, dll.) kini
+      memakai `core/constants/error_strings.dart` (`ErrorStrings`), termasuk
+      helper `withDetail()` untuk log. `budget_message_generator` (30+ kalimat
+      motivasi) sengaja dibiarkan karena file itu memang modul teks.
+      — 2026-12-21
 - [x] **Dead code**: `PreferenceService.isFirstLaunch()`/`markLaunched()` dan
       `NotificationService.checkAndNotifyBudgets()` dihapus. — 2026-12-21
 - [x] **`debugPrint` di notification_service** diganti `AppLogger.debug`, dan
@@ -337,8 +339,12 @@ Test yang belum ada:
 - [x] `PreferenceService` (default system, simpan/baca ulang) dan
       `DataChangeNotifier` (broadcast ke banyak listener, urutan, notify
       setelah dispose). — 2026-12-21
-- [ ] `BudgetNotifierService` (debounce + anti-spam notifikasi), `PreferenceService`,
-      `DataChangeNotifier`, `ExportService`/`ExportStrings`, dan widget test
+- [x] `BudgetNotifierService` — 5 kasus: over-limit hanya sekali, warning
+      80–99% dan reset saat turun di bawah 80%, kategori berbeda dinotifikasi
+      terpisah, anggaran dengan `isUpcoming` dilewati. Memakai fake
+      `NotificationService` + `ManageBudget` yang dipasang di `setUpAll`
+      karena service ini singleton. — 2026-12-21
+- [ ] Masih belum ada test: `ExportService`/`ExportStrings` dan widget test
       `summary_page` / `history_page` / `settings_page` / `analytics_page`.
 
 - [x] **Test flaky** ("157 passed, 1 failed" muncul sesekali): semua file test
@@ -347,8 +353,9 @@ Test yang belum ada:
       lain. Sekarang tiap isolate test memakai file sendiri lewat
       `AppDatabase.overrideDatabasePath()` (dipakai `dao_test_helper` dan
       `app_database_test`). — 2026-12-21
-- [ ] `NotificationService`/`BudgetNotifierService` belum punya test (butuh
-      platform channel; bisa diuji dengan fake `FlutterLocalNotificationsPlugin`).
+- [x] `BudgetNotifierService` sudah diuji lewat fake `NotificationService`
+      (lihat atas). `NotificationService` sendiri belum (butuh platform
+      channel; bisa diuji dengan fake `FlutterLocalNotificationsPlugin`).
 
 Catatan: `.github/workflows/diag.yml` bisa dipakai untuk membaca hasil
 `flutter analyze`/`flutter test` sebagai komentar commit — buat commit dengan
