@@ -56,7 +56,7 @@ class ComparisonTab extends StatelessWidget {
                       ),
                       const SizedBox(height: 16),
 
-                      ChartLegend(),
+                      const ChartLegend(),
                       const SizedBox(height: 24),
 
                       // Tabel ringkasan per periode

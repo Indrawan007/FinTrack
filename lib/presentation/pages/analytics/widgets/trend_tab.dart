@@ -67,7 +67,7 @@ class TrendTab extends StatelessWidget {
                         const SizedBox(height: 16),
 
                         // ── Legend ──
-                        ChartLegend(),
+                        const ChartLegend(),
                         const SizedBox(height: 24),
 
                         // ── Summary Cards ──

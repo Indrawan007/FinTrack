@@ -12,11 +12,11 @@ class ChartLegend extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    return const Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         LegendItem(color: AppColors.income, label: AppStrings.income),
-        const SizedBox(width: 24),
+        SizedBox(width: 24),
         LegendItem(color: AppColors.expense, label: AppStrings.expense),
       ],
     );

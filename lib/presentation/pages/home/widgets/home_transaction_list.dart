@@ -112,7 +112,7 @@ class HomeTransactionList extends StatelessWidget {
       transactionCubit.removeTransaction(transactionId);
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
+        const SnackBar(
           content: const Text(AppStrings.transactionDeleted),
           behavior: SnackBarBehavior.floating,
           backgroundColor: AppColors.income,

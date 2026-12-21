@@ -115,7 +115,7 @@ class _AddBudgetSheetState extends State<AddBudgetSheet> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         if (!_isEditing) ...[
-                          SectionLabel(text: AppStrings.budgetCategoryLabel),
+                          const SectionLabel(text: AppStrings.budgetCategoryLabel),
                           const SizedBox(height: 10),
                           CategoryGrid(
                             selectedCategory: _selectedCategory,
@@ -132,13 +132,13 @@ class _AddBudgetSheetState extends State<AddBudgetSheet> {
                         ],
 
                         // Amount
-                        SectionLabel(text: AppStrings.budgetLimitLabel),
+                        const SectionLabel(text: AppStrings.budgetLimitLabel),
                         const SizedBox(height: 10),
                         AmountInput(controller: _amountController),
 
                         // Date Range
                         const SizedBox(height: 20),
-                        SectionLabel(text: AppStrings.budgetRangeLabel),
+                        const SectionLabel(text: AppStrings.budgetRangeLabel),
                         const SizedBox(height: 10),
                         DateRangePicker(
                           startDate: _startDate,

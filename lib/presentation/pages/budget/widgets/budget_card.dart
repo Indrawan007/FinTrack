@@ -94,12 +94,12 @@ class BudgetCard extends StatelessWidget {
           ),
         ),
         if (budget.isOverBudget)
-          StatusBadge(
+          const StatusBadge(
             label: AppStrings.budgetOverLabel,
             color: AppColors.expense,
           )
         else if (budget.isNearLimit)
-          StatusBadge(
+          const StatusBadge(
             label: AppStrings.budgetNearLabel,
             color: AppColors.warning,
           ),

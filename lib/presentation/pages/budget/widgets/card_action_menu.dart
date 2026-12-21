@@ -41,12 +41,12 @@ class CardActionMenu extends StatelessWidget {
             ],
           ),
         ),
-        PopupMenuItem(
+        const PopupMenuItem(
           value: CardAction.delete,
           child: Row(
             children: [
               Icon(Icons.delete_rounded, size: 18, color: AppColors.expense),
-              const SizedBox(width: 10),
+              SizedBox(width: 10),
               Text(
                 AppStrings.delete,
                 style: TextStyle(color: AppColors.expense),

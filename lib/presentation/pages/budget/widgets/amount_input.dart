@@ -24,7 +24,7 @@ class AmountInput extends StatelessWidget {
       keyboardType: TextInputType.number,
       inputFormatters: [
         FilteringTextInputFormatter.digitsOnly,
-        ThousandsSeparatorFormatter(),
+        const ThousandsSeparatorFormatter(),
       ],
       style: theme.textTheme.headlineMedium?.copyWith(
         fontSize: 22,

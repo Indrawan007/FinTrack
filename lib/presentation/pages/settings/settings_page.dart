@@ -38,7 +38,7 @@ class SettingsPage extends StatelessWidget {
           // === Section: Tampilan ===
           const SettingsSectionHeader(title: AppStrings.settingsAppearance),
           const SizedBox(height: 8),
-          ThemeToggleCard(),
+          const ThemeToggleCard(),
           const SizedBox(height: 24),
 
           // === Section: Ekspor Laporan ===

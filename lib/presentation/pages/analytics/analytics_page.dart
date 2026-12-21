@@ -90,7 +90,7 @@ class _AnalyticsPageState extends State<AnalyticsPage>
             Expanded(
               child: TabBarView(
                 controller: _tabController,
-                children: [
+                children: const [
                   // Tab 1: Line Chart Trend
                   TrendTab(),
                   // Tab 2: Bar Chart Perbandingan

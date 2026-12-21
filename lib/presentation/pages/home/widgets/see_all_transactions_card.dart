@@ -85,7 +85,7 @@ class SeeAllTransactionsCard extends StatelessWidget {
               ),
 
               // Arrow
-              Icon(
+              const Icon(
                 Icons.arrow_forward_ios_rounded,
                 color: AppColors.primary,
                 size: 14,
