@@ -1,6 +1,12 @@
 name: Diag
-# Workflow sementara: menuliskan hasil `flutter analyze` / `flutter test` ke
-# commit comment supaya bisa dibaca dari luar runner. Hapus setelah selesai.
+# Workflow diagnostik: menuliskan hasil `flutter analyze` / `flutter test` ke
+# commit comment, supaya hasilnya bisa dibaca tanpa membuka halaman Actions.
+#
+# Cara pakai: buat commit yang pesannya mengandung `[diag]`, mis.
+#   git commit -m "chore: cek analyze [diag]"
+# Lalu baca komentar pada commit tersebut:
+#   gh api repos/{owner}/{repo}/commits/<sha>/comments --jq '.[0].body'
+# Hapus komentarnya lagi setelah dibaca.
 
 on:
   push:
@@ -13,6 +19,7 @@ permissions:
 
 jobs:
   diag:
+    if: contains(github.event.head_commit.message, '[diag]') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -33,11 +40,15 @@ jobs:
           {
             echo "### flutter analyze"
             grep -E "^EXIT:" /tmp/analyze.txt
-            echo "jumlah info: $(grep -c 'info •' /tmp/analyze.txt)"
-            echo "jumlah warning: $(grep -c 'warning •' /tmp/analyze.txt)"
-            echo "jumlah error: $(grep -c 'error •' /tmp/analyze.txt)"
+            echo "error: $(grep -c 'error •' /tmp/analyze.txt), warning: $(grep -c 'warning •' /tmp/analyze.txt), info: $(grep -c 'info •' /tmp/analyze.txt)"
+            echo
+            echo "**Error & warning**"
             echo '```'
             grep -E "error •|warning •" /tmp/analyze.txt
+            echo '```'
+            echo "**Sebaran kode lint (info)**"
+            echo '```'
+            grep 'info •' /tmp/analyze.txt | grep -oE '• [a-z_]+$' | sort | uniq -c | sort -rn
             echo '```'
           } > /tmp/report.md
 
@@ -51,7 +62,6 @@ jobs:
             echo "### flutter test"
             echo '```'
             awk '/EXCEPTION CAUGHT|Expected:|Actual:|Which:|The test description was:/{print}' /tmp/test.txt | head -40
-            echo '--- ringkas ---'
             grep -E "^EXIT:|Some tests failed|All tests passed|Failed to load" /tmp/test.txt
             echo '```'
           } >> /tmp/report.md
