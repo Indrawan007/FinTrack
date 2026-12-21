@@ -94,7 +94,13 @@ Beranda/Riwayat/Ringkasan/Anggaran tetap sinkron tanpa berbagi instance.
 | `budget_list_view.dart` | daftar anggaran + banner peringatan + empty state |
 | `budget_card.dart` | kartu anggaran, menu aksi, badge status |
 | `add_budget_sheet.dart` | bottom sheet tambah/edit anggaran |
-| `budget_form_fields.dart` | input nominal, pemilih kategori, rentang tanggal, chip nominal cepat |
+| `budget_form_fields.dart` | barrel/re-export widget form anggaran (API lama tetap) |
+| `section_label.dart` | label bagian form |
+| `category_selector.dart` | grid kategori, tile, kartu info kategori |
+| `amount_input.dart` | input nominal + pemisah ribuan |
+| `date_range_picker.dart` | pemilih rentang tanggal + kartu tanggal |
+| `quick_range_presets.dart` | chip preset rentang cepat |
+| `quick_amount_buttons.dart` | chip nominal cepat |
 | `budget_preview.dart` | estimasi pengeluaran per hari/minggu |
 
 Pembuatan `BudgetEntity` (termasuk ID `uuid`) ada di `ManageBudget.createBudget`
@@ -141,7 +147,7 @@ Daftar lengkap (dengan prioritas dan lokasi file) ada di
   Untuk benar-benar offline, bundel file font ke `assets/fonts/` lalu set
   `GoogleFonts.config.allowRuntimeFetching = false`.
 - **File besar yang perlu dipecah:** `analytics_page.dart` (~700),
-  `budget_form_fields.dart` (~660), `add_transaction_page.dart` (~600).
+  `add_transaction_page.dart` (~600).
   (`export_service.dart` sudah dipecah — lihat bagian Ekspor di bawah.)
 - **Test belum menyentuh layer data** (DAO/SQLite) — baru usecase, util,
   dan satu cubit.

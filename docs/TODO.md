@@ -79,7 +79,12 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       + share; tata letak pindah ke `core/services/export/pdf_report_builder.dart`
       dan `excel_report_builder.dart`. — 2026-12-21
 - [ ] **Pecah `analytics_page.dart` (696 baris)** → tab widgets.
-- [ ] **Pecah `budget_form_fields.dart` (663)** dan `add_transaction_page.dart` (618).
+- [x] **Pecah `budget_form_fields.dart` (641 baris, 11 kelas)** →
+      `section_label`, `category_selector` (grid/tile/kartu info),
+      `amount_input`, `date_range_picker`, `quick_range_presets`,
+      `quick_amount_buttons`. `budget_form_fields.dart` kini barrel
+      `export` saja (23 baris), jadi `add_budget_sheet` tidak berubah. — 2026-12-21
+- [ ] **Pecah `add_transaction_page.dart` (592 baris)** → widget form per bagian.
 - [x] **String hardcode** → `AppStrings`: `settings_page.dart` (31), `analytics_page.dart` (23),
       `add_budget_sheet` (9), `budget_form_fields` (8), `budget_card` (6).
       Semua teks UI kini lewat `AppStrings` (termasuk helper untuk kalimat
