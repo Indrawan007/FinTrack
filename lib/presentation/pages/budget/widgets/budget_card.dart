@@ -5,17 +5,20 @@ import 'package:fintrack/core/utils/date_formatter.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../domain/entities/budget_entity.dart';
+import 'budget_status_badge.dart';
+import 'card_action_menu.dart';
 
-// ============================================================
-// BudgetCard
-// ============================================================
-
+/// Kartu satu anggaran: kategori, nominal terpakai, sisa waktu, dan progress.
+///
+/// Badge status ada di `budget_status_badge.dart`, menu aksi di
+/// `card_action_menu.dart`.
 class BudgetCard extends StatelessWidget {
   final BudgetEntity budget;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
   const BudgetCard({
+    super.key,
     required this.budget,
     required this.onEdit,
     required this.onDelete,
@@ -47,21 +50,17 @@ class BudgetCard extends StatelessWidget {
       ),
       child: Column(
         children: [
-          _buildHeader(context, theme, progressColor),
+          _buildHeader(theme, progressColor),
           const SizedBox(height: 10),
-          _buildTimeInfo(context, theme),
+          _buildTimeInfo(theme),
           const SizedBox(height: 14),
-          _buildProgressBar(context, theme, progressColor),
+          _buildProgressBar(theme, progressColor),
         ],
       ),
     );
   }
 
-  Widget _buildHeader(
-    BuildContext context,
-    ThemeData theme,
-    Color progressColor,
-  ) {
+  Widget _buildHeader(ThemeData theme, Color progressColor) {
     return Row(
       children: [
         Container(
@@ -95,15 +94,21 @@ class BudgetCard extends StatelessWidget {
           ),
         ),
         if (budget.isOverBudget)
-          StatusBadge(label: AppStrings.budgetOverLabel, color: AppColors.expense)
+          StatusBadge(
+            label: AppStrings.budgetOverLabel,
+            color: AppColors.expense,
+          )
         else if (budget.isNearLimit)
-          StatusBadge(label: AppStrings.budgetNearLabel, color: AppColors.warning),
+          StatusBadge(
+            label: AppStrings.budgetNearLabel,
+            color: AppColors.warning,
+          ),
         CardActionMenu(onEdit: onEdit, onDelete: onDelete),
       ],
     );
   }
 
-  Widget _buildTimeInfo(BuildContext context, ThemeData theme) {
+  Widget _buildTimeInfo(ThemeData theme) {
     final daysLeft = budget.daysRemaining;
     final isUrgent = daysLeft <= 3 && daysLeft > 0;
 
@@ -133,7 +138,9 @@ class BudgetCard extends StatelessWidget {
             ),
           ),
           Text(
-            daysLeft > 0 ? AppStrings.budgetDaysLeft(daysLeft) : AppStrings.budgetEnded,
+            daysLeft > 0
+                ? AppStrings.budgetDaysLeft(daysLeft)
+                : AppStrings.budgetEnded,
             style: TextStyle(
               fontSize: 10,
               fontWeight: FontWeight.w600,
@@ -145,11 +152,7 @@ class BudgetCard extends StatelessWidget {
     );
   }
 
-  Widget _buildProgressBar(
-    BuildContext context,
-    ThemeData theme,
-    Color progressColor,
-  ) {
+  Widget _buildProgressBar(ThemeData theme, Color progressColor) {
     final percentage = budget.usagePercentage.clamp(0.0, 1.0);
 
     return Column(
@@ -195,123 +198,6 @@ class BudgetCard extends StatelessWidget {
           ],
         ),
       ],
-    );
-  }
-}
-
-class CardActionMenu extends StatelessWidget {
-  final VoidCallback onEdit;
-  final VoidCallback onDelete;
-
-  const CardActionMenu({required this.onEdit, required this.onDelete});
-
-  @override
-  Widget build(BuildContext context) {
-    final iconColor = Theme.of(context).iconTheme.color;
-
-    return PopupMenuButton<CardAction>(
-      onSelected: (action) {
-        switch (action) {
-          case CardAction.edit:
-            onEdit();
-          case CardAction.delete:
-            onDelete();
-        }
-      },
-      icon: Icon(Icons.more_vert_rounded, size: 20, color: iconColor),
-      itemBuilder: (_) => [
-        const PopupMenuItem(
-          value: CardAction.edit,
-          child: Row(
-            children: [
-              Icon(Icons.edit_rounded, size: 18),
-              SizedBox(width: 10),
-              Text(AppStrings.editAction),
-            ],
-          ),
-        ),
-        PopupMenuItem(
-          value: CardAction.delete,
-          child: Row(
-            children: [
-              Icon(Icons.delete_rounded, size: 18, color: AppColors.expense),
-              const SizedBox(width: 10),
-              Text(AppStrings.delete, style: TextStyle(color: AppColors.expense)),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-enum CardAction { edit, delete }
-
-class StatusBadge extends StatelessWidget {
-  final String label;
-  final Color color;
-
-  const StatusBadge({required this.label, required this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(right: 4),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color.withValues(alpha: 0.3)),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: color,
-          fontSize: 10,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-  }
-}
-
-class BudgetAlert extends StatelessWidget {
-  final String message;
-  final Color color;
-  final IconData icon;
-
-  const BudgetAlert({
-    required this.message,
-    required this.color,
-    required this.icon,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withValues(alpha: 0.3)),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, color: color, size: 20),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              message,
-              style: TextStyle(
-                color: color,
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

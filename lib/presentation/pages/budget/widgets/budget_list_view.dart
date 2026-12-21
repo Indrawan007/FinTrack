@@ -5,6 +5,7 @@ import 'package:fintrack/presentation/widgets/empty_state.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../domain/entities/budget_entity.dart';
+import 'budget_alert.dart';
 import 'budget_card.dart';
 
 // ============================================================

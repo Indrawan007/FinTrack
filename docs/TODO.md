@@ -206,6 +206,13 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       label sumbu + deteksi rentang ke `widgets/charts/balance_axis_titles.dart`.
       Tampilan tidak berubah. — 2026-12-21
 
+- [x] **Pecah `budget_card.dart` (317 baris, 4 kelas)** → satu kelas per file.
+      Kini 203 baris (hanya `BudgetCard`); `CardActionMenu` + enum `CardAction`
+      ke `card_action_menu.dart`, `StatusBadge` ke
+      `budget_status_badge.dart`, `BudgetAlert` ke `budget_alert.dart`
+      (import `budget_list_view.dart` ikut disesuaikan). Semua widget publik
+      kini punya `super.key`. Tampilan tidak berubah. — 2026-12-21
+
 - [x] **Test cubit** `CategoryCubit` dan `TrendCubit` (bloc_test): state awal,
       load (loading → loaded), filter/rentang diteruskan ke usecase, error,
       reload memakai filter terakhir, `addCategory`/`deleteCategory`, dan
