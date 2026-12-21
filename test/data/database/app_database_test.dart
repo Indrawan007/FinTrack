@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:fintrack/data/database/app_database.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 /// Helper: ambil nama tabel yang ada di database.
@@ -119,9 +122,14 @@ Future<void> _createLegacyV3Database(String path) async {
 }
 
 void main() {
-  setUpAll(() {
+  setUpAll(() async {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
+
+    // File database khusus isolate test ini supaya tidak bertabrakan dengan
+    // file test DAO yang berjalan paralel.
+    final dir = await Directory.systemTemp.createTemp('fintrack_db_test');
+    AppDatabase.overrideDatabasePath(p.join(dir.path, 'fintrack_test.db'));
   });
 
   setUp(() async {

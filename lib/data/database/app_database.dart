@@ -20,8 +20,15 @@ class AppDatabase {
   static final AppDatabase _instance = AppDatabase._internal();
   static Database? _database;
 
-  // ✅ PENTING: Bump versi setiap kali schema berubah
+  /// Bump versi setiap kali schema berubah.
   static const int _currentVersion = 4;
+
+  /// Nama file database default di folder database platform.
+  static const String fileName = 'fintrack.db';
+
+  /// Path khusus (dipakai test). Null berarti pakai [fileName] di folder
+  /// database platform.
+  static String? _pathOverride;
 
   AppDatabase._internal();
 
@@ -39,9 +46,25 @@ class AppDatabase {
     return _database!;
   }
 
+  /// Path lengkap file database yang sedang dipakai.
+  ///
+  /// Bisa berbeda dari default bila test memanggil [overrideDatabasePath].
+  static Future<String> resolvePath() async =>
+      _pathOverride ?? join(await getDatabasesPath(), fileName);
+
+  /// Arahkan database ke file lain — **hanya untuk test**.
+  ///
+  /// Dipakai supaya tiap file test punya database sendiri: test berjalan
+  /// paralel, dan sebelumnya semuanya memakai `fintrack.db` yang sama
+  /// sehingga `deleteDatabase()` di satu test bisa menghapus database yang
+  /// sedang dipakai test lain (penyebab test kadang gagal). Panggil
+  /// [close] dulu sebelum mengubah path.
+  static void overrideDatabasePath(String? path) {
+    _pathOverride = path;
+  }
+
   Future<Database> _initDatabase() async {
-    final dbPath = await getDatabasesPath();
-    final path = join(dbPath, 'fintrack.db');
+    final path = await resolvePath();
 
     return await openDatabase(
       path,
@@ -102,9 +125,7 @@ class AppDatabase {
   /// ⚠️ Semua data akan hilang!
   Future<void> deleteDatabase() async {
     await close();
-    final dbPath = await getDatabasesPath();
-    final path = join(dbPath, 'fintrack.db');
-    await databaseFactory.deleteDatabase(path);
+    await databaseFactory.deleteDatabase(await resolvePath());
     _database = null;
   }
 }
