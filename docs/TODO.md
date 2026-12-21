@@ -150,6 +150,11 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       (`ExportStrings`), dipakai bersama PDF & Excel: judul laporan, nama kolom,
       label total, footer, dan nomor halaman. — 2026-12-21
 
+- [x] **Test cubit** `CategoryCubit` dan `TrendCubit` (bloc_test): state awal,
+      load (loading → loaded), filter/rentang diteruskan ke usecase, error,
+      reload memakai filter terakhir, `addCategory`/`deleteCategory`, dan
+      `TrendLoaded.maxValue`. Fake usecase, tanpa database. — 2026-12-21
+
 ## P3 — test, CI, packaging
 
 - [x] **Test layer data** (DAO/SQLite) dengan `sqflite_common_ffi`.
