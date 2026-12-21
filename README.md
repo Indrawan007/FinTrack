@@ -123,6 +123,20 @@ Tab dan widget pendukungnya ada di
 | `period_summary_table.dart` | tabel ringkasan per periode |
 | `category_detail_list.dart` | daftar detail kategori + progress bar |
 
+### Form Transaksi
+
+`add_transaction_page.dart` mengurus state editor (tipe, kategori, nominal,
+tanggal, simpan). Bagian form-nya widget terpisah di
+`lib/presentation/pages/home/add_transaction/widgets/`:
+
+| File | Isi |
+| --- | --- |
+| `transaction_type_toggle.dart` | toggle Pemasukan / Pengeluaran |
+| `transaction_amount_field.dart` | input nominal + pemisah ribuan |
+| `transaction_category_selector.dart` | grid kategori (BlocBuilder) + state kosong/error |
+| `transaction_date_picker.dart` | field tanggal read-only + `showDatePicker` |
+| `category_chip.dart` | chip kategori yang bisa dipilih |
+
 ### Ekspor
 
 `export_service.dart` hanya mengurus file sementara + share sheet. Tata letak
@@ -163,7 +177,7 @@ Daftar lengkap (dengan prioritas dan lokasi file) ada di
   kali dipakai. Tanpa internet, aplikasi memakai font fallback sistem.
   Untuk benar-benar offline, bundel file font ke `assets/fonts/` lalu set
   `GoogleFonts.config.allowRuntimeFetching = false`.
-- **File besar yang perlu dipecah:** `add_transaction_page.dart` (~590).
+- **File besar berikutnya:** `home_page.dart` (~640).
   (`export_service.dart` sudah dipecah — lihat bagian Ekspor di bawah.)
 - **Test belum menyentuh layer data** (DAO/SQLite) — baru usecase, util,
   dan satu cubit.

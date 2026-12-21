@@ -91,7 +91,13 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       `amount_input`, `date_range_picker`, `quick_range_presets`,
       `quick_amount_buttons`. `budget_form_fields.dart` kini barrel
       `export` saja (23 baris), jadi `add_budget_sheet` tidak berubah. — 2026-12-21
-- [ ] **Pecah `add_transaction_page.dart` (592 baris)** → widget form per bagian.
+- [x] **Pecah `add_transaction_page.dart` (592 baris)** → widget form per bagian.
+      Halaman kini 304 baris (state editor + simpan); form dipecah ke
+      `pages/home/add_transaction/widgets/`: `transaction_type_toggle`,
+      `transaction_amount_field`, `transaction_category_selector`,
+      `transaction_date_picker` (plus `category_chip` yang sudah ada).
+      Dua teks hardcode pindah ke `AppStrings.categoryLoadFailed()` dan
+      `AppStrings.noCategoryForType()`. — 2026-12-21
 - [x] **String hardcode** → `AppStrings`: `settings_page.dart` (31), `analytics_page.dart` (23),
       `add_budget_sheet` (9), `budget_form_fields` (8), `budget_card` (6).
       Semua teks UI kini lewat `AppStrings` (termasuk helper untuk kalimat

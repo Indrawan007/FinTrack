@@ -191,4 +191,15 @@ abstract class AppStrings {
   static const String nameMinLength = 'Nama minimal 2 karakter';
   static const String nameMaxLength = 'Nama maksimal 50 karakter';
   static const String noteMaxLength = 'Catatan maksimal 200 karakter';
+
+  // === Form transaksi ===
+
+  /// Pesan saat daftar kategori gagal dimuat di form transaksi.
+  static String categoryLoadFailed(String message) =>
+      'Gagal memuat kategori: $message';
+
+  /// Pesan saat belum ada kategori untuk tipe transaksi terpilih.
+  static String noCategoryForType(String typeLabel) =>
+      'Belum ada kategori ${typeLabel.toLowerCase()}. '
+      'Tambahkan di menu Kategori terlebih dahulu.';
 }

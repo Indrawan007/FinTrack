@@ -5,20 +5,21 @@ import 'package:fintrack/core/constants/app_enums.dart';
 import 'package:fintrack/core/constants/app_strings.dart';
 import 'package:fintrack/core/di/injection.dart';
 import 'package:fintrack/core/utils/currency_formatter.dart';
-import 'package:fintrack/core/utils/date_formatter.dart';
 import 'package:fintrack/core/utils/thousands_separator_formatter.dart';
 import 'package:fintrack/presentation/cubits/category/category_cubit.dart';
 import 'package:fintrack/presentation/cubits/category/category_state.dart';
 import 'package:fintrack/presentation/cubits/transaction/transaction_cubit.dart';
 import 'package:fintrack/presentation/widgets/custom_text_field.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../../domain/entities/category_entity.dart';
-import 'widgets/category_chip.dart';
 import '../../../../domain/entities/transaction_entity.dart';
+import 'widgets/transaction_amount_field.dart';
+import 'widgets/transaction_category_selector.dart';
+import 'widgets/transaction_date_picker.dart';
+import 'widgets/transaction_type_toggle.dart';
 
 /// Halaman tambah **atau** edit transaksi.
 ///
@@ -233,15 +234,23 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 // ═══ 1. Toggle Tipe ═══
-                _buildTypeToggle(),
+                TransactionTypeToggle(
+                  selected: _selectedType,
+                  onChanged: _onTypeChanged,
+                ),
                 const SizedBox(height: 24),
 
                 // ═══ 2. Input Jumlah ═══
-                _buildAmountField(),
+                TransactionAmountField(controller: _amountController),
                 const SizedBox(height: 24),
 
                 // ═══ 3. Pilih Kategori ═══
-                _buildCategorySelector(),
+                TransactionCategorySelector(
+                  selectedType: _selectedType,
+                  selectedCategoryId: _selectedCategory?.id,
+                  onSelected: (category) =>
+                      setState(() => _selectedCategory = category),
+                ),
                 const SizedBox(height: 24),
 
                 // ═══ 4. Input Catatan ═══
@@ -254,7 +263,10 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
                 const SizedBox(height: 24),
 
                 // ═══ 5. Pilih Tanggal ═══
-                _buildDatePicker(),
+                TransactionDatePicker(
+                  date: _selectedDate,
+                  onChanged: (picked) => setState(() => _selectedDate = picked),
+                ),
                 const SizedBox(height: 32),
 
                 // ═══ 6. Tombol Simpan ═══
@@ -270,305 +282,6 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
           ),
         ),
       ),
-    );
-  }
-
-  // ============================================================
-  // WIDGET BUILDERS
-  // ============================================================
-
-  /// Toggle Pemasukan / Pengeluaran.
-  Widget _buildTypeToggle() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          AppStrings.type,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontSize: 14,
-              ),
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: TransactionType.values.map((type) {
-            final isSelected = type == _selectedType;
-            final color = type == TransactionType.income
-                ? AppColors.income
-                : AppColors.expense;
-
-            return Expanded(
-              child: Padding(
-                padding: EdgeInsets.only(
-                  right: type == TransactionType.income ? 6 : 0,
-                  left: type == TransactionType.expense ? 6 : 0,
-                ),
-                child: InkWell(
-                  onTap: () => _onTypeChanged(type),
-                  borderRadius: BorderRadius.circular(12),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    decoration: BoxDecoration(
-                      color: isSelected ? color.withOpacity(0.1) : null,
-                      border: Border.all(
-                        color: isSelected ? color : AppColors.lightBorder,
-                        width: isSelected ? 2 : 1,
-                      ),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Center(
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            type == TransactionType.income
-                                ? Icons.arrow_downward_rounded
-                                : Icons.arrow_upward_rounded,
-                            color: isSelected
-                                ? color
-                                : Theme.of(context).iconTheme.color,
-                            size: 16,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            type.label,
-                            style: TextStyle(
-                              color: isSelected
-                                  ? color
-                                  : Theme.of(context)
-                                      .textTheme
-                                      .bodyLarge
-                                      ?.color,
-                              fontWeight: isSelected
-                                  ? FontWeight.w600
-                                  : FontWeight.w400,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            );
-          }).toList(),
-        ),
-      ],
-    );
-  }
-
-  /// Input field jumlah dengan auto format ribuan.
-  Widget _buildAmountField() {
-    return CustomTextField(
-      controller: _amountController,
-      label: AppStrings.amount,
-      hint: '0',
-      keyboardType: TextInputType.number,
-      inputFormatters: [
-        FilteringTextInputFormatter.digitsOnly,
-        const ThousandsSeparatorFormatter(),
-      ],
-      prefix: const Padding(
-        padding: EdgeInsets.only(left: 12),
-        child: Text(
-          'Rp',
-          style: TextStyle(
-            fontWeight: FontWeight.w600,
-            fontSize: 16,
-          ),
-        ),
-      ),
-      validator: (value) {
-        if (value == null || value.isEmpty) {
-          return AppStrings.requiredField;
-        }
-        if (CurrencyFormatter.parse(value) <= 0) {
-          return AppStrings.amountMustBePositive;
-        }
-        return null;
-      },
-    );
-  }
-
-  /// ✅ Selector kategori yang REACTIVE terhadap perubahan tipe.
-  ///
-  /// Menggunakan BlocBuilder dengan `buildWhen` untuk memastikan
-  /// rebuild terjadi setiap kali cubit emit state baru.
-  Widget _buildCategorySelector() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Label dengan indikator tipe
-        Row(
-          children: [
-            Text(
-              AppStrings.category,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontSize: 14,
-                  ),
-            ),
-            const SizedBox(width: 8),
-            // ✅ Badge menunjukkan filter aktif
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 8,
-                vertical: 2,
-              ),
-              decoration: BoxDecoration(
-                color: (_selectedType == TransactionType.income
-                        ? AppColors.income
-                        : AppColors.expense)
-                    .withOpacity(0.1),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                _selectedType.label,
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
-                  color: _selectedType == TransactionType.income
-                      ? AppColors.income
-                      : AppColors.expense,
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-
-        // ✅ FIX: BlocBuilder dengan key agar rebuild saat tipe berubah
-        BlocBuilder<CategoryCubit, CategoryState>(
-          // ✅ Force rebuild saat state berubah
-          buildWhen: (previous, current) => true,
-          builder: (context, state) {
-            return _buildCategoryContent(state);
-          },
-        ),
-      ],
-    );
-  }
-
-  /// Membangun konten kategori berdasarkan state cubit.
-  Widget _buildCategoryContent(CategoryState state) {
-    // Loading
-    if (state is CategoryLoading) {
-      return Container(
-        padding: const EdgeInsets.all(24),
-        alignment: Alignment.center,
-        child: const CircularProgressIndicator(),
-      );
-    }
-
-    // Loaded
-    if (state is CategoryLoaded) {
-      // ✅ FIX: Filter lagi di UI untuk memastikan hanya kategori sesuai tipe
-      // (double safety, meskipun cubit sudah filter)
-      final filteredCategories =
-          state.categories.where((cat) => cat.type == _selectedType).toList();
-
-      if (filteredCategories.isEmpty) {
-        return _buildEmptyCategoryState();
-      }
-
-      final activeColor = _selectedType == TransactionType.income
-          ? AppColors.income
-          : AppColors.expense;
-
-      return Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: filteredCategories.map((category) {
-          final isSelected = _selectedCategory?.id == category.id;
-
-          return CategoryChip(
-            category: category,
-            isSelected: isSelected,
-            activeColor: activeColor,
-            onTap: () => setState(() => _selectedCategory = category),
-          );
-        }).toList(),
-      );
-    }
-
-    // Error
-    if (state is CategoryError) {
-      return Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: AppColors.expense.withOpacity(0.1),
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: Row(
-          children: [
-            const Icon(
-              Icons.error_outline_rounded,
-              color: AppColors.expense,
-              size: 20,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                'Gagal memuat kategori: ${state.message}',
-                style: const TextStyle(
-                  color: AppColors.expense,
-                  fontSize: 12,
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    return const SizedBox.shrink();
-  }
-
-  Widget _buildEmptyCategoryState() {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.warning.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Row(
-        children: [
-          const Icon(
-            Icons.info_outline_rounded,
-            color: AppColors.warning,
-            size: 20,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              'Belum ada kategori ${_selectedType.label.toLowerCase()}. '
-              'Tambahkan di menu Kategori terlebih dahulu.',
-              style: const TextStyle(fontSize: 12),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Date picker untuk pilih tanggal transaksi.
-  Widget _buildDatePicker() {
-    return CustomTextField(
-      label: AppStrings.date,
-      hint: DateFormatter.formatFull(_selectedDate),
-      readOnly: true,
-      suffix: const Icon(Icons.calendar_today_rounded, size: 20),
-      onTap: () async {
-        final picked = await showDatePicker(
-          context: context,
-          initialDate: _selectedDate,
-          firstDate: DateTime(2020),
-          lastDate: DateTime.now(),
-          locale: const Locale('id', 'ID'),
-        );
-        if (picked != null) {
-          setState(() => _selectedDate = picked);
-        }
-      },
     );
   }
 }
