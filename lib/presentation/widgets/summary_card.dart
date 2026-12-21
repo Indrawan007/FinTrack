@@ -46,7 +46,7 @@ class SummaryCard extends StatelessWidget {
         children: [
           // === Label Saldo ===
           Text(
-            'Saldo Bulan Ini',
+            AppStrings.summaryBalanceThisMonth,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: Colors.white70,
                 ),

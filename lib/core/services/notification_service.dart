@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart' show Color, debugPrint;
+import 'package:fintrack/core/constants/notification_strings.dart';
+import 'package:fintrack/core/utils/app_logger.dart';
+import 'package:flutter/material.dart' show Color;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest.dart' as tz;
@@ -23,9 +25,10 @@ class NotificationService {
 
   // ── Channels ──────────────────────────────────────────────
   static const String _budgetChannelId = 'fintrack_budget';
-  static const String _budgetChannelName = 'Peringatan Anggaran';
+  static const String _budgetChannelName = NotificationStrings.channelBudget;
   static const String _reminderChannelId = 'fintrack_reminder';
-  static const String _reminderChannelName = 'Pengingat Harian';
+  static const String _reminderChannelName =
+      NotificationStrings.channelReminder;
 
   // ============================================================
   // INITIALIZATION
@@ -112,14 +115,14 @@ class NotificationService {
         ? _budgetOverBaseId + idSuffix
         : _budgetWarningBaseId + idSuffix;
 
-    final title =
-        isOverBudget ? '🔴 Anggaran Terlampaui!' : '🟡 Anggaran Hampir Habis';
+    final percent = percentage.toStringAsFixed(1);
+    final title = isOverBudget
+        ? NotificationStrings.budgetOverTitle
+        : NotificationStrings.budgetNearTitle;
 
     final body = isOverBudget
-        ? 'Kategori "$categoryName" melebihi batas anggaran '
-            '(${percentage.toStringAsFixed(1)}% terpakai).'
-        : 'Kategori "$categoryName" sudah '
-            '${percentage.toStringAsFixed(1)}% dari batas anggaran.';
+        ? NotificationStrings.budgetOverBody(categoryName, percent)
+        : NotificationStrings.budgetNearBody(categoryName, percent);
 
     // ✅ Payload untuk deep link ke Budget page
     const payload = 'navigate:budget';
@@ -165,7 +168,6 @@ class NotificationService {
         importance: importance,
         priority: priority,
         color: color,
-        styleInformation: const BigTextStyleInformation(''),
         icon: '@mipmap/ic_launcher',
         autoCancel: true,
       ),
@@ -187,7 +189,7 @@ class NotificationService {
       const AndroidNotificationChannel(
         _budgetChannelId,
         _budgetChannelName,
-        description: 'Peringatan anggaran mendekati atau melebihi batas',
+        description: NotificationStrings.channelBudgetDescription,
         importance: Importance.high,
         playSound: true,
         enableVibration: true,
@@ -200,7 +202,7 @@ class NotificationService {
       const AndroidNotificationChannel(
         _reminderChannelId,
         _reminderChannelName,
-        description: 'Pengingat harian untuk mencatat transaksi',
+        description: NotificationStrings.channelReminderDescription,
         importance: Importance.defaultImportance,
         playSound: true,
         enableVibration: false,
@@ -211,13 +213,16 @@ class NotificationService {
   // ── Static Callbacks ──────────────────────────────────────
 
   static void _onNotificationResponse(NotificationResponse response) {
-    debugPrint('[FinTrack Notif] id=${response.id}');
+    AppLogger.debug('Notifikasi disentuh: id=${response.id}', name: 'Notif');
   }
 
   @pragma('vm:entry-point')
   static void _onBackgroundNotificationResponse(
     NotificationResponse response,
   ) {
-    debugPrint('[FinTrack Notif BG] id=${response.id}');
+    AppLogger.debug(
+      'Notifikasi disentuh di background: id=${response.id}',
+      name: 'Notif',
+    );
   }
 }

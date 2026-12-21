@@ -227,6 +227,19 @@ Navigasi memakai `Navigator` bawaan Flutter dengan `IndexedStack` untuk 5 tab
 utama. Dependency `go_router` sudah dihapus karena route-nya tidak pernah
 dipakai (dead code).
 
+## Izin platform (Android)
+
+`android/app/src/main/AndroidManifest.xml` sengaja hanya mendeklarasikan:
+
+- `POST_NOTIFICATIONS` — wajib Android 13+; tanpa ini dialog izin tidak
+  muncul dan notifikasi anggaran tidak pernah tampil.
+- `RECEIVE_BOOT_COMPLETED` + receiver `ScheduledNotificationReceiver` dan
+  `ScheduledNotificationBootReceiver` — agar notifikasi terjadwal dipulihkan
+  setelah reboot/update aplikasi.
+
+Izin penyimpanan **tidak** dideklarasikan: backup/restore memakai Storage
+Access Framework (`file_picker`) dan share memakai `FileProvider`.
+
 ## Logging
 
 Gunakan `AppLogger` (`lib/core/utils/app_logger.dart`), bukan `print`:
@@ -239,8 +252,16 @@ AppLogger.error('gagal simpan', error: e);      // tetap tercatat di release
 ## CI
 
 `.github/workflows/ci.yml` menjalankan `flutter pub get`, `flutter analyze`,
-dan `flutter test` pada setiap push/PR. Saat ini warning/info analyzer belum
-menggagalkan build (hanya error) sampai codebase bersih sepenuhnya.
+dan `flutter test` pada setiap push/PR. Status saat ini: **0 error,
+0 warning**, 112 info (`deprecated_member_use` dari deprecation
+`package:flutter/material.dart` di Flutter terbaru, `prefer_const_*`, dan
+`use_key_in_widget_constructors`). Info belum menggagalkan build sampai
+ketiganya dibereskan.
+
+`.github/workflows/diag.yml` adalah workflow diagnostik opsional: buat commit
+yang pesannya mengandung `[diag]`, lalu hasil `flutter analyze` + `flutter test`
+diposting sebagai komentar pada commit itu (dipakai saat log Actions tidak bisa
+dibuka langsung).
 
 ## Diketahui / TODO
 
@@ -258,8 +279,11 @@ Daftar lengkap (dengan prioritas dan lokasi file) ada di
   `add_transaction_page.dart` (~304) — keduanya di bawah 320 baris.
   (`export_service.dart`, `excel_report_builder.dart`, `backup_service.dart`,
   dan `app_database.dart` sudah dipecah.)
-- **Test belum menyentuh layer data** (DAO/SQLite) — baru usecase, util,
-  dan satu cubit.
+- **Test** sudah menyentuh util, entity, usecase, DAO/SQLite (lewat
+  `sqflite_common_ffi`), kelima cubit, tiga halaman, `BackupValidator`,
+  `PreferenceService`, dan `DataChangeNotifier`. Belum ada test untuk
+  `NotificationService`/`BudgetNotifierService` (butuh platform channel)
+  dan `ExportService`.
 - **Rollback migrasi DB**: bila migrasi v3 gagal, tabel lama di-rename ke
   `budgets_migrasi_gagal` (tidak langsung dihapus) dan tabel baru dibuat kosong.
   Data anggaran lama perlu diselamatkan manual. Migrasi v4 (uang → `INTEGER`)

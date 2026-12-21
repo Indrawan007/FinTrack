@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:fintrack/core/constants/export_strings.dart';
 import 'package:fintrack/domain/usecases/get_summary.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -45,8 +46,8 @@ class ExportService {
 
     await Share.shareXFiles(
       [XFile(file.path)],
-      subject: 'Laporan Keuangan FinTrack - $period',
-      text: 'Laporan keuangan FinTrack periode $period.',
+      subject: ExportStrings.sharePdfSubject(period),
+      text: ExportStrings.sharePdfText(period),
     );
   }
 
@@ -74,8 +75,8 @@ class ExportService {
 
     await Share.shareXFiles(
       [XFile(file.path)],
-      subject: 'Laporan Keuangan FinTrack - $period',
-      text: 'Data transaksi FinTrack periode $period.',
+      subject: ExportStrings.shareExcelSubject(period),
+      text: ExportStrings.shareExcelText(period),
     );
   }
 

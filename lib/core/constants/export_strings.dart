@@ -44,6 +44,25 @@ abstract class ExportStrings {
   static const String sheetTransactions = 'Transaksi';
   static const String sheetSummary = 'Ringkasan';
 
+  // === Share sheet ===
+  /// `"Laporan Keuangan FinTrack - Desember 2026"`
+  static String sharePdfSubject(String period) =>
+      'Laporan Keuangan FinTrack - $period';
+
+  /// `"Laporan keuangan FinTrack periode Desember 2026."`
+  static String sharePdfText(String period) =>
+      'Laporan keuangan FinTrack periode $period.';
+
+  static String shareExcelSubject(String period) =>
+      'Laporan Keuangan FinTrack - $period';
+
+  /// `"Data transaksi FinTrack periode Desember 2026."`
+  static String shareExcelText(String period) =>
+      'Data transaksi FinTrack periode $period.';
+
+  // === Error ===
+  static const String excelSaveFailed = 'Gagal menyimpan file Excel';
+
   // === Kalimat dinamis ===
   static String printedAt(String when) => 'Dicetak: $when';
   static String createdAt(String when) => 'Dibuat: $when';

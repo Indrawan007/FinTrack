@@ -30,14 +30,15 @@ class BudgetListView extends StatelessWidget {
       children: [
         if (state.overBudgets.isNotEmpty)
           BudgetAlert(
-            message: '${state.overBudgets.length} kategori melebihi anggaran!',
+            message: AppStrings.budgetOverCount(state.overBudgets.length),
             color: AppColors.expense,
             icon: Icons.warning_rounded,
           ),
         if (state.nearLimitBudgets.isNotEmpty)
           BudgetAlert(
-            message:
-                '${state.nearLimitBudgets.length} kategori mendekati batas.',
+            message: AppStrings.budgetNearLimitCount(
+              state.nearLimitBudgets.length,
+            ),
             color: AppColors.warning,
             icon: Icons.info_rounded,
           ),

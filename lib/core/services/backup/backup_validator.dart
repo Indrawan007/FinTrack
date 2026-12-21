@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:fintrack/core/constants/backup_strings.dart';
 import 'package:fintrack/core/utils/app_logger.dart';
 import 'package:sqflite/sqflite.dart';
 
@@ -35,7 +36,7 @@ class BackupValidator {
     if (!file.path.toLowerCase().endsWith('.db')) {
       return const BackupResult(
         success: false,
-        message: 'File harus berformat .db',
+        message: BackupStrings.mustBeDbFile,
       );
     }
 
@@ -44,7 +45,7 @@ class BackupValidator {
     if (stat.size < 100) {
       return const BackupResult(
         success: false,
-        message: 'File backup tidak valid (terlalu kecil)',
+        message: BackupStrings.fileTooSmall,
       );
     }
 
@@ -54,7 +55,7 @@ class BackupValidator {
     if (!header.startsWith('SQLite format 3')) {
       return const BackupResult(
         success: false,
-        message: 'File bukan merupakan database SQLite yang valid',
+        message: BackupStrings.notSqlite,
       );
     }
 
@@ -70,7 +71,7 @@ class BackupValidator {
       if (!await _isHealthy(inspection)) {
         return const BackupResult(
           success: false,
-          message: 'File backup rusak (integrity check gagal)',
+          message: BackupStrings.corruptFile,
         );
       }
 
@@ -81,15 +82,14 @@ class BackupValidator {
       if (version < 1) {
         return const BackupResult(
           success: false,
-          message: 'File backup tidak memiliki versi skema yang valid',
+          message: BackupStrings.noSchemaVersion,
         );
       }
 
       if (expected != null && version > expected) {
         return BackupResult(
           success: false,
-          message: 'Backup dibuat oleh aplikasi versi lebih baru '
-              '(skema v$version). Perbarui aplikasi sebelum restore.',
+          message: BackupStrings.newerSchema(version),
         );
       }
 
@@ -106,13 +106,14 @@ class BackupValidator {
       if (missing.isNotEmpty) {
         return BackupResult(
           success: false,
-          message:
-              'Struktur backup tidak lengkap: '
-              '${missing.join(', ')} tidak ditemukan',
+          message: BackupStrings.incompleteStructure(missing.join(', ')),
         );
       }
 
-      return const BackupResult(success: true, message: 'File valid');
+      return const BackupResult(
+        success: true,
+        message: BackupStrings.validFile,
+      );
     } catch (e, stackTrace) {
       AppLogger.error(
         'File backup tidak dapat dibaca',
@@ -122,7 +123,7 @@ class BackupValidator {
       );
       return BackupResult(
         success: false,
-        message: 'File backup tidak dapat dibaca: ${e.toString()}',
+        message: BackupStrings.unreadable(e.toString()),
       );
     } finally {
       await inspection?.close();

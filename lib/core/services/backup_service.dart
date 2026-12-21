@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:fintrack/core/constants/backup_strings.dart';
 import 'package:fintrack/core/utils/app_logger.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -68,7 +69,7 @@ class BackupService {
       if (!await sourceFile.exists()) {
         return const BackupResult(
           success: false,
-          message: 'Database tidak ditemukan',
+          message: BackupStrings.databaseNotFound,
         );
       }
 
@@ -86,21 +87,20 @@ class BackupService {
       if (!await BackupValidator.isHealthyFile(backupFile)) {
         return const BackupResult(
           success: false,
-          message: 'Backup gagal: file hasil copy tidak lolos integrity check',
+          message: BackupStrings.copyUnhealthy,
         );
       }
 
       // Share file backup
       await Share.shareXFiles(
         [XFile(backupFile.path)],
-        subject: 'FinTrack Database Backup - $backupName',
-        text: 'Simpan file backup ini di tempat yang aman.\n'
-            'Gunakan fitur "Restore" untuk memulihkan data.',
+        subject: BackupStrings.shareSubject(backupName),
+        text: BackupStrings.shareText,
       );
 
       return BackupResult(
         success: true,
-        message: 'Backup berhasil dibuat: $backupName',
+        message: BackupStrings.backupSuccess(backupName),
       );
     } catch (e, stackTrace) {
       AppLogger.error(
@@ -111,7 +111,7 @@ class BackupService {
       );
       return BackupResult(
         success: false,
-        message: 'Backup gagal: ${e.toString()}',
+        message: BackupStrings.backupFailed(e.toString()),
       );
     }
   }
@@ -134,7 +134,7 @@ class BackupService {
       if (result == null || result.files.isEmpty) {
         return const BackupResult(
           success: false,
-          message: 'Tidak ada file yang dipilih',
+          message: BackupStrings.noFilePicked,
         );
       }
 
@@ -156,8 +156,7 @@ class BackupService {
 
       return const BackupResult(
         success: true,
-        message:
-            'Restore berhasil! Silakan restart aplikasi untuk memuat data.',
+        message: BackupStrings.restoreSuccess,
       );
     } catch (e, stackTrace) {
       AppLogger.error(
@@ -168,7 +167,7 @@ class BackupService {
       );
       return BackupResult(
         success: false,
-        message: 'Restore gagal: ${e.toString()}',
+        message: BackupStrings.restoreFailed(e.toString()),
       );
     }
   }

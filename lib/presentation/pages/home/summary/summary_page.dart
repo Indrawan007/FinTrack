@@ -113,7 +113,7 @@ class _SummaryPageState extends State<SummaryPage> {
                     // === Pie Chart ===
                     if (summary.expenseByCategory.isNotEmpty) ...[
                       Text(
-                        'Distribusi Pengeluaran',
+                        AppStrings.distributionTitle,
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       const SizedBox(height: 16),
@@ -128,7 +128,7 @@ class _SummaryPageState extends State<SummaryPage> {
 
                       // === Breakdown List ===
                       Text(
-                        'Detail per Kategori',
+                        AppStrings.summaryDetailTitle,
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       const SizedBox(height: 12),

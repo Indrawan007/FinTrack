@@ -218,6 +218,29 @@ abstract class AppStrings {
   static String seeOtherTransactions(int count) =>
       'Lihat $count Transaksi Lainnya';
 
+  // === Ringkasan (tab Beranda) ===
+  /// Judul bagian detail kategori di tab Ringkasan.
+  static const String summaryDetailTitle = 'Detail per Kategori';
+
+  /// Label saldo kartu ringkasan Beranda.
+  static const String summaryBalanceThisMonth = 'Saldo Bulan Ini';
+
+  // === Anggaran: banner & pratinjau ===
+  /// `"2 kategori melebihi anggaran!"` di atas daftar anggaran.
+  static String budgetOverCount(int count) =>
+      '$count kategori melebihi anggaran!';
+
+  /// `"3 kategori mendekati batas."` di atas daftar anggaran.
+  static String budgetNearLimitCount(int count) =>
+      '$count kategori mendekati batas.';
+
+  /// Judul pratinjau estimasi pengeluaran di sheet anggaran.
+  static const String budgetPreviewTitle = 'Estimasi Pengeluaran';
+
+  // === Pengaturan: hasil ekspor ===
+  static const String exportPdfFailed = 'Export PDF gagal';
+  static const String exportExcelFailed = 'Export Excel gagal';
+
   // === Form transaksi ===
 
   /// Pesan saat daftar kategori gagal dimuat di form transaksi.

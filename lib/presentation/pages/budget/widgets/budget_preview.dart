@@ -44,7 +44,7 @@ class BudgetPreview extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               Text(
-                'Estimasi Pengeluaran',
+                AppStrings.budgetPreviewTitle,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,

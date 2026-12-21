@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:excel/excel.dart';
+import 'package:fintrack/core/constants/export_strings.dart';
 import 'package:fintrack/domain/usecases/get_summary.dart';
 
 import '../../../domain/entities/transaction_entity.dart';
@@ -38,7 +39,7 @@ class ExcelReportBuilder {
 
     final bytes = excel.save();
     if (bytes == null) {
-      throw Exception('Gagal menyimpan file Excel');
+      throw Exception(ExportStrings.excelSaveFailed);
     }
 
     return Uint8List.fromList(bytes);

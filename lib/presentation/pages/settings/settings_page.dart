@@ -124,7 +124,7 @@ class SettingsPage extends StatelessWidget {
       );
     } catch (e, stackTrace) {
       AppLogger.error(
-        'Export PDF gagal',
+        AppStrings.exportPdfFailed,
         error: e,
         stackTrace: stackTrace,
         name: 'SettingsPage',
@@ -163,7 +163,7 @@ class SettingsPage extends StatelessWidget {
       );
     } catch (e, stackTrace) {
       AppLogger.error(
-        'Export Excel gagal',
+        AppStrings.exportExcelFailed,
         error: e,
         stackTrace: stackTrace,
         name: 'SettingsPage',

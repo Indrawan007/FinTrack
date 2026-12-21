@@ -288,48 +288,52 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
 
 Android (manifest `android/app/src/main/AndroidManifest.xml`):
 
-- [ ] **`POST_NOTIFICATIONS` tidak dideklarasikan** padahal
+- [x] **`POST_NOTIFICATIONS` tidak dideklarasikan** padahal
       `requestPermissionOnce()` memanggil `requestNotificationsPermission()`.
-      Di Android 13+ notifikasi tidak akan muncul walau user menyetujui.
-- [ ] **Receiver notifikasi terjadwal belum ada**
-      (`ScheduledNotificationReceiver`, `ScheduledNotificationBootReceiver` +
-      `RECEIVE_BOOT_COMPLETED`). Dibutuhkan sebelum fitur pengingat harian
-      dipakai — saat ini channel `fintrack_reminder` dibuat tapi tidak pernah
-      ada `zonedSchedule`, jadi pengingat harian belum benar-benar ada.
-- [ ] **Izin berlebih**: `READ_MEDIA_IMAGES/VIDEO/AUDIO`,
-      `WRITE_EXTERNAL_STORAGE`, dan `requestLegacyExternalStorage` tidak dipakai
-      (file picker memakai SAF, share memakai FileProvider). Berisiko ditolak
-      Play Store.
+      Di Android 13+ notifikasi tidak muncul walau user menyetujui. Sekarang
+      dideklarasikan bersama `RECEIVE_BOOT_COMPLETED`. — 2026-12-21
+- [x] **Receiver notifikasi terjadwal belum ada**
+      (`ScheduledNotificationReceiver`, `ScheduledNotificationBootReceiver`).
+      Sudah ditambahkan di manifest. Catatan: fitur pengingat harian belum
+      dibuat — belum ada `zonedSchedule` yang memakainya.
+- [x] **Izin berlebih**: `READ/WRITE_EXTERNAL_STORAGE`, `READ_MEDIA_*`, dan
+      `requestLegacyExternalStorage` dihapus (file picker memakai SAF, share
+      memakai FileProvider). — 2026-12-21
 - [ ] **`applicationId` / namespace masih `com.example.fintrack`** dan release
       masih memakai signing debug + `isMinifyEnabled = false` → belum bisa
       dirilis.
 
 Teks & dead code:
 
-- [ ] **Teks UI masih hardcoded**: `summary_page` ("Distribusi Pengeluaran",
-      "Detail per Kategori"), `budget_list_view` (2 pesan alert),
-      `budget_preview` ("Estimasi Pengeluaran"), `summary_card`
-      ("Saldo Bulan Ini"), `settings_page` ("Export PDF/Excel gagal"),
-      `notification_service` (judul + body + nama channel), `backup_service`
-      & `backup_validator` (pesan hasil backup/restore), `export_service`
-      (subjek/teks share), dan `budget_message_generator` (30+ kalimat).
-      Layak dipindah ke `AppStrings` / `BackupStrings` / `NotificationStrings`.
-- [ ] **Dead code**: `PreferenceService.isFirstLaunch()`/`markLaunched()`
-      tidak pernah dipakai; `NotificationService.checkAndNotifyBudgets(List<Map<String,
-      dynamic>>)` tidak dipanggil dan melakukan cast `as double` yang bisa
-      melempar bila nilainya `int`.
+- [x] **Teks UI hardcoded** dipindah ke konstanta: `summary_page`,
+      `budget_list_view`, `budget_preview`, `summary_card`, `settings_page`
+      (→ `AppStrings`), judul/body/nama channel notifikasi (→
+      `NotificationStrings`), pesan backup/restore/validasi (→
+      `BackupStrings`), subjek & teks share + error simpan Excel (→
+      `ExportStrings`). — 2026-12-21
+- [ ] **Teks hardcoded yang masih tersisa**: pesan error di kelima cubit
+      (`Gagal memuat anggaran`, `Gagal menghapus transaksi`, dst.) dan pesan
+      validasi usecase (`Jumlah transaksi harus lebih dari 0`, dll.);
+      `budget_message_generator` (30+ kalimat motivasi) sengaja dibiarkan
+      karena file itu memang modul teks.
+- [x] **Dead code**: `PreferenceService.isFirstLaunch()`/`markLaunched()` dan
+      `NotificationService.checkAndNotifyBudgets()` dihapus. — 2026-12-21
+- [x] **`debugPrint` di notification_service** diganti `AppLogger.debug`, dan
+      `BigTextStyleInformation('')` (teks ekspansi kosong) dilepas. — 2026-12-21
 - [ ] **Duplikasi**: pie chart di `summary_page._buildPieChart` mengulang
       `widgets/charts/expense_pie_chart.dart` (yang punya tooltip + legend).
-- [ ] **Komentar usang**: 11 komentar `✅ FIX:` sisa edit lama
-      (`app.dart`, `notification_service`, `main.dart`, `transaction_card`,
-      `budget_page`, `budget_repository_impl`, `budget_notifier_service`),
-      dan dua doc chart masih menulis "kompatibel fl_chart ^0.69.0" padahal
-      `pubspec.yaml` memakai `^0.66.0` (lock: 0.66.2).
+- [x] **Komentar usang**: 11 komentar `✅ FIX:` diganti kalimat yang
+      menjelaskan kode, dan doc chart dikoreksi (fl_chart 0.66.x sesuai
+      `pubspec.yaml`, bukan ^0.69.0). — 2026-12-21
 
 Test yang belum ada:
 
-- [ ] `BackupValidator` (validasi file: ekstensi, ukuran, header, integrity,
-      versi skema, tabel wajib) — mudah diuji dengan file SQLite sementara.
+- [x] `BackupValidator` — 9 kasus (file valid, ekstensi, ukuran, magic
+      header, file rusak, versi skema lebih baru/tanpa versi, tabel kurang)
+      plus `isHealthyFile`, memakai file SQLite sementara via ffi. — 2026-12-21
+- [x] `PreferenceService` (default system, simpan/baca ulang) dan
+      `DataChangeNotifier` (broadcast ke banyak listener, urutan, notify
+      setelah dispose). — 2026-12-21
 - [ ] `BudgetNotifierService` (debounce + anti-spam notifikasi), `PreferenceService`,
       `DataChangeNotifier`, `ExportService`/`ExportStrings`, dan widget test
       `summary_page` / `history_page` / `settings_page` / `analytics_page`.
