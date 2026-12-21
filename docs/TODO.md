@@ -16,8 +16,12 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       di-inject ke `BackupService` dan dipanggil sebelum copy.
       (`lib/core/di/injection.dart`, `backup_service.dart`) — 2026-12-21
 - [x] **Migrasi v3 gagal → `DROP TABLE budgets`** (data anggaran hilang).
-      Sekarang tabel lama di-rename ke `budgets_migrasi_gagal` agar bisa diselamatkan.
-      (`lib/data/database/app_database.dart`) — 2026-12-21
+      Sekarang isi tabel v2 dibaca ke memori lalu tabelnya di-rename ke
+      `budgets_migrasi_gagal` **sebelum** disalin ke tabel v3; cadangan baru
+      dihapus setelah migrasi benar-benar sukses. Sebelumnya `DROP` terjadi
+      lebih dulu, sehingga blok `catch` hanya bisa menyelamatkan tabel kosong
+      hasil salinan setengah jadi — sudah dibetulkan bersama test-nya.
+      (`lib/data/database/migrations/budgets_v3_migration.dart`) — 2026-12-21
 - [x] **Uang disimpan sebagai `double`.** Sekarang seluruh nominal uang adalah
       `int` (rupiah utuh): `TransactionEntity.amount`, `BudgetEntity.limitAmount`/
       `spentAmount`, `TransactionTotals`, `TrendPoint`, `TransactionPage`,
@@ -264,13 +268,14 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       seluruh file diformat (165 file, 0 berubah). — 2026-12-21
 - [x] **Publikasikan coverage**: `flutter test --coverage` + ringkasan angka
       line coverage di halaman job + artifact `coverage-lcov` (7 hari).
-      Angka per 2026-12-21: **81,1% baris (3162/3898)** — naik dari 73,6%
-      (2867/3895), 72,4%, 55,1%, dan 46,0% sebelumnya, setelah test
+      Angka per 2026-12-21: **84,7% baris (3310/3906)** — naik dari 81,1%
+      (3162/3898), 73,6%, 72,4%, 55,1%, dan 46,0% sebelumnya, setelah test
       backup/export, widget test halaman, `NotificationService`, widget
-      anggaran, dan test kedua repository ditambahkan.
+      anggaran, kedua repository, migrasi `budgets` v3, `SeeAllTransactionsCard`,
+      dan `BudgetSummaryDialog` ditambahkan.
 - [x] **Ambang coverage minimum**: langkah `Gate coverage` di `ci.yml`
-      memasang `MIN_COVERAGE` — 55% saat dipasang, lalu 70%, dan kini **80%**
-      setelah widget anggaran + test repository masuk (angka aktual 81,1%).
+      memasang `MIN_COVERAGE` — 55% saat dipasang, lalu 70%, 80%, dan kini
+      **83%** (angka aktual 84,7%, sisa ruang ~1,7 poin).
       Build gagal bila `lcov.info` tidak dibuat atau line coverage di bawah
       ambang. Naikkan bertahap mengikuti bertambahnya test. — 2026-12-21
 - [x] **Celah coverage terbesar** ditutup: `category_repository_impl` dan
@@ -280,10 +285,16 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       hari vs `Berakhir`, label `Kategori` saat nama kosong, banner jumlah
       anggaran bermasalah, callback edit/hapus dari menu titik-tiga).
       — 2026-12-21
-- [ ] **Celah coverage terbesar** (0% per 2026-12-21):
-      `migrations/budgets_v3_migration.dart`,
-      `pages/home/widgets/see_all_transactions_card.dart`, dan
-      `widgets/budget_summary_dialog.dart` (file >20 baris dengan cakupan 0%).
+- [x] **Celah 0% terakhir ditutup** — 14 kasus baru: migrasi `budgets`
+      v2→v3 (7: tabel belum ada, sudah v3, konversi month/year → rentang
+      tanggal, baris tanpa month/year dilewati, index dibuat, kegagalan
+      menyisakan data di `budgets_migrasi_gagal`, cadangan lama tidak
+      ditimpa, idempoten), `SeeAllTransactionsCard` (3: teks & ikon, tap →
+      `onTap`, tema gelap), dan `BudgetSummaryDialog` (4: satu & beberapa
+      anggaran, tombol "Mengerti" menutup dialog + `onDismiss`, barrier tidak
+      bisa ditutup). Tidak ada lagi file dengan cakupan 0%; yang terendah
+      sekarang `budget_page.dart` (1,9%) dan `injection.dart` (2,3%).
+      — 2026-12-21
 - [x] **15 `use_key_in_widget_constructors`**: semua widget publik di
       `pages/budget/widgets/` (`AmountInput`, `CategoryGrid`, `CategoryTile`,
       `CategoryInfoCard`, `DateRangePicker`, `DateCard`, `QuickRangePresets`,
@@ -434,9 +445,10 @@ Test yang belum ada:
       perbandingan, tab distribusi memuat `ExpensePieChart`).
       `ExportService`/`BackupService` dipalsukan lewat `sl.registerSingleton`.
       Line coverage naik 55,1% → **72,4%** (2818/3893 baris). — 2026-12-21
-- [x] **Gate coverage di CI**: langkah `Gate coverage` (`MIN_COVERAGE=55`)
-      menggagalkan job Analyze & Test bila `coverage/lcov.info` tidak dibuat
-      atau line coverage < 55%, sekaligus menulis angkanya ke halaman job.
+- [x] **Gate coverage di CI**: langkah `Gate coverage` (`MIN_COVERAGE`,
+      sekarang 83%) menggagalkan job Analyze & Test bila `coverage/lcov.info`
+      tidak dibuat atau line coverage di bawah ambang, sekaligus menulis
+      angkanya ke halaman job.
       Ambang dinaikkan bertahap mengikuti bertambahnya test. — 2026-12-21
 - [x] `NotificationService` — 9 kasus memakai plugin Android palsu
       (`AndroidFlutterLocalNotificationsPlugin` tiruan yang dipasang lewat

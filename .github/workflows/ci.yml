@@ -48,7 +48,7 @@ jobs:
       - name: Gate coverage
         if: always()
         env:
-          MIN_COVERAGE: '80'
+          MIN_COVERAGE: '83'
         run: |
           set -o pipefail
           if [ ! -f coverage/lcov.info ]; then
