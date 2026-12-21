@@ -1,5 +1,6 @@
 import 'package:fintrack/core/constants/app_colors.dart';
 import 'package:fintrack/core/utils/currency_formatter.dart';
+import 'package:fintrack/core/constants/app_strings.dart';
 import 'package:flutter/material.dart';
 
 /// Widget card untuk menampilkan ringkasan saldo.
@@ -69,7 +70,7 @@ class SummaryCard extends StatelessWidget {
               Expanded(
                 child: _IncomeExpenseItem(
                   icon: Icons.arrow_downward_rounded,
-                  label: 'Pemasukan',
+                  label: AppStrings.income,
                   amount: totalIncome,
                   color: AppColors.income,
                 ),
@@ -84,7 +85,7 @@ class SummaryCard extends StatelessWidget {
               Expanded(
                 child: _IncomeExpenseItem(
                   icon: Icons.arrow_upward_rounded,
-                  label: 'Pengeluaran',
+                  label: AppStrings.expense,
                   amount: totalExpense,
                   color: AppColors.expense,
                 ),

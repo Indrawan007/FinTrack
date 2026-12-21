@@ -1,5 +1,6 @@
 import 'package:fintrack/core/constants/app_colors.dart';
 import 'package:fintrack/core/utils/currency_formatter.dart';
+import 'package:fintrack/core/constants/app_strings.dart';
 import 'package:flutter/material.dart';
 
 // ============================================================
@@ -56,7 +57,7 @@ class BudgetPreview extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: PreviewItem(label: 'Per Minggu', value: perWeek),
+                child: PreviewItem(label: AppStrings.perWeek, value: perWeek),
               ),
               Container(
                 width: 1,
@@ -64,7 +65,7 @@ class BudgetPreview extends StatelessWidget {
                 color: AppColors.income.withValues(alpha: 0.2),
               ),
               Expanded(
-                child: PreviewItem(label: 'Per Hari', value: perDay),
+                child: PreviewItem(label: AppStrings.perDay, value: perDay),
               ),
             ],
           ),

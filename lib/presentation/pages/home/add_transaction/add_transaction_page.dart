@@ -257,7 +257,7 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
                 CustomTextField(
                   controller: _noteController,
                   label: AppStrings.note,
-                  hint: 'Contoh: Makan siang di kantin',
+                  hint: AppStrings.noteHint,
                   maxLines: 2,
                 ),
                 const SizedBox(height: 24),

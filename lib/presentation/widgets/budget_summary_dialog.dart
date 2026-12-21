@@ -1,6 +1,7 @@
 import 'package:fintrack/core/constants/app_colors.dart';
 import 'package:fintrack/core/utils/budget_message_generator.dart';
 import 'package:fintrack/core/utils/date_formatter.dart';
+import 'package:fintrack/core/constants/app_strings.dart';
 import 'package:flutter/material.dart';
 
 import '../../domain/entities/budget_entity.dart';
@@ -86,14 +87,14 @@ class BudgetSummaryDialog extends StatelessWidget {
           const Text('🎊', style: TextStyle(fontSize: 40)),
           const SizedBox(height: 8),
           Text(
-            'Anggaran Berakhir',
+            AppStrings.budgetExpiredTitle,
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
           ),
           const SizedBox(height: 4),
           Text(
-            '${expiredBudgets.length} anggaran telah selesai',
+            AppStrings.budgetExpiredCount(expiredBudgets.length),
             style: Theme.of(context).textTheme.bodyMedium,
           ),
         ],
@@ -114,7 +115,7 @@ class BudgetSummaryDialog extends StatelessWidget {
           style: ElevatedButton.styleFrom(
             padding: const EdgeInsets.symmetric(vertical: 12),
           ),
-          child: const Text('Mengerti, Terima Kasih!'),
+          child: const Text(AppStrings.understoodThanks),
         ),
       ),
     );

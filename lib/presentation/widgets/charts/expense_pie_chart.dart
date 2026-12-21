@@ -1,5 +1,6 @@
 import 'package:fintrack/core/constants/app_colors.dart';
 import 'package:fintrack/core/utils/currency_formatter.dart';
+import 'package:fintrack/core/constants/app_strings.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
@@ -31,7 +32,7 @@ class _ExpensePieChartState extends State<ExpensePieChart> {
   Widget build(BuildContext context) {
     if (widget.data.isEmpty) {
       return const Center(
-        child: Text('Belum ada data pengeluaran'),
+        child: Text(AppStrings.chartNoExpenseData),
       );
     }
 

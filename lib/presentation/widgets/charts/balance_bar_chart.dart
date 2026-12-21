@@ -1,5 +1,6 @@
 import 'package:fintrack/core/constants/app_colors.dart';
 import 'package:fintrack/core/utils/currency_formatter.dart';
+import 'package:fintrack/core/constants/app_strings.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
@@ -32,7 +33,7 @@ class _BalanceBarChartState extends State<BalanceBarChart> {
   @override
   Widget build(BuildContext context) {
     if (widget.points.isEmpty) {
-      return const Center(child: Text('Tidak ada data'));
+      return const Center(child: Text(AppStrings.chartNoData));
     }
 
     final isDark = Theme.of(context).brightness == Brightness.dark;

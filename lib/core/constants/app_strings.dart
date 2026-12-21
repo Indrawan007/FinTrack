@@ -52,7 +52,6 @@ abstract class AppStrings {
   static const String type = 'Jenis';
   static const String income = 'Pemasukan';
   static const String expense = 'Pengeluaran';
-  static const String balance = 'Saldo';
   static const String totalIncome = 'Total Pemasukan';
   static const String totalExpense = 'Total Pengeluaran';
 
@@ -60,7 +59,6 @@ abstract class AppStrings {
   static const String emptyTransaction = 'Belum ada transaksi';
   static const String emptyTransactionSub = 'Mulai catat keuanganmu sekarang!';
   static const String confirmDelete = 'Yakin ingin menghapus transaksi ini?';
-  static const String deleteWarning = 'Tindakan ini tidak dapat dibatalkan.';
   static const String transactionAdded = 'Transaksi berhasil ditambahkan';
   static const String transactionDeleted = 'Transaksi berhasil dihapus';
   static const String transactionUpdated = 'Transaksi berhasil diperbarui';
@@ -179,6 +177,23 @@ abstract class AppStrings {
   static const String difference = 'Selisih';
   static const String detailPerPeriod = 'Detail Per Periode';
   static const String detailPerCategory = 'Detail Kategori';
+
+  // === Placeholder & label sekunder ===
+  static const String noBudgetYet = 'Belum Ada Anggaran';
+  static const String noBudgetYetSub =
+      'Tetapkan anggaran per kategori untuk mengontrol pengeluaran';
+  static const String createBudget = 'Buat Anggaran';
+  static const String noSummaryYet = 'Belum Ada Data';
+  static const String noSummaryYetSub =
+      'Mulai catat transaksi untuk melihat ringkasan';
+  static const String chartNoData = 'Tidak ada data';
+  static const String chartNoExpenseData = 'Belum ada data pengeluaran';
+  static const String perWeek = 'Per Minggu';
+  static const String perDay = 'Per Hari';
+  static const String budgetExpiredTitle = 'Anggaran Berakhir';
+  static String budgetExpiredCount(int count) => '$count anggaran telah selesai';
+  static const String understoodThanks = 'Mengerti, Terima Kasih!';
+  static const String noteHint = 'Contoh: Makan siang di kantin';
 
   // === Validation ===
   static const String requiredField = 'Field ini wajib diisi';

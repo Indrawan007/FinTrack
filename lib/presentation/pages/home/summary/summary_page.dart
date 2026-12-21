@@ -67,8 +67,8 @@ class _SummaryPageState extends State<SummaryPage> {
                   summary.totalIncome == 0) {
                 return const EmptyState(
                   icon: Icons.pie_chart_rounded,
-                  title: 'Belum Ada Data',
-                  subtitle: 'Mulai catat transaksi untuk melihat ringkasan',
+                  title: AppStrings.noSummaryYet,
+                  subtitle: AppStrings.noSummaryYetSub,
                 );
               }
 

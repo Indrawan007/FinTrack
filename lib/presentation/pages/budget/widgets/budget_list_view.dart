@@ -1,6 +1,7 @@
 import 'package:fintrack/core/constants/app_colors.dart';
 import 'package:fintrack/presentation/cubits/budget/budget_state.dart';
 import 'package:fintrack/presentation/widgets/empty_state.dart';
+import 'package:fintrack/core/constants/app_strings.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../domain/entities/budget_entity.dart';
@@ -71,15 +72,14 @@ class EmptyBudgetState extends StatelessWidget {
           children: [
             const EmptyState(
               icon: Icons.savings_rounded,
-              title: 'Belum Ada Anggaran',
-              subtitle:
-                  'Tetapkan anggaran per kategori untuk mengontrol pengeluaran',
+              title: AppStrings.noBudgetYet,
+              subtitle: AppStrings.noBudgetYetSub,
             ),
             const SizedBox(height: 24),
             ElevatedButton.icon(
               onPressed: onAddTap,
               icon: const Icon(Icons.add_rounded),
-              label: const Text('Buat Anggaran'),
+              label: const Text(AppStrings.createBudget),
             ),
           ],
         ),
