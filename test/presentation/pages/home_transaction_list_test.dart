@@ -88,6 +88,7 @@ void main() {
     int maxTransactions = 5,
     VoidCallback? onSeeAllTap,
     ThemeData? theme,
+    bool settle = true,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -102,14 +103,27 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    if (settle) {
+      await tester.pumpAndSettle();
+    } else {
+      await tester.pump();
+    }
   }
 
   testWidgets('state awal dan loading menampilkan indikator', (tester) async {
-    await pumpList(tester, state: const TransactionInitial());
+    // Indikator berputar terus, jadi `pumpAndSettle` tidak akan pernah selesai.
+    await pumpList(
+      tester,
+      state: const TransactionInitial(),
+      settle: false,
+    );
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
 
-    await pumpList(tester, state: const TransactionLoading());
+    await pumpList(
+      tester,
+      state: const TransactionLoading(),
+      settle: false,
+    );
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
   });
 

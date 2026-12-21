@@ -56,7 +56,10 @@ void main() {
     expect(base.copyWith(categoryName: 'Belanja').categoryName, 'Belanja');
     expect(base.copyWith(categoryIcon: 'bag').categoryIcon, 'bag');
     expect(base.copyWith(note: 'baru').note, 'baru');
-    expect(base.copyWith(date: DateTime(2024, 6, 1)).date, DateTime(2024, 6, 1));
+    expect(
+      base.copyWith(date: DateTime(2024, 6, 1)).date,
+      DateTime(2024, 6, 1),
+    );
     expect(
       base.copyWith(createdAt: DateTime(2024, 6, 2)).createdAt,
       DateTime(2024, 6, 2),
