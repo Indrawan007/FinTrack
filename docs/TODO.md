@@ -341,6 +341,15 @@ Test yang belum ada:
       `DataChangeNotifier`, `ExportService`/`ExportStrings`, dan widget test
       `summary_page` / `history_page` / `settings_page` / `analytics_page`.
 
+- [x] **Test flaky** ("157 passed, 1 failed" muncul sesekali): semua file test
+      database memakai `fintrack.db` yang sama padahal `flutter test` berjalan
+      paralel, sehingga `deleteDatabase()` di satu file menghapus database file
+      lain. Sekarang tiap isolate test memakai file sendiri lewat
+      `AppDatabase.overrideDatabasePath()` (dipakai `dao_test_helper` dan
+      `app_database_test`). — 2026-12-21
+- [ ] `NotificationService`/`BudgetNotifierService` belum punya test (butuh
+      platform channel; bisa diuji dengan fake `FlutterLocalNotificationsPlugin`).
+
 Catatan: `.github/workflows/diag.yml` bisa dipakai untuk membaca hasil
 `flutter analyze`/`flutter test` sebagai komentar commit — buat commit dengan
 `[diag]` di pesannya.

@@ -281,7 +281,9 @@ Daftar lengkap (dengan prioritas dan lokasi file) ada di
   dan `app_database.dart` sudah dipecah.)
 - **Test** sudah menyentuh util, entity, usecase, DAO/SQLite (lewat
   `sqflite_common_ffi`), kelima cubit, tiga halaman, `BackupValidator`,
-  `PreferenceService`, dan `DataChangeNotifier`. Belum ada test untuk
+  `PreferenceService`, dan `DataChangeNotifier` (158 test). Tiap file test
+  database memakai file SQLite sendiri (`AppDatabase.overrideDatabasePath`)
+  karena test berjalan paralel. Belum ada test untuk
   `NotificationService`/`BudgetNotifierService` (butuh platform channel)
   dan `ExportService`.
 - **Rollback migrasi DB**: bila migrasi v3 gagal, tabel lama di-rename ke
