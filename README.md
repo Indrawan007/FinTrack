@@ -295,8 +295,8 @@ AppLogger.error('gagal simpan', error: e);      // tetap tercatat di release
    `--no-fatal-infos`/`--no-fatal-warnings`), `dart format
    --set-exit-if-changed .`, lalu `flutter test --coverage`. Setelah itu
    langkah **Gate coverage** menulis angka line coverage ke halaman job dan
-   **menggagalkan build** bila turun di bawah `MIN_COVERAGE` (sekarang **55%**;
-   angka aktual **72,4%** — 2818/3893 baris). `coverage/lcov.info` diunggah
+   **menggagalkan build** bila turun di bawah `MIN_COVERAGE` (sekarang **70%**;
+   angka aktual **73,6%** — 2867/3895 baris). `coverage/lcov.info` diunggah
    sebagai artifact (disimpan 7 hari). Naikkan ambang bertahap mengikuti
    bertambahnya test, jangan diturunkan tanpa alasan di PR.
 2. **Build APK (release)** — hanya jalan bila job pertama hijau. Memakai JDK 21
@@ -305,7 +305,7 @@ AppLogger.error('gagal simpan', error: e);      // tetap tercatat di release
    bertanda tangan **debug** (CI tidak punya keystore), jadi bukan untuk Play
    Store. Status saat
 ini: **0 error, 0 warning, 0 info**, seluruh file sudah `dart format`-clean,
-200 test hijau.
+209 test hijau.
 
 Tipografi memakai **Inter yang dibundel** di `assets/fonts/` (400/500/600/700
 + italic, lisensi SIL OFL) — `google_fonts` sudah dilepas, jadi tidak ada
@@ -353,13 +353,14 @@ Daftar lengkap (dengan prioritas dan lokasi file) ada di
   `sqflite_common_ffi`), kelima cubit, tujuh halaman (Beranda, Tambah, Ringkasan,
   Riwayat, Pengaturan, Analytics, Budget), `BackupValidator`,
   `PreferenceService`, `DataChangeNotifier`, `BudgetNotifierService`,
-  `BackupService`, `ExportService` (PDF & Excel), dan chart `ExpensePieChart`
-  (200 test, line coverage 72,4%). Tiap file test database memakai file SQLite
-  sendiri (`AppDatabase.overrideDatabasePath`) karena test berjalan paralel.
-  `BudgetNotifierService` diuji lewat fake `NotificationService`. Celah yang
-  masih 0%: `NotificationService` (butuh platform channel),
-  `budgets_v3_migration`, `category_repository_impl`,
-  `transaction_repository_impl`, dan `budget_card`.
+  `BackupService`, `ExportService` (PDF & Excel), `NotificationService`
+  (lewat plugin Android palsu di `FlutterLocalNotificationsPlatform.instance`),
+  dan chart `ExpensePieChart` (209 test, line coverage 73,6%). Tiap file test
+  database memakai file SQLite sendiri (`AppDatabase.overrideDatabasePath`)
+  karena test berjalan paralel. `BudgetNotifierService` diuji lewat fake
+  `NotificationService`. Celah yang masih 0%: `budgets_v3_migration`,
+  `category_repository_impl`, `transaction_repository_impl`, `budget_card`,
+  dan `budget_list_view`.
 - **Rollback migrasi DB**: bila migrasi v3 gagal, tabel lama di-rename ke
   `budgets_migrasi_gagal` (tidak langsung dihapus) dan tabel baru dibuat kosong.
   Data anggaran lama perlu diselamatkan manual. Migrasi v4 (uang → `INTEGER`)

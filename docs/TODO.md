@@ -264,18 +264,19 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       seluruh file diformat (165 file, 0 berubah). — 2026-12-21
 - [x] **Publikasikan coverage**: `flutter test --coverage` + ringkasan angka
       line coverage di halaman job + artifact `coverage-lcov` (7 hari).
-      Angka per 2026-12-21: **72,4% baris (2818/3893)** — naik dari 55,1%
-      (2146/3893) dan 46,0% sebelumnya, setelah test backup/export dan widget
-      test empat halaman ditambahkan.
+      Angka per 2026-12-21: **73,6% baris (2867/3895)** — naik dari 72,4%
+      (2818/3893), 55,1%, dan 46,0% sebelumnya, setelah test backup/export,
+      widget test empat halaman, dan test `NotificationService` ditambahkan.
 - [x] **Ambang coverage minimum**: langkah `Gate coverage` di `ci.yml`
-      memasang `MIN_COVERAGE=55` (di bawah angka sekarang). Build gagal bila
-      `lcov.info` tidak dibuat atau line coverage < 55%. Naikkan bertahap
-      (usulan berikutnya 70%) mengikuti bertambahnya test. — 2026-12-21
+      memasang `MIN_COVERAGE` — 55% saat dipasang, dinaikkan ke **70%** setelah
+      widget test halaman dan `NotificationService` masuk (angka aktual 73,6%).
+      Build gagal bila `lcov.info` tidak dibuat atau line coverage di bawah
+      ambang. Naikkan bertahap mengikuti bertambahnya test. — 2026-12-21
 - [ ] **Celah coverage terbesar** (0% per 2026-12-21, setelah test backup/
-      export dan widget test halaman): `notification_service.dart` (butuh fake
-      platform channel), `migrations/budgets_v3_migration.dart`,
-      `category_repository_impl.dart`, `transaction_repository_impl.dart`,
-      dan `category_detail_list.dart` (file >20 baris dengan cakupan 0%).
+      export, widget test halaman, dan `NotificationService`):
+      `migrations/budgets_v3_migration.dart`, `category_repository_impl.dart`,
+      `transaction_repository_impl.dart`, `budget_card.dart`, dan
+      `budget_list_view.dart` (file >20 baris dengan cakupan 0%).
 - [x] **15 `use_key_in_widget_constructors`**: semua widget publik di
       `pages/budget/widgets/` (`AmountInput`, `CategoryGrid`, `CategoryTile`,
       `CategoryInfoCard`, `DateRangePicker`, `DateCard`, `QuickRangePresets`,
@@ -430,11 +431,21 @@ Test yang belum ada:
       menggagalkan job Analyze & Test bila `coverage/lcov.info` tidak dibuat
       atau line coverage < 55%, sekaligus menulis angkanya ke halaman job.
       Ambang dinaikkan bertahap mengikuti bertambahnya test. — 2026-12-21
-- [ ] Masih belum ada test: `NotificationService` (butuh fake
-      `FlutterLocalNotificationsPlugin`). File yang cakupannya masih 0%:
-      `notification_service.dart`, `budgets_v3_migration.dart`,
+- [x] `NotificationService` — 9 kasus memakai plugin Android palsu
+      (`AndroidFlutterLocalNotificationsPlugin` tiruan yang dipasang lewat
+      `FlutterLocalNotificationsPlatform.instance`): `initialize` membuat dua
+      channel sekali saja, `showBudgetWarning` mendekati/melewati batas (judul,
+      isi, persentase, payload deep link, rentang ID 1000-an vs 2000-an,
+      importance/priority/warna), inisialisasi malas saat notifikasi pertama,
+      `requestPermissionOnce` hanya bertanya sekali (penanda
+      `notif_permission_asked`), izin `null` → `false`, platform non-Android
+      dianggap mengizinkan, `cancel`/`cancelAll`, dan callback respons
+      notifikasi. `NotificationService.resetForTesting()` ditambahkan karena
+      service ini singleton sehingga status inisialisasi harus direset tiap
+      kasus. — 2026-12-21
+- [ ] File yang cakupannya masih 0%: `budgets_v3_migration.dart`,
       `category_repository_impl.dart`, `transaction_repository_impl.dart`,
-      `budget_card.dart`.
+      `budget_card.dart`, `budget_list_view.dart`.
 
 - [x] **Test flaky** ("157 passed, 1 failed" muncul sesekali): semua file test
       database memakai `fintrack.db` yang sama padahal `flutter test` berjalan
@@ -442,9 +453,9 @@ Test yang belum ada:
       lain. Sekarang tiap isolate test memakai file sendiri lewat
       `AppDatabase.overrideDatabasePath()` (dipakai `dao_test_helper` dan
       `app_database_test`). — 2026-12-21
-- [ ] `BudgetNotifierService` sudah diuji lewat fake `NotificationService`
-      (lihat atas). `NotificationService` sendiri belum (butuh platform
-      channel; bisa diuji dengan fake `FlutterLocalNotificationsPlugin`).
+- [x] `BudgetNotifierService` sudah diuji lewat fake `NotificationService`
+      (lihat atas), dan `NotificationService` sendiri kini diuji dengan plugin
+      Android palsu (lihat atas). — 2026-12-21
 
 Catatan: `.github/workflows/diag.yml` bisa dipakai untuk membaca hasil
 `flutter analyze`/`flutter test` sebagai komentar commit — buat commit dengan
