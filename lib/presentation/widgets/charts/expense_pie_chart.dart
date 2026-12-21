@@ -134,10 +134,12 @@ class _ExpensePieChartState extends State<ExpensePieChart> {
               vertical: 6,
             ),
             decoration: BoxDecoration(
-              color: isTouched ? color.withValues(alpha: 0.1) : Colors.transparent,
+              color:
+                  isTouched ? color.withValues(alpha: 0.1) : Colors.transparent,
               borderRadius: BorderRadius.circular(8),
-              border:
-                  isTouched ? Border.all(color: color.withValues(alpha: 0.4)) : null,
+              border: isTouched
+                  ? Border.all(color: color.withValues(alpha: 0.4))
+                  : null,
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,

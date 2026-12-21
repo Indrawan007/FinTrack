@@ -22,6 +22,7 @@ class BudgetEntity extends Equatable {
   final String id;
   final String categoryId;
   final String? categoryName;
+
   /// Limit anggaran dalam rupiah utuh.
   final int limitAmount;
 

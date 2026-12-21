@@ -115,7 +115,8 @@ class _AddBudgetSheetState extends State<AddBudgetSheet> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         if (!_isEditing) ...[
-                          const SectionLabel(text: AppStrings.budgetCategoryLabel),
+                          const SectionLabel(
+                              text: AppStrings.budgetCategoryLabel),
                           const SizedBox(height: 10),
                           CategoryGrid(
                             selectedCategory: _selectedCategory,

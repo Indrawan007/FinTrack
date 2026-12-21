@@ -97,10 +97,8 @@ class BackupValidator {
       final tables = await inspection.rawQuery(
         "SELECT name FROM sqlite_master WHERE type = 'table'",
       );
-      final tableNames = tables
-          .map((row) => row['name'])
-          .whereType<String>()
-          .toSet();
+      final tableNames =
+          tables.map((row) => row['name']).whereType<String>().toSet();
       final missing = requiredTables.difference(tableNames);
 
       if (missing.isNotEmpty) {
@@ -133,9 +131,8 @@ class BackupValidator {
   /// Cek `PRAGMA integrity_check` pada file database yang sudah dibuka.
   static Future<bool> _isHealthy(Database db) async {
     final result = await db.rawQuery('PRAGMA integrity_check');
-    final message = result.isEmpty
-        ? ''
-        : '${result.first.values.first}'.toLowerCase();
+    final message =
+        result.isEmpty ? '' : '${result.first.values.first}'.toLowerCase();
     return message == 'ok';
   }
 

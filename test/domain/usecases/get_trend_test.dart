@@ -115,7 +115,8 @@ void main() {
           endDate: endOfToday,
         ),
       ).thenAnswer((_) async => {
-            startOfYear: const TransactionTotals(income: 500000, expense: 200000),
+            startOfYear:
+                const TransactionTotals(income: 500000, expense: 200000),
           });
 
       final points = await getTrend(DateRange.yearly);

@@ -32,7 +32,8 @@ abstract class BackupStrings {
   // === Validasi file ===
   static const String mustBeDbFile = 'File harus berformat .db';
   static const String fileTooSmall = 'File backup tidak valid (terlalu kecil)';
-  static const String notSqlite = 'File bukan merupakan database SQLite yang valid';
+  static const String notSqlite =
+      'File bukan merupakan database SQLite yang valid';
   static const String corruptFile = 'File backup rusak (integrity check gagal)';
   static const String noSchemaVersion =
       'File backup tidak memiliki versi skema yang valid';

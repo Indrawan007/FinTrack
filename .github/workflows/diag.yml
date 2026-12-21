@@ -58,23 +58,17 @@ jobs:
             echo '```'
           } > /tmp/report.md
 
-      - name: Format diff
+      - name: Format check
         run: |
           set +e
-          # `dart format` menulis ulang file; diff-nya dilampirkan ke komentar
-          # supaya bisa diterapkan lokal (tidak ada Dart SDK di mesin agen).
-          dart format . > /tmp/format.txt 2>&1
-          git diff --stat >> /tmp/format.txt
-          git diff > /tmp/format.diff
+          # Read-only: hanya melaporkan file yang belum `dart format`.
+          dart format --output=none --set-exit-if-changed . > /tmp/format.txt 2>&1
+          echo "EXIT:$?" >> /tmp/format.txt
           {
             echo
             echo "### dart format"
             echo '```'
             tail -25 /tmp/format.txt
-            echo '```'
-            echo "### diff format"
-            echo '```diff'
-            head -c 40000 /tmp/format.diff
             echo '```'
           } >> /tmp/report.md
 

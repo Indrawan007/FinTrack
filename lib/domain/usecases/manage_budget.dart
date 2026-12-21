@@ -59,9 +59,8 @@ class ManageBudget {
 
     return budgets.map((budget) {
       final categoryName = budget.categoryName;
-      final expensesForCategory = categoryName == null
-          ? null
-          : expensesByCategory[categoryName];
+      final expensesForCategory =
+          categoryName == null ? null : expensesByCategory[categoryName];
 
       if (expensesForCategory == null) {
         return budget.copyWith(spentAmount: 0);

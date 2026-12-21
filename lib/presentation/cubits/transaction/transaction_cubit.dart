@@ -117,7 +117,8 @@ class TransactionCubit extends Cubit<TransactionState> {
 
       if (isClosed) return;
       emit(
-        TransactionError(ErrorStrings.withDetail(ErrorStrings.loadTransaction, e)),
+        TransactionError(
+            ErrorStrings.withDetail(ErrorStrings.loadTransaction, e)),
       );
     }
   }
@@ -257,8 +258,9 @@ class TransactionCubit extends Cubit<TransactionState> {
 
       if (!isClosed) {
         emit(
-        TransactionError(ErrorStrings.withDetail(ErrorStrings.deleteTransaction, e)),
-      );
+          TransactionError(
+              ErrorStrings.withDetail(ErrorStrings.deleteTransaction, e)),
+        );
       }
     }
   }

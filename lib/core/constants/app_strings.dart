@@ -81,8 +81,7 @@ abstract class AppStrings {
   // === Budget (UI) ===
   static const String editBudget = 'Edit Anggaran';
   static const String editBudgetSub = 'Perbarui anggaran yang ada';
-  static const String addBudgetSub =
-      'Tetapkan batas pengeluaran per kategori';
+  static const String addBudgetSub = 'Tetapkan batas pengeluaran per kategori';
   static const String budgetCategoryLabel = 'Kategori Pengeluaran';
   static const String budgetLimitLabel = 'Batas Anggaran';
   static const String budgetRangeLabel = 'Rentang Waktu';
@@ -191,7 +190,8 @@ abstract class AppStrings {
   static const String perWeek = 'Per Minggu';
   static const String perDay = 'Per Hari';
   static const String budgetExpiredTitle = 'Anggaran Berakhir';
-  static String budgetExpiredCount(int count) => '$count anggaran telah selesai';
+  static String budgetExpiredCount(int count) =>
+      '$count anggaran telah selesai';
   static const String understoodThanks = 'Mengerti, Terima Kasih!';
   static const String noteHint = 'Contoh: Makan siang di kantin';
 
@@ -199,7 +199,8 @@ abstract class AppStrings {
   static const String requiredField = 'Field ini wajib diisi';
   static const String invalidAmount = 'Masukkan jumlah yang valid';
   static const String amountMustBePositive = 'Jumlah harus lebih dari 0';
-  static const String selectCategoryFirst = '⚠️  Pilih kategori terlebih dahulu';
+  static const String selectCategoryFirst =
+      '⚠️  Pilih kategori terlebih dahulu';
   static const String amountRequired = 'Jumlah wajib diisi';
   static const String amountTooLarge = 'Jumlah terlalu besar';
   static const String nameRequired = 'Nama wajib diisi';

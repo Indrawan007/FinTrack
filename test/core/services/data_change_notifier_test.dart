@@ -42,6 +42,7 @@ void main() {
     // di isolate test ini.
     notifier.dispose();
 
-    expect(() => notifier.notify(DataChangeType.transactionDeleted), returnsNormally);
+    expect(() => notifier.notify(DataChangeType.transactionDeleted),
+        returnsNormally);
   });
 }

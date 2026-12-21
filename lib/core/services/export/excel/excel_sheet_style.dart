@@ -14,27 +14,27 @@ abstract class ExcelSheetStyle {
 
   /// Header tabel: teks putih tebal di atas warna primary.
   static CellStyle header() => CellStyle(
-    bold: true,
-    horizontalAlign: HorizontalAlign.Center,
-    backgroundColorHex: primary,
-    fontColorHex: white,
-  );
+        bold: true,
+        horizontalAlign: HorizontalAlign.Center,
+        backgroundColorHex: primary,
+        fontColorHex: white,
+      );
 
   /// Judul besar (dipakai sheet ringkasan).
   static CellStyle title() => CellStyle(
-    bold: true,
-    fontSize: 16,
-    fontColorHex: dark,
-  );
+        bold: true,
+        fontSize: 16,
+        fontColorHex: dark,
+      );
 
   /// Label tebal tanpa warna.
   static CellStyle label() => CellStyle(bold: true);
 
   /// Angka tebal berwarna (pemasukan/pengeluaran).
   static CellStyle amount(ExcelColor color) => CellStyle(
-    bold: true,
-    fontColorHex: color,
-  );
+        bold: true,
+        fontColorHex: color,
+      );
 
   /// Mengisi nilai (dan opsional style) satu cell.
   static void set(

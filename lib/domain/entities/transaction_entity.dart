@@ -7,6 +7,7 @@ import 'package:fintrack/core/constants/app_enums.dart';
 /// termasuk jumlah, kategori, catatan, dan tanggal.
 class TransactionEntity extends Equatable {
   final String id;
+
   /// Nominal dalam rupiah utuh (tanpa desimal).
   final int amount;
   final TransactionType type;

@@ -50,12 +50,10 @@ abstract class PdfTransactionTable {
               final index = entry.key;
               final tx = entry.value;
               final isIncome = tx.type == TransactionType.income;
-              final amountColor = isIncome
-                  ? PdfReportStyle.income
-                  : PdfReportStyle.expense;
-              final rowBg = index.isEven
-                  ? PdfReportStyle.lightGray
-                  : PdfColors.white;
+              final amountColor =
+                  isIncome ? PdfReportStyle.income : PdfReportStyle.expense;
+              final rowBg =
+                  index.isEven ? PdfReportStyle.lightGray : PdfColors.white;
 
               return pw.TableRow(
                 decoration: pw.BoxDecoration(color: rowBg),
@@ -67,9 +65,7 @@ abstract class PdfTransactionTable {
                   PdfReportStyle.dataCell(tx.categoryName ?? '-'),
                   PdfReportStyle.dataCell(tx.note.isEmpty ? '-' : tx.note),
                   PdfReportStyle.dataCell(
-                    isIncome
-                        ? ExportStrings.typeIn
-                        : ExportStrings.typeOut,
+                    isIncome ? ExportStrings.typeIn : ExportStrings.typeOut,
                     textColor: amountColor,
                   ),
                   PdfReportStyle.dataCell(

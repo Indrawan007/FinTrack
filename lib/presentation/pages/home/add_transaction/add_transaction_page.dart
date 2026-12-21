@@ -100,8 +100,7 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
     if (_selectedCategory != null) return;
     if (state is! CategoryLoaded) return;
 
-    final match =
-        state.categories.where((cat) => cat.id == initial.categoryId);
+    final match = state.categories.where((cat) => cat.id == initial.categoryId);
     if (match.isEmpty) return;
 
     if (mounted) {

@@ -130,7 +130,8 @@ class SettingsPage extends StatelessWidget {
         name: 'SettingsPage',
       );
       if (context.mounted) {
-        _showErrorSnackbar(context, '${AppStrings.exportFailed}: ${e.toString()}');
+        _showErrorSnackbar(
+            context, '${AppStrings.exportFailed}: ${e.toString()}');
       }
     }
   }
@@ -169,7 +170,8 @@ class SettingsPage extends StatelessWidget {
         name: 'SettingsPage',
       );
       if (context.mounted) {
-        _showErrorSnackbar(context, '${AppStrings.exportFailed}: ${e.toString()}');
+        _showErrorSnackbar(
+            context, '${AppStrings.exportFailed}: ${e.toString()}');
       }
     }
   }

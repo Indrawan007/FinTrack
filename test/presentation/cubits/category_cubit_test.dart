@@ -120,7 +120,9 @@ void main() {
 
     test('reload memakai filter terakhir', () async {
       final fake = FakeManageCategory(
-        categories: [category(id: 'c2', name: 'Gaji', type: TransactionType.income)],
+        categories: [
+          category(id: 'c2', name: 'Gaji', type: TransactionType.income)
+        ],
       );
       final cubit = CategoryCubit(manageCategory: fake);
 
