@@ -8,6 +8,7 @@ import 'package:fintrack/domain/entities/category_entity.dart';
 import 'package:fintrack/domain/usecases/manage_budget.dart';
 import 'package:fintrack/domain/usecases/manage_category.dart';
 import 'package:fintrack/presentation/cubits/budget/budget_cubit.dart';
+import 'package:fintrack/presentation/cubits/budget/budget_state.dart';
 import 'package:fintrack/presentation/cubits/category/category_cubit.dart';
 import 'package:fintrack/presentation/pages/budget/budget_page.dart';
 import 'package:fintrack/presentation/pages/budget/widgets/add_budget_sheet.dart';
@@ -46,14 +47,8 @@ BudgetEntity budget({
 }
 
 class _FakeManageBudget implements ManageBudget {
-  _FakeManageBudget({
-    this.budgets = const [],
-    this.expired = const [],
-    this.error,
-  });
-
-  List<BudgetEntity> budgets;
-  List<BudgetEntity> expired;
+  List<BudgetEntity> budgets = const [];
+  List<BudgetEntity> expired = const [];
   Object? error;
   final List<String> deletedIds = [];
 
@@ -76,8 +71,7 @@ class _FakeManageBudget implements ManageBudget {
   }
 
   @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      super.noSuchMethod(invocation);
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _FakeCategoryManager implements ManageCategory {
@@ -93,8 +87,7 @@ class _FakeCategoryManager implements ManageCategory {
       ];
 
   @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      super.noSuchMethod(invocation);
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _FakeNotificationService implements NotificationService {
@@ -102,8 +95,7 @@ class _FakeNotificationService implements NotificationService {
   Future<bool> requestPermissionOnce() async => true;
 
   @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      super.noSuchMethod(invocation);
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _FakeBudgetNotifier implements BudgetNotifierService {
@@ -117,8 +109,7 @@ class _FakeBudgetNotifier implements BudgetNotifierService {
   Future<void> checkAllBudgets() async => checks++;
 
   @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      super.noSuchMethod(invocation);
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 void main() {

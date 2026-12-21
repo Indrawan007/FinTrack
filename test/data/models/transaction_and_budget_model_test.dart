@@ -1,6 +1,6 @@
+import 'package:fintrack/core/constants/app_enums.dart';
 import 'package:fintrack/data/models/budget_model.dart';
 import 'package:fintrack/data/models/transaction_model.dart';
-import 'package:fintrack/core/constants/app_enums.dart';
 import 'package:fintrack/domain/entities/budget_entity.dart';
 import 'package:fintrack/domain/entities/transaction_entity.dart';
 import 'package:flutter_test/flutter_test.dart';
