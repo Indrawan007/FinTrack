@@ -264,19 +264,26 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       seluruh file diformat (165 file, 0 berubah). — 2026-12-21
 - [x] **Publikasikan coverage**: `flutter test --coverage` + ringkasan angka
       line coverage di halaman job + artifact `coverage-lcov` (7 hari).
-      Angka per 2026-12-21: **73,6% baris (2867/3895)** — naik dari 72,4%
-      (2818/3893), 55,1%, dan 46,0% sebelumnya, setelah test backup/export,
-      widget test empat halaman, dan test `NotificationService` ditambahkan.
+      Angka per 2026-12-21: **81,1% baris (3162/3898)** — naik dari 73,6%
+      (2867/3895), 72,4%, 55,1%, dan 46,0% sebelumnya, setelah test
+      backup/export, widget test halaman, `NotificationService`, widget
+      anggaran, dan test kedua repository ditambahkan.
 - [x] **Ambang coverage minimum**: langkah `Gate coverage` di `ci.yml`
-      memasang `MIN_COVERAGE` — 55% saat dipasang, dinaikkan ke **70%** setelah
-      widget test halaman dan `NotificationService` masuk (angka aktual 73,6%).
+      memasang `MIN_COVERAGE` — 55% saat dipasang, lalu 70%, dan kini **80%**
+      setelah widget anggaran + test repository masuk (angka aktual 81,1%).
       Build gagal bila `lcov.info` tidak dibuat atau line coverage di bawah
       ambang. Naikkan bertahap mengikuti bertambahnya test. — 2026-12-21
-- [ ] **Celah coverage terbesar** (0% per 2026-12-21, setelah test backup/
-      export, widget test halaman, dan `NotificationService`):
-      `migrations/budgets_v3_migration.dart`, `category_repository_impl.dart`,
-      `transaction_repository_impl.dart`, `budget_card.dart`, dan
-      `budget_list_view.dart` (file >20 baris dengan cakupan 0%).
+- [x] **Celah coverage terbesar** ditutup: `category_repository_impl` dan
+      `transaction_repository_impl` (10 + 7 kasus lewat DAO + SQLite ffi
+      sungguhan, bukan fake), serta `budget_card` / `budget_list_view` /
+      `EmptyBudgetState` (10 widget test: badge hampir/melewati batas, sisa
+      hari vs `Berakhir`, label `Kategori` saat nama kosong, banner jumlah
+      anggaran bermasalah, callback edit/hapus dari menu titik-tiga).
+      — 2026-12-21
+- [ ] **Celah coverage terbesar** (0% per 2026-12-21):
+      `migrations/budgets_v3_migration.dart`,
+      `pages/home/widgets/see_all_transactions_card.dart`, dan
+      `widgets/budget_summary_dialog.dart` (file >20 baris dengan cakupan 0%).
 - [x] **15 `use_key_in_widget_constructors`**: semua widget publik di
       `pages/budget/widgets/` (`AmountInput`, `CategoryGrid`, `CategoryTile`,
       `CategoryInfoCard`, `DateRangePicker`, `DateCard`, `QuickRangePresets`,
@@ -443,9 +450,11 @@ Test yang belum ada:
       notifikasi. `NotificationService.resetForTesting()` ditambahkan karena
       service ini singleton sehingga status inisialisasi harus direset tiap
       kasus. — 2026-12-21
+- [x] Widget `BudgetCard`/`BudgetListView`/`EmptyBudgetState` — 10 kasus,
+      sekaligus memindahkan teks `"<spent> dari <limit>"` yang masih hardcode
+      ke `AppStrings.budgetSpentOf`. — 2026-12-21
 - [ ] File yang cakupannya masih 0%: `budgets_v3_migration.dart`,
-      `category_repository_impl.dart`, `transaction_repository_impl.dart`,
-      `budget_card.dart`, `budget_list_view.dart`.
+      `see_all_transactions_card.dart`, `budget_summary_dialog.dart`.
 
 - [x] **Test flaky** ("157 passed, 1 failed" muncul sesekali): semua file test
       database memakai `fintrack.db` yang sama padahal `flutter test` berjalan
