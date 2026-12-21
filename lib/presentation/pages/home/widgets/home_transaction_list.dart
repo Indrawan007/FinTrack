@@ -113,10 +113,10 @@ class HomeTransactionList extends StatelessWidget {
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: const Text(AppStrings.transactionDeleted),
+          content: Text(AppStrings.transactionDeleted),
           behavior: SnackBarBehavior.floating,
           backgroundColor: AppColors.income,
-          duration: const Duration(seconds: 2),
+          duration: Duration(seconds: 2),
         ),
       );
     }
