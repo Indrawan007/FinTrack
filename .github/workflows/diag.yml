@@ -50,6 +50,10 @@ jobs:
             echo '```'
             grep 'info •' /tmp/analyze.txt | grep -oE '• [a-z_]+$' | sort | uniq -c | sort -rn
             echo '```'
+            echo "**Daftar info (dipakai untuk perbaikan)**"
+            echo '```'
+            grep 'info •' /tmp/analyze.txt | sed -E 's/^ +//' | cut -c1-200
+            echo '```'
           } > /tmp/report.md
 
       - name: Test
