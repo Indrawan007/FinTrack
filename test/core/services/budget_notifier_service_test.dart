@@ -66,20 +66,24 @@ void main() {
   late _FakeManageBudget manageBudget;
   late _FakeNotificationService notificationService;
 
-  setUp(() async {
+  // `BudgetNotifierService` singleton dan `initialize()` hanya jalan sekali
+  // per isolate, jadi fake dipasang di `setUpAll`; tiap test hanya mereset
+  // isi fake tersebut.
+  setUpAll(() async {
     SharedPreferences.setMockInitialValues({});
     manageBudget = _FakeManageBudget();
     notificationService = _FakeNotificationService();
 
-    // Singleton: `initialize` hanya benar-benar jalan sekali per isolate,
-    // jadi fake dipasang sekali di setUp pertama dan daftar anggaran
-    // diubah lewat `manageBudget.budgets`.
     await BudgetNotifierService().initialize(
       manageBudget: manageBudget,
       notificationService: notificationService,
     );
-    await BudgetNotifierService().resetAllFlags();
+  });
+
+  setUp(() async {
+    manageBudget.budgets = [];
     notificationService.warnings.clear();
+    await BudgetNotifierService().resetAllFlags();
   });
 
   test('anggaran melebihi limit memicu notifikasi "over" sekali', () async {
