@@ -86,8 +86,10 @@ class BudgetCard extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                '${CurrencyFormatter.format(budget.spentAmount)} '
-                'dari ${CurrencyFormatter.format(budget.limitAmount)}',
+                AppStrings.budgetSpentOf(
+                  CurrencyFormatter.format(budget.spentAmount),
+                  CurrencyFormatter.format(budget.limitAmount),
+                ),
                 style: theme.textTheme.bodyMedium?.copyWith(fontSize: 12),
               ),
             ],

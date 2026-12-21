@@ -103,6 +103,10 @@ abstract class AppStrings {
   /// `"67,4% digunakan"` untuk progress anggaran.
   static String budgetUsedPercent(String percent) => '$percent% digunakan';
 
+  /// `"Rp 250.000 dari Rp 500.000"` pada kartu anggaran.
+  static String budgetSpentOf(String spent, String limit) =>
+      '$spent dari $limit';
+
   /// `"Lebih: Rp 50.000"` saat pemakaian melewati limit.
   static String budgetOverAmount(String amount) => 'Lebih: $amount';
 
