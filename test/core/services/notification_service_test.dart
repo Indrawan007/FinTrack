@@ -45,7 +45,7 @@ class _FakeNotificationPlugin extends AndroidFlutterLocalNotificationsPlugin {
     required AndroidInitializationSettings settings,
     DidReceiveNotificationResponseCallback? onDidReceiveNotificationResponse,
     DidReceiveBackgroundNotificationResponseCallback?
-    onDidReceiveBackgroundNotificationResponse,
+        onDidReceiveBackgroundNotificationResponse,
   }) async {
     initializeCalls++;
     onResponse = onDidReceiveNotificationResponse;
@@ -253,7 +253,7 @@ void main() {
   test('callback notifikasi dari plugin bisa dipanggil tanpa error', () async {
     await service.initialize();
 
-    final response = const NotificationResponse(
+    const response = NotificationResponse(
       notificationResponseType: NotificationResponseType.selectedNotification,
       id: 7,
     );
