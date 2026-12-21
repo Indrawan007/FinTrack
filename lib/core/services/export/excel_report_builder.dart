@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:excel/excel.dart';
 import 'package:fintrack/core/constants/app_enums.dart';
+import 'package:fintrack/core/constants/export_strings.dart';
 import 'package:fintrack/domain/usecases/get_summary.dart';
 import 'package:intl/intl.dart';
 
@@ -61,7 +62,7 @@ class ExcelReportBuilder {
     required List<TransactionEntity> transactions,
     required FinancialSummary summary,
   }) {
-    final sheet = excel['Transaksi'];
+    final sheet = excel[ExportStrings.sheetTransactions];
 
     // ── Cell Styles ──
     final headerStyle = CellStyle(
@@ -87,12 +88,12 @@ class ExcelReportBuilder {
 
     // ── Header Row (Row 0) ──
     const headers = [
-      'No',
-      'Tanggal',
-      'Kategori',
-      'Jenis',
-      'Catatan',
-      'Jumlah (Rp)',
+      ExportStrings.colNumber,
+      ExportStrings.colDate,
+      ExportStrings.colCategory,
+      ExportStrings.colType,
+      ExportStrings.colNote,
+      ExportStrings.colAmountRp,
     ];
     for (int col = 0; col < headers.length; col++) {
       final cell = sheet.cell(
@@ -134,7 +135,11 @@ class ExcelReportBuilder {
         sheet,
         3,
         row,
-        TextCellValue(isIncome ? 'Pemasukan' : 'Pengeluaran'),
+        TextCellValue(
+          isIncome
+              ? ExportStrings.typeIncome
+              : ExportStrings.typeExpense,
+        ),
         style: rowStyle,
       );
       _setCellValue(
@@ -160,7 +165,7 @@ class ExcelReportBuilder {
       sheet,
       4,
       totalRow,
-      TextCellValue('TOTAL PEMASUKAN'),
+      TextCellValue(ExportStrings.totalIncomeUpper),
       style: totalLabelStyle,
     );
     _setCellValue(
@@ -175,7 +180,7 @@ class ExcelReportBuilder {
       sheet,
       4,
       totalRow + 1,
-      TextCellValue('TOTAL PENGELUARAN'),
+      TextCellValue(ExportStrings.totalExpenseUpper),
       style: totalLabelStyle,
     );
     _setCellValue(
@@ -190,7 +195,7 @@ class ExcelReportBuilder {
       sheet,
       4,
       totalRow + 2,
-      TextCellValue('SALDO BERSIH'),
+      TextCellValue(ExportStrings.balanceUpper),
       style: totalLabelStyle,
     );
 
@@ -216,7 +221,7 @@ class ExcelReportBuilder {
     required FinancialSummary summary,
     required String period,
   }) {
-    final sheet = excel['Ringkasan'];
+    final sheet = excel[ExportStrings.sheetSummary];
 
     // ── Styles ──
     final titleStyle = CellStyle(
@@ -249,15 +254,17 @@ class ExcelReportBuilder {
       sheet,
       0,
       0,
-      TextCellValue('LAPORAN KEUANGAN FINTRACK'),
+      TextCellValue(ExportStrings.reportTitleUpper),
       style: titleStyle,
     );
-    _setCellValue(sheet, 0, 1, TextCellValue('Periode: $period'));
+    _setCellValue(sheet, 0, 1, TextCellValue(ExportStrings.period(period)));
     _setCellValue(
       sheet,
       0,
       2,
-      TextCellValue('Dibuat: ${_dateTimeFormat.format(DateTime.now())}'),
+      TextCellValue(
+        ExportStrings.createdAt(_dateTimeFormat.format(DateTime.now())),
+      ),
     );
 
     // ── Section: Ringkasan Utama (baris 4-7) ──
@@ -265,14 +272,14 @@ class ExcelReportBuilder {
       sheet,
       0,
       4,
-      TextCellValue('KETERANGAN'),
+      TextCellValue(ExportStrings.descriptionHeader),
       style: sectionHeaderStyle,
     );
     _setCellValue(
       sheet,
       1,
       4,
-      TextCellValue('NOMINAL (Rp)'),
+      TextCellValue(ExportStrings.amountHeaderRp),
       style: sectionHeaderStyle,
     );
 
@@ -280,7 +287,7 @@ class ExcelReportBuilder {
       sheet,
       0,
       5,
-      TextCellValue('Total Pemasukan'),
+      TextCellValue(ExportStrings.totalIncome),
       style: labelStyle,
     );
     _setCellValue(
@@ -295,7 +302,7 @@ class ExcelReportBuilder {
       sheet,
       0,
       6,
-      TextCellValue('Total Pengeluaran'),
+      TextCellValue(ExportStrings.totalExpense),
       style: labelStyle,
     );
     _setCellValue(
@@ -310,7 +317,7 @@ class ExcelReportBuilder {
       sheet,
       0,
       7,
-      TextCellValue('Saldo Bersih'),
+      TextCellValue(ExportStrings.balance),
       style: labelStyle,
     );
     final balanceStyle = CellStyle(
@@ -330,21 +337,21 @@ class ExcelReportBuilder {
       sheet,
       0,
       9,
-      TextCellValue('KATEGORI PENGELUARAN'),
+      TextCellValue(ExportStrings.expenseCategoryHeader),
       style: sectionHeaderStyle,
     );
     _setCellValue(
       sheet,
       1,
       9,
-      TextCellValue('NOMINAL (Rp)'),
+      TextCellValue(ExportStrings.amountHeaderRp),
       style: sectionHeaderStyle,
     );
     _setCellValue(
       sheet,
       2,
       9,
-      TextCellValue('PERSENTASE'),
+      TextCellValue(ExportStrings.percentageHeader),
       style: sectionHeaderStyle,
     );
 
@@ -379,7 +386,7 @@ class ExcelReportBuilder {
         sheet,
         0,
         currentRow + 1,
-        TextCellValue('TOTAL'),
+        TextCellValue(ExportStrings.totalRow),
         style: CellStyle(bold: true),
       );
       _setCellValue(

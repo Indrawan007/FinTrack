@@ -146,6 +146,10 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       `setting_card`, `theme_toggle_card`. Field `trailing` di kartu pengaturan
       dihapus karena selalu `null`. — 2026-12-21
 
+- [x] **Teks hardcode di dokumen ekspor** → `core/constants/export_strings.dart`
+      (`ExportStrings`), dipakai bersama PDF & Excel: judul laporan, nama kolom,
+      label total, footer, dan nomor halaman. — 2026-12-21
+
 ## P3 — test, CI, packaging
 
 - [x] **Test layer data** (DAO/SQLite) dengan `sqflite_common_ffi`.

@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:fintrack/core/constants/app_enums.dart';
+import 'package:fintrack/core/constants/export_strings.dart';
 import 'package:fintrack/domain/usecases/get_summary.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
@@ -90,7 +91,7 @@ class PdfReportBuilder {
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
               pw.Text(
-                'FinTrack',
+                ExportStrings.appName,
                 style: pw.TextStyle(
                   color: PdfColors.white,
                   fontSize: 26,
@@ -99,7 +100,7 @@ class PdfReportBuilder {
               ),
               pw.SizedBox(height: 4),
               pw.Text(
-                'Laporan Keuangan',
+                ExportStrings.reportTitle,
                 style: const pw.TextStyle(
                   color: PdfColors.white,
                   fontSize: 13,
@@ -120,7 +121,9 @@ class PdfReportBuilder {
               ),
               pw.SizedBox(height: 4),
               pw.Text(
-                'Dicetak: ${_dateTimeFormat.format(DateTime.now())}',
+                ExportStrings.printedAt(
+                  _dateTimeFormat.format(DateTime.now()),
+                ),
                 style: const pw.TextStyle(
                   color: PdfColors.white,
                   fontSize: 10,
@@ -139,7 +142,7 @@ class PdfReportBuilder {
       children: [
         pw.Expanded(
           child: _buildSummaryCard(
-            label: 'Total Pemasukan',
+            label: ExportStrings.totalIncome,
             amount: summary.totalIncome,
             color: _incomeColor,
           ),
@@ -147,7 +150,7 @@ class PdfReportBuilder {
         pw.SizedBox(width: 12),
         pw.Expanded(
           child: _buildSummaryCard(
-            label: 'Total Pengeluaran',
+            label: ExportStrings.totalExpense,
             amount: summary.totalExpense,
             color: _expenseColor,
           ),
@@ -155,7 +158,7 @@ class PdfReportBuilder {
         pw.SizedBox(width: 12),
         pw.Expanded(
           child: _buildSummaryCard(
-            label: 'Saldo Bersih',
+            label: ExportStrings.balance,
             amount: summary.balance,
             color: summary.balance >= 0 ? _incomeColor : _expenseColor,
           ),
@@ -205,7 +208,7 @@ class PdfReportBuilder {
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
         pw.Text(
-          'Daftar Transaksi (${transactions.length} transaksi)',
+          ExportStrings.transactionListHeader(transactions.length),
           style: pw.TextStyle(
             fontSize: 15,
             fontWeight: pw.FontWeight.bold,
@@ -230,12 +233,12 @@ class PdfReportBuilder {
             pw.TableRow(
               decoration: pw.BoxDecoration(color: _primaryColor),
               children: [
-                _headerCell('No'),
-                _headerCell('Tanggal'),
-                _headerCell('Kategori'),
-                _headerCell('Catatan'),
-                _headerCell('Jenis'),
-                _headerCell('Jumlah'),
+                _headerCell(ExportStrings.colNumber),
+                _headerCell(ExportStrings.colDate),
+                _headerCell(ExportStrings.colCategory),
+                _headerCell(ExportStrings.colNote),
+                _headerCell(ExportStrings.colType),
+                _headerCell(ExportStrings.colAmount),
               ],
             ),
             ...transactions.asMap().entries.map((entry) {
@@ -253,7 +256,9 @@ class PdfReportBuilder {
                   _dataCell(tx.categoryName ?? '-'),
                   _dataCell(tx.note.isEmpty ? '-' : tx.note),
                   _dataCell(
-                    isIncome ? 'Masuk' : 'Keluar',
+                    isIncome
+                        ? ExportStrings.typeIn
+                        : ExportStrings.typeOut,
                     textColor: amountColor,
                   ),
                   _dataCell(
@@ -284,11 +289,11 @@ class PdfReportBuilder {
         mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
         children: [
           pw.Text(
-            'FinTrack - Laporan Keuangan Offline',
+            ExportStrings.footer,
             style: const pw.TextStyle(color: PdfColors.grey, fontSize: 9),
           ),
           pw.Text(
-            'Halaman ${context.pageNumber} dari ${context.pagesCount}',
+            ExportStrings.pageOf(context.pageNumber, context.pagesCount),
             style: const pw.TextStyle(color: PdfColors.grey, fontSize: 9),
           ),
         ],

@@ -188,6 +188,10 @@ tiap format punya file sendiri:
 | `lib/core/services/export/pdf_report_builder.dart` | header, kartu ringkasan, tabel transaksi, footer PDF |
 | `lib/core/services/export/excel_report_builder.dart` | sheet "Transaksi" + sheet "Ringkasan" (.xlsx) |
 
+Teks yang tercetak di dokumen (judul, nama kolom, footer, kalimat "Dicetak: …")
+ada di `lib/core/constants/export_strings.dart`, dipakai bersama kedua builder
+supaya judul kolom tidak berbeda antar format.
+
 ### Navigasi
 
 Navigasi memakai `Navigator` bawaan Flutter dengan `IndexedStack` untuk 5 tab
