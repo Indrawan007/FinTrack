@@ -502,6 +502,26 @@ Test yang belum ada:
       (lihat atas), dan `NotificationService` sendiri kini diuji dengan plugin
       Android palsu (lihat atas). — 2026-12-21
 
+## Audit mendalam (2026-12-21)
+
+Audit ulang seluruh repo setelah rangkaian perbaikan sebelumnya ada di
+`docs/AUDIT-2026-12-21.md` (25 temuan: P0 data/rilis, P1 bug & keamanan,
+P2 kualitas, P3 polish, plus daftar bagian yang sudah baik). Ringkasnya:
+
+- [ ] **P0:** backup tanpa checkpoint WAL, restore tanpa membersihkan
+      `-wal`/`-shm`, simpan tanpa penjagaan double-tap, `versionCode` dari
+      `local.properties`.
+- [ ] **P1:** `FileProvider` mengekspos seluruh external storage, `allowBackup`
+      default `true`, detail exception tampil di UI, `loadMore` memakai state
+      basi, spinner penuh tiap reload, pemakaian anggaran dicocokkan lewat
+      nama kategori, fitur pengingat setengah jadi.
+- [ ] **P2:** dead code (`LoadingOverlay`, `Validator`,
+      `getLastBackupInfo`, `timeProgress`), dependency tak terpakai
+      (`printing`, `cupertino_icons`, `integration_test`), teks di luar
+      `AppStrings`, key anti-spam notifikasi tanpa pruning, matematika preset
+      tanggal, DB belum memoize + tanpa `onDowngrade`, komentar `✅` sisa,
+      dokumen usang, iOS vs Android (orientasi).
+
 Catatan: `.github/workflows/diag.yml` bisa dipakai untuk membaca hasil
 `flutter analyze`/`flutter test` sebagai komentar commit — buat commit dengan
 `[diag]` di pesannya.
