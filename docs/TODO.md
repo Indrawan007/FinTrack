@@ -264,13 +264,15 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       seluruh file diformat (165 file, 0 berubah). — 2026-12-21
 - [x] **Publikasikan coverage**: `flutter test --coverage` + ringkasan angka
       line coverage di halaman job + artifact `coverage-lcov` (7 hari).
-      Angka awal (2026-12-21): **46.0% baris (1787/3885)**. — 2026-12-21
-- [ ] **Ambang coverage minimum** belum dipasang. Usulan: gate `>= 45%` (sedikit
-      di bawah angka sekarang) supaya tidak langsung merah, lalu naikkan
-      bertahap setelah `ExportService`/PDF/Excel punya test.
-- [ ] **Celah coverage terbesar** (0% per 2026-12-21): `backup_service.dart` dan
-      seluruh `export/pdf/*` + `export/excel/*` — semua berkas yang menyusun
-      dokumen/backup. Inilah target test berikutnya.
+      Angka per 2026-12-21: **55.1% baris (2146/3893)** — naik dari 46.0%
+      setelah test backup/export ditambahkan.
+- [ ] **Ambang coverage minimum** belum dipasang. Usulan: gate `>= 55%`
+      (sedikit di bawah angka sekarang) supaya tidak langsung merah, lalu
+      naikkan bertahap.
+- [ ] **Celah coverage terbesar** (0% per 2026-12-21, setelah backup/export
+      diuji): `notification_service.dart` (butuh fake platform channel),
+      `migrations/budgets_v3_migration.dart`, `category_repository_impl.dart`,
+      `transaction_repository_impl.dart`, dan `category_detail_list.dart`.
 - [x] **15 `use_key_in_widget_constructors`**: semua widget publik di
       `pages/budget/widgets/` (`AmountInput`, `CategoryGrid`, `CategoryTile`,
       `CategoryInfoCard`, `DateRangePicker`, `DateCard`, `QuickRangePresets`,
@@ -400,8 +402,19 @@ Test yang belum ada:
       karena service ini singleton. — 2026-12-21
 - [x] Widget test `ExpensePieChart` (pesan kosong, legend tampil/hidden).
       — 2026-12-21
-- [ ] Masih belum ada test: `ExportService`/`ExportStrings` dan widget test
-      `summary_page` / `history_page` / `settings_page` / `analytics_page`.
+- [x] `BackupService` — 7 kasus: database belum ada, backup sehat (nama file
+      `FinTrack_Backup_YYYY-MM-DD_HHmm.db` + share dipanggil), salinan rusak
+      tidak dibagikan, batal memilih file, file tidak valid tidak menimpa DB,
+      restore sukses (DB ditutup lebih dulu), dan `getLastBackupInfo`.
+      Folder/picker/share dibuat bisa diinjeksi lewat konstruktor. — 2026-12-21
+- [x] `ExportService` + PDF/Excel: `exportToExcel`/`exportToPdf` menulis file
+      dengan nama berperiode lalu memanggil share (subject/teks diverifikasi);
+      `ExcelReportBuilder` diperiksa dengan membaca ulang byte (`decodeBytes`);
+      `PdfReportBuilder` diperiksa header `%PDF-`/`%%EOF`, termasuk tanpa
+      transaksi (sekaligus membuktikan font aset ikut terpakai). — 2026-12-21
+- [ ] Masih belum ada test: widget test `summary_page` / `history_page` /
+      `settings_page` / `analytics_page`, dan `NotificationService` (butuh
+      fake `FlutterLocalNotificationsPlugin`).
 
 - [x] **Test flaky** ("157 passed, 1 failed" muncul sesekali): semua file test
       database memakai `fintrack.db` yang sama padahal `flutter test` berjalan

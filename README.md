@@ -294,7 +294,7 @@ AppLogger.error('gagal simpan', error: e);      // tetap tercatat di release
 1. **Analyze & Test** — `flutter pub get`, `flutter analyze` (tanpa
    `--no-fatal-infos`/`--no-fatal-warnings`), `dart format
    --set-exit-if-changed .`, lalu `flutter test --coverage`. Ringkasan angka
-   line coverage ditulis ke halaman job (saat ini **46%** baris), dan
+   line coverage ditulis ke halaman job (saat ini **55%** baris), dan
    `coverage/lcov.info` diunggah sebagai artifact (disimpan 7 hari).
 2. **Build APK (release)** — hanya jalan bila job pertama hijau. Memakai JDK 21
    (Gradle 9.5 belum mendukung Java 25), dan menghasilkan artifact
@@ -348,8 +348,9 @@ Daftar lengkap (dengan prioritas dan lokasi file) ada di
   dan `app_database.dart` sudah dipecah.)
 - **Test** sudah menyentuh util, entity, usecase, DAO/SQLite (lewat
   `sqflite_common_ffi`), kelima cubit, tiga halaman, `BackupValidator`,
-  `PreferenceService`, `DataChangeNotifier`, `BudgetNotifierService`, dan
-  chart `ExpensePieChart` (166 test). Tiap file test database memakai file SQLite sendiri
+  `PreferenceService`, `DataChangeNotifier`, `BudgetNotifierService`,
+  `BackupService`, `ExportService` (PDF & Excel), dan chart `ExpensePieChart`
+  (182 test). Tiap file test database memakai file SQLite sendiri
   (`AppDatabase.overrideDatabasePath`) karena test berjalan paralel.
   `BudgetNotifierService` diuji lewat fake `NotificationService`; belum ada
   test untuk `NotificationService` sendiri (butuh platform channel) dan
