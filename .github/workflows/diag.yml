@@ -83,6 +83,19 @@ jobs:
             echo '```'
           } >> /tmp/report.md
 
+      - name: Format diff (sementara)
+        run: |
+          set +e
+          dart format . > /tmp/format_full.txt 2>&1
+          git diff > /tmp/format.diff
+          {
+            echo
+            echo "### diff format"
+            echo '```diff'
+            head -c 80000 /tmp/format.diff
+            echo '```'
+          } >> /tmp/report.md
+
       - name: Test
         run: |
           set +e
