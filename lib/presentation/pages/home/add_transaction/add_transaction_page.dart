@@ -11,13 +11,13 @@ import 'package:fintrack/presentation/cubits/category/category_cubit.dart';
 import 'package:fintrack/presentation/cubits/category/category_state.dart';
 import 'package:fintrack/presentation/cubits/transaction/transaction_cubit.dart';
 import 'package:fintrack/presentation/widgets/custom_text_field.dart';
-import 'package:fintrack/presentation/widgets/icon_mapper.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../../domain/entities/category_entity.dart';
+import 'widgets/category_chip.dart';
 import '../../../../domain/entities/transaction_entity.dart';
 
 /// Halaman tambah **atau** edit transaksi.
@@ -480,7 +480,7 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
         children: filteredCategories.map((category) {
           final isSelected = _selectedCategory?.id == category.id;
 
-          return _CategoryChip(
+          return CategoryChip(
             category: category,
             isSelected: isSelected,
             activeColor: activeColor,
@@ -569,82 +569,6 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
           setState(() => _selectedDate = picked);
         }
       },
-    );
-  }
-}
-
-// ============================================================
-// _CategoryChip - Chip Kategori
-// ============================================================
-
-/// Chip untuk satu item kategori.
-///
-/// Dibuat sebagai widget terpisah agar bisa reusable
-/// dan mudah di-test.
-class _CategoryChip extends StatelessWidget {
-  final CategoryEntity category;
-  final bool isSelected;
-  final Color activeColor;
-  final VoidCallback onTap;
-
-  const _CategoryChip({
-    required this.category,
-    required this.isSelected,
-    required this.activeColor,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.symmetric(
-            horizontal: 12,
-            vertical: 10,
-          ),
-          decoration: BoxDecoration(
-            color: isSelected
-                ? activeColor.withOpacity(0.12)
-                : (isDark ? AppColors.darkSurface : AppColors.lightBackground),
-            border: Border.all(
-              color: isSelected
-                  ? activeColor
-                  : (isDark ? AppColors.darkBorder : AppColors.lightBorder),
-              width: isSelected ? 2 : 1,
-            ),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                IconMapper.getIcon(category.icon),
-                size: 18,
-                color: isSelected ? activeColor : theme.iconTheme.color,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                category.name,
-                style: TextStyle(
-                  color: isSelected
-                      ? activeColor
-                      : theme.textTheme.bodyLarge?.color,
-                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                  fontSize: 13,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
