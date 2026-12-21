@@ -268,14 +268,15 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       seluruh file diformat (165 file, 0 berubah). — 2026-12-21
 - [x] **Publikasikan coverage**: `flutter test --coverage` + ringkasan angka
       line coverage di halaman job + artifact `coverage-lcov` (7 hari).
-      Angka per 2026-12-21: **84,7% baris (3310/3906)** — naik dari 81,1%
-      (3162/3898), 73,6%, 72,4%, 55,1%, dan 46,0% sebelumnya, setelah test
-      backup/export, widget test halaman, `NotificationService`, widget
-      anggaran, kedua repository, migrasi `budgets` v3, `SeeAllTransactionsCard`,
-      dan `BudgetSummaryDialog` ditambahkan.
+      Angka per 2026-12-21: **86,8% baris (3392/3906)** — naik dari 84,7%
+      (3310/3906), 81,1%, 73,6%, 72,4%, 55,1%, dan 46,0% sebelumnya, setelah
+      test backup/export, widget test halaman, `NotificationService`, widget
+      anggaran, kedua repository, migrasi `budgets` v3,
+      `SeeAllTransactionsCard`, `BudgetSummaryDialog`, halaman anggaran, dan
+      test model budget/transaksi ditambahkan.
 - [x] **Ambang coverage minimum**: langkah `Gate coverage` di `ci.yml`
-      memasang `MIN_COVERAGE` — 55% saat dipasang, lalu 70%, 80%, dan kini
-      **83%** (angka aktual 84,7%, sisa ruang ~1,7 poin).
+      memasang `MIN_COVERAGE` — 55% saat dipasang, lalu 70%, 80%, 83%, dan
+      kini **85%** (angka aktual 86,8%, sisa ruang ~1,8 poin).
       Build gagal bila `lcov.info` tidak dibuat atau line coverage di bawah
       ambang. Naikkan bertahap mengikuti bertambahnya test. — 2026-12-21
 - [x] **Celah coverage terbesar** ditutup: `category_repository_impl` dan
@@ -292,9 +293,20 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       ditimpa, idempoten), `SeeAllTransactionsCard` (3: teks & ikon, tap →
       `onTap`, tema gelap), dan `BudgetSummaryDialog` (4: satu & beberapa
       anggaran, tombol "Mengerti" menutup dialog + `onDismiss`, barrier tidak
-      bisa ditutup). Tidak ada lagi file dengan cakupan 0%; yang terendah
-      sekarang `budget_page.dart` (1,9%) dan `injection.dart` (2,3%).
-      — 2026-12-21
+      bisa ditutup). — 2026-12-21
+- [x] **Cakupan terendah berikutnya**: `budget_page` (1,9%) dan model
+      `budget_model`/`transaction_model` (50%) kini teruji — 18 kasus baru:
+      halaman anggaran (loading, error, daftar kosong → sheet, satu kartu per
+      anggaran, tombol tambah, hapus dengan/tanpa konfirmasi, dialog ringkasan
+      untuk anggaran baru berakhir + `dismissExpiredSummary`, tombol cek
+      notifikasi manual) dan model (fromMap/fromEntity/toMap/toEntity,
+      default `is_archived`, nominal `double` dari SQLite, tipe teks → enum,
+      note `null` → string kosong). Yang masih terendah sekarang
+      `injection.dart` (2,3%), `transaction_entity.dart` (52,2%), dan
+      `home_transaction_list.dart` (53,1%). — 2026-12-21
+- [ ] **`injection.dart` sulit diuji** karena seluruh registrasi terjadi di
+      `configureDependencies()` yang menyentuh database/plugin; cakupannya
+      bisa dinaikkan lewat satu test yang memasang fake `AppDatabase`.
 - [x] **15 `use_key_in_widget_constructors`**: semua widget publik di
       `pages/budget/widgets/` (`AmountInput`, `CategoryGrid`, `CategoryTile`,
       `CategoryInfoCard`, `DateRangePicker`, `DateCard`, `QuickRangePresets`,

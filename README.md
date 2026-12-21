@@ -295,8 +295,8 @@ AppLogger.error('gagal simpan', error: e);      // tetap tercatat di release
    `--no-fatal-infos`/`--no-fatal-warnings`), `dart format
    --set-exit-if-changed .`, lalu `flutter test --coverage`. Setelah itu
    langkah **Gate coverage** menulis angka line coverage ke halaman job dan
-   **menggagalkan build** bila turun di bawah `MIN_COVERAGE` (sekarang **83%**;
-   angka aktual **84,7%** — 3310/3906 baris). `coverage/lcov.info` diunggah
+   **menggagalkan build** bila turun di bawah `MIN_COVERAGE` (sekarang **85%**;
+   angka aktual **86,8%** — 3392/3906 baris). `coverage/lcov.info` diunggah
    sebagai artifact (disimpan 7 hari). Naikkan ambang bertahap mengikuti
    bertambahnya test, jangan diturunkan tanpa alasan di PR.
 2. **Build APK (release)** — hanya jalan bila job pertama hijau. Memakai JDK 21
@@ -305,7 +305,7 @@ AppLogger.error('gagal simpan', error: e);      // tetap tercatat di release
    bertanda tangan **debug** (CI tidak punya keystore), jadi bukan untuk Play
    Store. Status saat
 ini: **0 error, 0 warning, 0 info**, seluruh file sudah `dart format`-clean,
-250 test hijau.
+268 test hijau.
 
 Tipografi memakai **Inter yang dibundel** di `assets/fonts/` (400/500/600/700
 + italic, lisensi SIL OFL) — `google_fonts` sudah dilepas, jadi tidak ada
@@ -355,7 +355,7 @@ Daftar lengkap (dengan prioritas dan lokasi file) ada di
   `PreferenceService`, `DataChangeNotifier`, `BudgetNotifierService`,
   `BackupService`, `ExportService` (PDF & Excel), `NotificationService`
   (lewat plugin Android palsu di `FlutterLocalNotificationsPlatform.instance`),
-  dan chart `ExpensePieChart` (250 test, line coverage 84,7%). Tiap file test
+  dan chart `ExpensePieChart` (268 test, line coverage 86,8%). Tiap file test
   database memakai file SQLite sendiri (`AppDatabase.overrideDatabasePath`)
   karena test berjalan paralel. `BudgetNotifierService` diuji lewat fake
   `NotificationService`. Repository `TransactionRepositoryImpl` dan
@@ -363,7 +363,8 @@ Daftar lengkap (dengan prioritas dan lokasi file) ada di
   dan widget `BudgetCard`/`BudgetListView`/`EmptyBudgetState` punya widget
   test sendiri. Migrasi `budgets` v2→v3, `SeeAllTransactionsCard`, dan
   `BudgetSummaryDialog` juga sudah teruji — tidak ada lagi file dengan cakupan
-  0%; yang terendah sekarang `budget_page` (1,9%) dan `injection.dart` (2,3%).
+  0%; yang terendah sekarang `injection.dart` (2,3%),
+  `transaction_entity.dart` (52,2%), dan `home_transaction_list.dart` (53,1%).
 - **Rollback migrasi DB**: bila migrasi v3 gagal, tabel lama di-rename ke
   `budgets_migrasi_gagal` (tidak langsung dihapus) dan tabel baru dibuat kosong.
   Data anggaran lama perlu diselamatkan manual. Migrasi v4 (uang → `INTEGER`)
