@@ -140,7 +140,8 @@ pertama dibuka). Isi Beranda ada di `lib/presentation/pages/home/widgets/`:
 | --- | --- |
 | `budget_list_view.dart` | daftar anggaran + banner peringatan + empty state |
 | `budget_card.dart` | kartu anggaran, menu aksi, badge status |
-| `add_budget_sheet.dart` | bottom sheet tambah/edit anggaran |
+| `add_budget_sheet.dart` | bottom sheet tambah/edit anggaran (state form + simpan) |
+| `budget_sheet_chrome.dart` | handle bar, header, dan tombol aksi bawah sheet |
 | `budget_form_fields.dart` | barrel/re-export widget form anggaran (API lama tetap) |
 | `section_label.dart` | label bagian form |
 | `category_selector.dart` | grid kategori, tile, kartu info kategori |
@@ -234,8 +235,8 @@ Daftar lengkap (dengan prioritas dan lokasi file) ada di
   kali dipakai. Tanpa internet, aplikasi memakai font fallback sistem.
   Untuk benar-benar offline, bundel file font ke `assets/fonts/` lalu set
   `GoogleFonts.config.allowRuntimeFetching = false`.
-- **File besar berikutnya:** `add_budget_sheet.dart` (~356), lalu
-  `pdf_report_builder.dart`, chart, dan `budget_card.dart`.
+- **File besar berikutnya:** `pdf_report_builder.dart`, lalu chart
+  (`trend_line_chart.dart`, `balance_bar_chart.dart`) dan `budget_card.dart`.
   (`export_service.dart`, `excel_report_builder.dart`, `backup_service.dart`,
   dan `app_database.dart` sudah dipecah.)
 - **Test belum menyentuh layer data** (DAO/SQLite) — baru usecase, util,

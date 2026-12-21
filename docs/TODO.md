@@ -176,6 +176,15 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       dari `backup_service.dart` agar import lama tetap jalan). Dua salinan
       logika `PRAGMA integrity_check` digabung jadi satu. — 2026-12-21
 
+- [x] **Pecah `add_budget_sheet.dart` (356 baris)** → state form + chrome.
+      Kini 237 baris (state form, validasi, simpan). Handle bar, header, dan
+      baris tombol bawah pindah ke `widgets/budget_sheet_chrome.dart`
+      (`BudgetSheetHandleBar`, `BudgetSheetHeader`,
+      `BudgetSheetBottomActions`). `_formatNumber`/`_parsedAmount` diganti
+      util yang sudah ada: `ThousandsSeparatorFormatter.format` dan
+      `CurrencyFormatter.parse` (sama seperti `add_transaction_page.dart`).
+      — 2026-12-21
+
 - [x] **Test cubit** `CategoryCubit` dan `TrendCubit` (bloc_test): state awal,
       load (loading → loaded), filter/rentang diteruskan ke usecase, error,
       reload memakai filter terakhir, `addCategory`/`deleteCategory`, dan
