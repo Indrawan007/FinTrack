@@ -116,10 +116,7 @@ class TransactionCubit extends Cubit<TransactionState> {
       );
 
       if (isClosed) return;
-      emit(
-        TransactionError(
-            ErrorStrings.withDetail(ErrorStrings.loadTransaction, e)),
-      );
+      emit(const TransactionError(ErrorStrings.loadTransaction));
     }
   }
 
@@ -202,11 +199,7 @@ class TransactionCubit extends Cubit<TransactionState> {
       );
 
       if (!isClosed) {
-        emit(
-          TransactionError(
-            ErrorStrings.withDetail(ErrorStrings.addTransaction, e),
-          ),
-        );
+        emit(const TransactionError(ErrorStrings.addTransaction));
       }
       return false;
     }
@@ -233,11 +226,7 @@ class TransactionCubit extends Cubit<TransactionState> {
       );
 
       if (!isClosed) {
-        emit(
-          TransactionError(
-            ErrorStrings.withDetail(ErrorStrings.updateTransaction, e),
-          ),
-        );
+        emit(const TransactionError(ErrorStrings.updateTransaction));
       }
       return false;
     }
@@ -257,10 +246,7 @@ class TransactionCubit extends Cubit<TransactionState> {
       );
 
       if (!isClosed) {
-        emit(
-          TransactionError(
-              ErrorStrings.withDetail(ErrorStrings.deleteTransaction, e)),
-        );
+        emit(const TransactionError(ErrorStrings.deleteTransaction));
       }
     }
   }

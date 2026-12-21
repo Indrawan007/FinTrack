@@ -1,5 +1,6 @@
 import 'package:fintrack/core/constants/app_enums.dart';
 import 'package:fintrack/core/constants/app_strings.dart';
+import 'package:fintrack/core/constants/error_strings.dart';
 import 'package:fintrack/core/di/injection.dart';
 import 'package:fintrack/domain/entities/transaction_entity.dart';
 import 'package:fintrack/domain/entities/transaction_page.dart';
@@ -145,7 +146,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(AppStrings.errorTitle), findsOneWidget);
-    expect(find.textContaining('gagal baca database'), findsOneWidget);
+    expect(find.textContaining(ErrorStrings.loadTransaction), findsOneWidget);
+    // Detail teknis tidak boleh bocor ke layar; cukup masuk log.
+    expect(find.textContaining('gagal baca database'), findsNothing);
   });
 
   testWidgets('geser kartu lalu konfirmasi menghapus transaksi',

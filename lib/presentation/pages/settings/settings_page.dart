@@ -129,9 +129,9 @@ class SettingsPage extends StatelessWidget {
         stackTrace: stackTrace,
         name: 'SettingsPage',
       );
+      // Detail teknis sudah masuk AppLogger; user cukup pesan yang ramah.
       if (context.mounted) {
-        _showErrorSnackbar(
-            context, '${AppStrings.exportFailed}: ${e.toString()}');
+        _showErrorSnackbar(context, AppStrings.exportFailed);
       }
     }
   }
@@ -169,9 +169,9 @@ class SettingsPage extends StatelessWidget {
         stackTrace: stackTrace,
         name: 'SettingsPage',
       );
+      // Detail teknis sudah masuk AppLogger; user cukup pesan yang ramah.
       if (context.mounted) {
-        _showErrorSnackbar(
-            context, '${AppStrings.exportFailed}: ${e.toString()}');
+        _showErrorSnackbar(context, AppStrings.exportFailed);
       }
     }
   }

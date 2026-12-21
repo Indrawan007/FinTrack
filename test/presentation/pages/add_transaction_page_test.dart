@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fintrack/core/constants/app_enums.dart';
 import 'package:fintrack/core/constants/app_strings.dart';
 import 'package:fintrack/core/di/injection.dart';
@@ -60,10 +62,18 @@ class _FakeGetTransactions implements GetTransactions {
 
 class _FakeAddTransaction implements AddTransaction {
   TransactionEntity? saved;
+  int calls = 0;
+
+  /// Bila diisi, penyimpanan ditahan sampai completer diselesaikan — dipakai
+  /// untuk menguji ketukan ganda saat penyimpanan masih berjalan.
+  Completer<void>? gate;
 
   @override
   Future<void> call(TransactionEntity transaction) async {
+    calls++;
     saved = transaction;
+    final pending = gate;
+    if (pending != null) await pending.future;
   }
 }
 
@@ -184,6 +194,32 @@ void main() {
     expect(addTransaction.saved!.type, TransactionType.expense);
 
     // Halaman tertutup setelah tersimpan.
+    expect(find.text(AppStrings.addTransaction), findsNothing);
+  });
+
+  testWidgets('dua ketukan cepat hanya menyimpan satu transaksi',
+      (tester) async {
+    await openEditor(tester);
+
+    await tester.enterText(find.byType(TextFormField).first, '50000');
+    await tester.ensureVisible(find.text('Makanan'));
+    await tester.tap(find.text('Makanan'));
+    await tester.pumpAndSettle();
+
+    // Tahan penyimpanan pertama: ketukan kedua harus diabaikan, bukan
+    // membuat transaksi duplikat.
+    addTransaction.gate = Completer<void>();
+
+    await tester.ensureVisible(find.text(AppStrings.save));
+    await tester.tap(find.text(AppStrings.save));
+    await tester.pump();
+    await tester.tap(find.text(AppStrings.save));
+    await tester.pump();
+
+    expect(addTransaction.calls, 1, reason: 'ketukan kedua harus diabaikan');
+
+    addTransaction.gate!.complete();
+    await tester.pumpAndSettle();
     expect(find.text(AppStrings.addTransaction), findsNothing);
   });
 }

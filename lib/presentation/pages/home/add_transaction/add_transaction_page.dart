@@ -58,6 +58,11 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
 
   TransactionType _selectedType = TransactionType.expense;
   CategoryEntity? _selectedCategory;
+
+  /// Penjaga double-tap: selama penyimpanan berjalan, ketukan berikutnya
+  /// diabaikan supaya transaksi tidak tersimpan dua kali.
+  bool _isSaving = false;
+
   DateTime _selectedDate = DateTime.now();
 
   /// Dipakai mode edit: pilih otomatis kategori yang sedang terpasang
@@ -141,6 +146,8 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
   }
 
   Future<void> _saveTransaction() async {
+    if (_isSaving) return;
+
     if (!_formKey.currentState!.validate()) return;
 
     if (_selectedCategory == null) {
@@ -177,6 +184,8 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
     //
     // Di-await supaya halaman tidak di-pop (dan cubit tidak ditutup)
     // sebelum proses simpan selesai.
+    setState(() => _isSaving = true);
+
     final saved = initial == null
         ? await _transactionCubit.addNewTransaction(transaction)
         : await _transactionCubit.editTransaction(transaction);
@@ -184,6 +193,7 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
     if (!mounted) return;
 
     if (!saved) {
+      setState(() => _isSaving = false);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(AppStrings.transactionSaveFailed),

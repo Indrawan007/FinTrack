@@ -108,7 +108,7 @@ Beranda/Riwayat/Ringkasan/Anggaran tetap sinkron tanpa berbagi instance.
 
 ### Halaman Pengaturan
 
-`settings_page.dart` mengurus aksi (ekspor PDF/Excel, backup, restore) dan
+`settings_page.dart` mengurus aksi (ekspor PDF, backup, restore) dan
 snackbar-nya. Widget tampilannya ada di
 `lib/presentation/pages/settings/widgets/`:
 
@@ -117,6 +117,13 @@ snackbar-nya. Widget tampilannya ada di
 | `settings_section_header.dart` | judul kecil pemisah kelompok pengaturan |
 | `setting_card.dart` | baris pengaturan: ikon, judul, subjudul, panah |
 | `theme_toggle_card.dart` | pilihan tema (sistem / terang / gelap) |
+
+Backup menyalin `fintrack.db` **setelah** `PRAGMA wal_checkpoint(FULL)`
+(callback `checkpointDatabase` dari DI), jadi transaksi yang masih tertinggal
+di `-wal` ikut tersalin. Restore menutup koneksi aktif lebih dulu, lalu
+menghapus `fintrack.db-wal`/`fintrack.db-shm` milik database lama sebelum file
+backup ditimpa — sisa WAL lama kalau dibiarkan akan diterapkan SQLite ke
+database baru dan membuat datanya campur.
 
 ### Beranda
 
@@ -296,7 +303,7 @@ AppLogger.error('gagal simpan', error: e);      // tetap tercatat di release
    --set-exit-if-changed .`, lalu `flutter test --coverage`. Setelah itu
    langkah **Gate coverage** menulis angka line coverage ke halaman job dan
    **menggagalkan build** bila turun di bawah `MIN_COVERAGE` (sekarang **86%**;
-   angka aktual **87,9%** — 3433/3906 baris). `coverage/lcov.info` diunggah
+   angka aktual **88,2%** — 3440/3902 baris). `coverage/lcov.info` diunggah
    sebagai artifact (disimpan 7 hari). Naikkan ambang bertahap mengikuti
    bertambahnya test, jangan diturunkan tanpa alasan di PR.
 2. **Build APK (release)** — hanya jalan bila job pertama hijau. Memakai JDK 21
@@ -305,7 +312,7 @@ AppLogger.error('gagal simpan', error: e);      // tetap tercatat di release
    bertanda tangan **debug** (CI tidak punya keystore), jadi bukan untuk Play
    Store. Status saat
 ini: **0 error, 0 warning, 0 info**, seluruh file sudah `dart format`-clean,
-283 test hijau.
+287 test hijau.
 
 Tipografi memakai **Inter yang dibundel** di `assets/fonts/` (400/500/600/700
 + italic, lisensi SIL OFL) — `google_fonts` sudah dilepas, jadi tidak ada
@@ -333,6 +340,28 @@ yang pesannya mengandung `[diag]`, lalu hasil `flutter analyze` + `flutter test`
 diposting sebagai komentar pada commit itu (dipakai saat log Actions tidak bisa
 dibuka langsung).
 
+## Batch perbaikan pasca-audit (2026-12-21)
+
+Enam temuan audit P0/P1 yang paling berdampak sudah dikerjakan (rincian:
+[`docs/AUDIT-2026-12-21.md`](docs/AUDIT-2026-12-21.md)):
+
+- [x] **Backup menyertakan WAL** — `createBackup` memanggil
+      `PRAGMA wal_checkpoint(FULL)` sebelum menyalin file, jadi transaksi
+      terakhir tidak hilang dari file backup. — 2026-12-21
+- [x] **Restore membersihkan `-wal`/`-shm`** milik database lama sebelum
+      menimpa, supaya SQLite tidak menerapkan WAL lama ke database baru.
+      — 2026-12-21
+- [x] **Double-tap simpan** tidak lagi membuat data ganda: halaman Tambah
+      Transaksi dan sheet Anggaran punya penjaga `_isSaving`. — 2026-12-21
+- [x] **`versionCode`/`versionName`** dibaca dari Flutter Gradle plugin
+      (`pubspec.yaml`, bisa ditimpa `--build-number`), bukan dari
+      `local.properties` yang tidak di-commit. — 2026-12-21
+- [x] **`FileProvider` dibatasi** ke folder cache saja —
+      `<external-path path="."/>` dihapus. — 2026-12-21
+- [x] **Pesan error ramah di UI**: detail exception hanya masuk `AppLogger`,
+      layar menampilkan `ErrorStrings`/`BackupStrings`/`AppStrings.exportFailed`.
+      — 2026-12-21
+
 ## Diketahui / TODO
 
 Daftar lengkap (dengan prioritas dan lokasi file) ada di
@@ -341,10 +370,6 @@ Daftar lengkap (dengan prioritas dan lokasi file) ada di
 - **Ikon adaptive.** `assets/icon/app_icon_foreground.png` sudah memakai safe
   zone (artwork 62% kanvas), tapi ikon launcher belum di-generate ulang —
   jalankan `dart run flutter_launcher_icons`.
-- **Font Inter diambil runtime.** `google_fonts` mengunduh Inter saat pertama
-  kali dipakai. Tanpa internet, aplikasi memakai font fallback sistem.
-  Untuk benar-benar offline, bundel file font ke `assets/fonts/` lalu set
-  `GoogleFonts.config.allowRuntimeFetching = false`.
 - **File besar tersisa:** `summary_page.dart` (~290) dan
   `add_transaction_page.dart` (~304) — keduanya di bawah 320 baris.
   (`export_service.dart`, `excel_report_builder.dart`, `backup_service.dart`,
@@ -353,9 +378,9 @@ Daftar lengkap (dengan prioritas dan lokasi file) ada di
   `sqflite_common_ffi`), kelima cubit, tujuh halaman (Beranda, Tambah, Ringkasan,
   Riwayat, Pengaturan, Analytics, Budget), `BackupValidator`,
   `PreferenceService`, `DataChangeNotifier`, `BudgetNotifierService`,
-  `BackupService`, `ExportService` (PDF & Excel), `NotificationService`
+  `BackupService`, `ExportService` (PDF), `NotificationService`
   (lewat plugin Android palsu di `FlutterLocalNotificationsPlatform.instance`),
-  dan chart `ExpensePieChart` (283 test, line coverage 87,9%). Tiap file test
+  dan chart `ExpensePieChart` (287 test, line coverage 88,2%). Tiap file test
   database memakai file SQLite sendiri (`AppDatabase.overrideDatabasePath`)
   karena test berjalan paralel. `BudgetNotifierService` diuji lewat fake
   `NotificationService`. Repository `TransactionRepositoryImpl` dan

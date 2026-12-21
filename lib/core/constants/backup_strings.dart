@@ -20,14 +20,17 @@ abstract class BackupStrings {
   static String backupSuccess(String fileName) =>
       'Backup berhasil dibuat: $fileName';
 
-  static String backupFailed(String error) => 'Backup gagal: $error';
+  /// Pesan generik untuk UI. Detail teknis (exception) hanya dicatat
+  /// lewat `AppLogger`, tidak ditampilkan ke user.
+  static const String backupFailed = 'Backup gagal. Coba lagi.';
 
   // === Alur restore ===
   static const String noFilePicked = 'Tidak ada file yang dipilih';
   static const String restoreSuccess =
       'Restore berhasil! Silakan restart aplikasi untuk memuat data.';
 
-  static String restoreFailed(String error) => 'Restore gagal: $error';
+  /// Pesan generik untuk UI; detail exception masuk `AppLogger`.
+  static const String restoreFailed = 'Restore gagal. File mungkin rusak.';
 
   // === Validasi file ===
   static const String mustBeDbFile = 'File harus berformat .db';

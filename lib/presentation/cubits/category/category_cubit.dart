@@ -52,9 +52,7 @@ class CategoryCubit extends Cubit<CategoryState> {
         name: 'CategoryCubit',
       );
       if (isClosed) return;
-      emit(
-        CategoryError(ErrorStrings.withDetail(ErrorStrings.loadCategory, e)),
-      );
+      emit(const CategoryError(ErrorStrings.loadCategory));
     }
   }
 
@@ -74,9 +72,7 @@ class CategoryCubit extends Cubit<CategoryState> {
         name: 'CategoryCubit',
       );
       if (isClosed) return;
-      emit(
-        CategoryError(ErrorStrings.withDetail(ErrorStrings.addCategory, e)),
-      );
+      emit(const CategoryError(ErrorStrings.addCategory));
     }
   }
 
@@ -93,9 +89,7 @@ class CategoryCubit extends Cubit<CategoryState> {
         name: 'CategoryCubit',
       );
       if (isClosed) return;
-      emit(
-        CategoryError(ErrorStrings.withDetail(ErrorStrings.deleteCategory, e)),
-      );
+      emit(const CategoryError(ErrorStrings.deleteCategory));
     }
   }
 

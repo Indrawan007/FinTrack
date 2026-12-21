@@ -1,4 +1,5 @@
 import 'package:fintrack/core/constants/app_strings.dart';
+import 'package:fintrack/core/constants/error_strings.dart';
 import 'package:fintrack/core/di/injection.dart';
 import 'package:fintrack/domain/usecases/get_summary.dart';
 import 'package:fintrack/presentation/cubits/summary/summary_cubit.dart';
@@ -97,6 +98,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(AppStrings.errorTitle), findsOneWidget);
-    expect(find.textContaining('database terkunci'), findsOneWidget);
+    expect(find.textContaining(ErrorStrings.loadSummary), findsOneWidget);
+    // Detail exception hanya masuk AppLogger, bukan UI.
+    expect(find.textContaining('database terkunci'), findsNothing);
   });
 }

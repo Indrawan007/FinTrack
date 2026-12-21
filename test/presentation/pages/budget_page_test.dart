@@ -1,5 +1,6 @@
 import 'package:fintrack/core/constants/app_enums.dart';
 import 'package:fintrack/core/constants/app_strings.dart';
+import 'package:fintrack/core/constants/error_strings.dart';
 import 'package:fintrack/core/di/injection.dart';
 import 'package:fintrack/core/services/budget_notifier_service.dart';
 import 'package:fintrack/core/services/notification_service.dart';
@@ -159,7 +160,9 @@ void main() {
     await pumpPage(tester);
 
     expect(find.text(AppStrings.errorTitle), findsOneWidget);
-    expect(find.textContaining('db rusak'), findsOneWidget);
+    expect(find.textContaining(ErrorStrings.loadBudget), findsOneWidget);
+    // Detail exception hanya masuk AppLogger, bukan UI.
+    expect(find.textContaining('db rusak'), findsNothing);
   });
 
   testWidgets('daftar kosong menampilkan ajakan membuat anggaran',

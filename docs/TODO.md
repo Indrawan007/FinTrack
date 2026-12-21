@@ -268,7 +268,8 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       seluruh file diformat (165 file, 0 berubah). — 2026-12-21
 - [x] **Publikasikan coverage**: `flutter test --coverage` + ringkasan angka
       line coverage di halaman job + artifact `coverage-lcov` (7 hari).
-      Angka per 2026-12-21: **87,9% baris (3433/3906)** — naik dari 86,8%
+      Angka per 2026-12-21: **88,2% baris (3440/3902)** — naik dari 87,9%
+      (3433/3906), 86,8%
       (3392/3906), 84,7%, 81,1%, 73,6%, 72,4%, 55,1%, dan 46,0% sebelumnya,
       setelah
       test backup/export, widget test halaman, `NotificationService`, widget
@@ -278,7 +279,7 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       `TransactionEntity.copyWith` ditambahkan.
 - [x] **Ambang coverage minimum**: langkah `Gate coverage` di `ci.yml`
       memasang `MIN_COVERAGE` — 55% saat dipasang, lalu 70%, 80%, 83%, 85%,
-      dan kini **86%** (angka aktual 87,9%, sisa ruang ~1,9 poin).
+      dan kini **86%** (angka aktual 88,2%, sisa ruang ~2,2 poin).
       Build gagal bila `lcov.info` tidak dibuat atau line coverage di bawah
       ambang. Naikkan bertahap mengikuti bertambahnya test. — 2026-12-21
 - [x] **Celah coverage terbesar** ditutup: `category_repository_impl` dan
@@ -489,8 +490,11 @@ Test yang belum ada:
 - [x] Widget `BudgetCard`/`BudgetListView`/`EmptyBudgetState` — 10 kasus,
       sekaligus memindahkan teks `"<spent> dari <limit>"` yang masih hardcode
       ke `AppStrings.budgetSpentOf`. — 2026-12-21
-- [ ] File yang cakupannya masih 0%: `budgets_v3_migration.dart`,
-      `see_all_transactions_card.dart`, `budget_summary_dialog.dart`.
+- [x] File yang cakupannya 0% (`budgets_v3_migration.dart`,
+      `see_all_transactions_card.dart`, `budget_summary_dialog.dart`) sudah
+      ditutup test; yang terendah sekarang `injection.dart` (2,1%),
+      `transaction_category_selector.dart` (59,6%),
+      `expense_pie_chart.dart` (60,5%). — 2026-12-21
 
 - [x] **Test flaky** ("157 passed, 1 failed" muncul sesekali): semua file test
       database memakai `fintrack.db` yang sama padahal `flutter test` berjalan
@@ -508,11 +512,19 @@ Audit ulang seluruh repo setelah rangkaian perbaikan sebelumnya ada di
 `docs/AUDIT-2026-12-21.md` (25 temuan: P0 data/rilis, P1 bug & keamanan,
 P2 kualitas, P3 polish, plus daftar bagian yang sudah baik). Ringkasnya:
 
-- [ ] **P0:** backup tanpa checkpoint WAL, restore tanpa membersihkan
-      `-wal`/`-shm`, simpan tanpa penjagaan double-tap, `versionCode` dari
-      `local.properties`.
-- [ ] **P1:** `FileProvider` mengekspos seluruh external storage, `allowBackup`
-      default `true`, detail exception tampil di UI, `loadMore` memakai state
+- [x] **P0 — selesai semua (Batch 1, 2026-12-21):**
+      backup kini menjalankan `PRAGMA wal_checkpoint(FULL)` sebelum menyalin
+      file (callback `checkpointDatabase` dari DI); restore menghapus
+      `fintrack.db-wal`/`-shm` lama sebelum menimpa; halaman Tambah Transaksi
+      dan sheet Anggaran punya penjaga `_isSaving` (double-tap tidak lagi
+      menyimpan dua kali); `versionCode`/`versionName` diambil dari Flutter
+      Gradle plugin, bukan `local.properties`. Semua ber-test (4 kasus baru).
+- [x] **P1 — dua selesai (Batch 1, 2026-12-21):** `FileProvider`
+      (`android/app/src/main/res/xml/file_paths.xml`) dibatasi ke `cache-path`
+      saja; detail exception tidak lagi tampil di UI (state cubit memakai
+      `ErrorStrings`, `BackupStrings.backupFailed`/`restoreFailed`,
+      `AppStrings.exportFailed`; detail tetap dicatat `AppLogger`).
+- [ ] **P1 — sisa:** `allowBackup` default `true`, `loadMore` memakai state
       basi, spinner penuh tiap reload, pemakaian anggaran dicocokkan lewat
       nama kategori, fitur pengingat setengah jadi.
 - [ ] **P2:** dead code (`LoadingOverlay`, `Validator`,

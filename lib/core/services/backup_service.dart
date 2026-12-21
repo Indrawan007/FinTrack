@@ -54,6 +54,12 @@ class BackupService {
   /// bergantung langsung ke layer data.
   final Future<void> Function()? _closeDatabase;
 
+  /// Menyinkronkan WAL ke file utama sebelum file database disalin.
+  ///
+  /// Tanpa ini, transaksi terakhir yang masih di `fintrack.db-wal` tidak
+  /// ikut tersalin sehingga backup kehilangan data terbaru.
+  final Future<void> Function()? _checkpointDatabase;
+
   /// Pemeriksa file backup (ekstensi, header, integrity, versi skema, tabel).
   final BackupValidator _validator;
 
@@ -64,12 +70,14 @@ class BackupService {
 
   BackupService({
     Future<void> Function()? closeDatabase,
+    Future<void> Function()? checkpointDatabase,
     int? expectedSchemaVersion,
     DatabasesPathResolver? databasesPath,
     TemporaryDirectoryResolver? temporaryDirectory,
     BackupFilePicker? pickBackupFile,
     BackupFileSharer? shareFile,
   })  : _closeDatabase = closeDatabase,
+        _checkpointDatabase = checkpointDatabase,
         _databasesPath = databasesPath ?? getDatabasesPath,
         _temporaryDirectory = temporaryDirectory ?? getTemporaryDirectory,
         _pickBackupFile = pickBackupFile ?? _pickBackupFileWithDialog,
@@ -128,6 +136,10 @@ class BackupService {
         );
       }
 
+      // Pindahkan isi WAL ke file utama dulu supaya transaksi terakhir
+      // ikut terbawa ke file backup.
+      await _checkpointDatabase?.call();
+
       // Buat nama file backup dengan timestamp (tanggal + jam:menit)
       final timestamp = DateTime.now();
       final backupName = _backupFileName(timestamp);
@@ -164,9 +176,9 @@ class BackupService {
         stackTrace: stackTrace,
         name: 'BackupService',
       );
-      return BackupResult(
+      return const BackupResult(
         success: false,
-        message: BackupStrings.backupFailed(e.toString()),
+        message: BackupStrings.backupFailed,
       );
     }
   }
@@ -203,7 +215,13 @@ class BackupService {
       // Ganti database dengan file backup
       final dbPath = await _databasesPath();
       final targetFile = File(p.join(dbPath, _dbName));
+
+      // SQLite menerapkan `-wal` lama ke file database baru bila file
+      // pendampingnya tertinggal — hasilnya data campur/rusak. Hapus dulu
+      // `-wal`/`-shm` milik database lama, lalu bersihkan sisa copy.
+      await _deleteSidecars(targetFile);
       await selectedFile.copy(targetFile.path);
+      await _deleteSidecars(targetFile);
 
       return const BackupResult(
         success: true,
@@ -216,10 +234,21 @@ class BackupService {
         stackTrace: stackTrace,
         name: 'BackupService',
       );
-      return BackupResult(
+      return const BackupResult(
         success: false,
-        message: BackupStrings.restoreFailed(e.toString()),
+        message: BackupStrings.restoreFailed,
       );
+    }
+  }
+
+  /// Menghapus file pendamping WAL/SHM milik [dbFile] bila ada.
+  ///
+  /// File pendamping hanya bermakna bersama database aslinya. Setelah
+  /// database ditimpa, sisa `-wal`/`-shm` justru bisa merusak data.
+  Future<void> _deleteSidecars(File dbFile) async {
+    for (final suffix in const ['-wal', '-shm']) {
+      final sidecar = File('${dbFile.path}$suffix');
+      if (await sidecar.exists()) await sidecar.delete();
     }
   }
 

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fintrack/core/constants/app_enums.dart';
 import 'package:fintrack/core/constants/app_strings.dart';
 import 'package:fintrack/core/di/injection.dart';
@@ -45,6 +47,10 @@ class _FakeManageCategory implements ManageCategory {
 class _FakeManageBudget implements ManageBudget {
   int? createdLimit;
   String? createdCategoryId;
+  int createCalls = 0;
+
+  /// Bila diisi, pembuatan anggaran ditahan sampai completer diselesaikan.
+  Completer<void>? gate;
 
   @override
   Future<List<BudgetEntity>> cleanupExpiredBudgets() async => [];
@@ -60,8 +66,12 @@ class _FakeManageBudget implements ManageBudget {
     required DateTime startDate,
     required DateTime endDate,
   }) async {
+    createCalls++;
     createdLimit = limitAmount;
     createdCategoryId = categoryId;
+
+    final pending = gate;
+    if (pending != null) await pending.future;
 
     return BudgetEntity(
       id: 'budget-baru',
@@ -185,5 +195,26 @@ void main() {
     expect(manageBudget.createdCategoryId, 'cat-1');
     // Izin notifikasi diminta sekali, setelah anggaran pertama tersimpan.
     expect(notificationService.permissionRequests, 1);
+  });
+
+  testWidgets('dua ketukan cepat hanya membuat satu anggaran', (tester) async {
+    await openSheet(tester);
+
+    await tester.enterText(find.byType(TextFormField).first, '300000');
+    await tester.ensureVisible(find.text('Makanan'));
+    await tester.tap(find.text('Makanan'));
+    await tester.pumpAndSettle();
+
+    manageBudget.gate = Completer<void>();
+
+    await tester.tap(find.text(AppStrings.save));
+    await tester.pump();
+    await tester.tap(find.text(AppStrings.save));
+    await tester.pump();
+
+    expect(manageBudget.createCalls, 1, reason: 'ketukan kedua diabaikan');
+
+    manageBudget.gate!.complete();
+    await tester.pumpAndSettle();
   });
 }

@@ -46,7 +46,7 @@ class TrendCubit extends Cubit<TrendState> {
         name: 'TrendCubit',
       );
       if (isClosed) return;
-      emit(TrendError(ErrorStrings.withDetail(ErrorStrings.loadTrend, e)));
+      emit(const TrendError(ErrorStrings.loadTrend));
     }
   }
 

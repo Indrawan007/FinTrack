@@ -1,15 +1,6 @@
 import java.io.FileInputStream
 import java.util.Properties
 
-val localProperties = Properties()
-val localPropertiesFile = rootProject.file("local.properties")
-if (localPropertiesFile.exists()) {
-    localPropertiesFile.inputStream().use { localProperties.load(it) }
-}
-
-val flutterVersionCode = localProperties.getProperty("flutter.versionCode") ?: "1"
-val flutterVersionName = localProperties.getProperty("flutter.versionName") ?: "1.0"
-
 // Sertifikat rilis dimuat dari `android/key.properties` (tidak di-commit;
 // lihat `android/key.properties.example`). Bila file itu belum ada, build
 // rilis memakai signing debug supaya `flutter build apk --release` tetap bisa
@@ -41,8 +32,12 @@ android {
         applicationId = "app.fintrack"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
-        versionCode = flutterVersionCode.toInt()
-        versionName = flutterVersionName
+        // Nilai resmi dari Flutter Gradle plugin (`pubspec.yaml`, bisa
+        // ditimpa `--build-name`/`--build-number`). Sebelumnya dibaca dari
+        // `local.properties` yang tidak di-commit, sehingga rilis dari CI
+        // selalu memakai versionCode 1.
+        versionCode = flutter.versionCode
+        versionName = flutter.versionName
     }
 
     signingConfigs {

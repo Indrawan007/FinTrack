@@ -56,7 +56,7 @@ class BudgetCubit extends Cubit<BudgetState> {
         name: 'BudgetCubit',
       );
       if (isClosed) return;
-      emit(BudgetError(ErrorStrings.withDetail(ErrorStrings.loadBudget, e)));
+      emit(const BudgetError(ErrorStrings.loadBudget));
     }
   }
 
@@ -105,7 +105,7 @@ class BudgetCubit extends Cubit<BudgetState> {
         name: 'BudgetCubit',
       );
       if (!isClosed) {
-        emit(BudgetError(ErrorStrings.withDetail(ErrorStrings.saveBudget, e)));
+        emit(const BudgetError(ErrorStrings.saveBudget));
       }
       return false;
     }
@@ -123,7 +123,7 @@ class BudgetCubit extends Cubit<BudgetState> {
         name: 'BudgetCubit',
       );
       if (isClosed) return;
-      emit(BudgetError(ErrorStrings.withDetail(ErrorStrings.deleteBudget, e)));
+      emit(const BudgetError(ErrorStrings.deleteBudget));
     }
   }
 

@@ -34,7 +34,4 @@ abstract class ErrorStrings {
   static const String categoryRequiredForNewBudget =
       'Kategori wajib dipilih untuk anggaran baru';
   static const String categoryRequired = 'Kategori harus dipilih';
-
-  /// `"Gagal memuat anggaran: <error>"` untuk state error yang ditampilkan.
-  static String withDetail(String message, Object error) => '$message: $error';
 }

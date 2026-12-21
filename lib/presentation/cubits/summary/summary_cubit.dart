@@ -66,7 +66,7 @@ class SummaryCubit extends Cubit<SummaryState> {
         name: 'SummaryCubit',
       );
       if (isClosed) return;
-      emit(SummaryError(ErrorStrings.withDetail(ErrorStrings.loadSummary, e)));
+      emit(const SummaryError(ErrorStrings.loadSummary));
     }
   }
 

@@ -44,6 +44,9 @@ class _AddBudgetSheetState extends State<AddBudgetSheet> {
   late DateTime _startDate;
   late DateTime _endDate;
 
+  /// Penjaga double-tap: ketukan kedua saat menyimpan diabaikan.
+  bool _isSaving = false;
+
   bool get _isEditing => widget.existingBudget != null;
 
   @override
@@ -191,6 +194,8 @@ class _AddBudgetSheetState extends State<AddBudgetSheet> {
   }
 
   Future<void> _saveBudget() async {
+    if (_isSaving) return;
+
     // Validasi form tetap dijalankan lebih dulu agar pesan error nominal
     // muncul di bawah field, tapi hasilnya tidak langsung `return`: kategori
     // bukan field form, jadi tanpa snackbar user tidak tahu apa yang kurang
@@ -211,6 +216,8 @@ class _AddBudgetSheetState extends State<AddBudgetSheet> {
 
     // Pembuatan BudgetEntity (termasuk ID) ada di ManageBudget lewat
     // BudgetCubit — halaman hanya mengirim data yang diisi user.
+    setState(() => _isSaving = true);
+
     final saved = await context.read<BudgetCubit>().submitBudget(
           existing: widget.existingBudget,
           category: _selectedCategory,
@@ -222,6 +229,7 @@ class _AddBudgetSheetState extends State<AddBudgetSheet> {
     if (!mounted) return;
 
     if (!saved) {
+      setState(() => _isSaving = false);
       _showMessage(AppStrings.budgetSaveFailed);
       return;
     }

@@ -57,10 +57,12 @@ void main() {
   BackupService buildService({
     String? pickedFile,
     Future<void> Function()? closeDatabase,
+    Future<void> Function()? checkpointDatabase,
     void Function(String path, String? subject, String? text)? onShare,
   }) {
     return BackupService(
       closeDatabase: closeDatabase,
+      checkpointDatabase: checkpointDatabase,
       databasesPath: () async => dbDir.path,
       temporaryDirectory: () async => tempDir,
       pickBackupFile: () async => pickedFile,
@@ -104,6 +106,19 @@ void main() {
       expect(p.dirname(sharedPath!), tempDir.path);
       expect(File(sharedPath!).existsSync(), isTrue);
       expect(sharedSubject, BackupStrings.shareSubject(fileName));
+    });
+
+    test('menyinkronkan WAL (checkpoint) sebelum menyalin file', () async {
+      await createDatabaseFile(dbDir);
+
+      final events = <String>[];
+      final result = await buildService(
+        checkpointDatabase: () async => events.add('checkpoint'),
+        onShare: (_, __, ___) => events.add('share'),
+      ).createBackup();
+
+      expect(result.success, isTrue);
+      expect(events, ['checkpoint', 'share']);
     });
 
     test('menolak bila salinan database tidak sehat', () async {
@@ -166,6 +181,31 @@ void main() {
       final target = File(p.join(dbDir.path, 'fintrack.db'));
       expect(target.existsSync(), isTrue);
       expect(await target.length(), await backup.length());
+    });
+
+    test('membersihkan -wal/-shm database lama', () async {
+      await createDatabaseFile(dbDir);
+      final wal = File(p.join(dbDir.path, 'fintrack.db-wal'))
+        ..writeAsStringSync('wal lama');
+      final shm = File(p.join(dbDir.path, 'fintrack.db-shm'))
+        ..writeAsStringSync('shm lama');
+
+      final backupDir = await Directory.systemTemp.createTemp('fintrack_src');
+      addTearDown(() async {
+        if (backupDir.existsSync()) await backupDir.delete(recursive: true);
+      });
+      final backup = await createDatabaseFile(backupDir, name: 'backup.db');
+
+      final result = await buildService(
+        pickedFile: backup.path,
+        closeDatabase: () async {},
+      ).restoreBackup();
+
+      expect(result.success, isTrue);
+      // Sisa WAL database lama tidak boleh menempel ke database baru:
+      // SQLite akan menerapkannya dan datanya jadi campur/rusak.
+      expect(wal.existsSync(), isFalse, reason: '-wal lama harus dihapus');
+      expect(shm.existsSync(), isFalse, reason: '-shm lama harus dihapus');
     });
   });
 
