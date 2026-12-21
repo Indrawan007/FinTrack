@@ -89,12 +89,11 @@ jobs:
             echo '```'
           } >> /tmp/report.md
 
-      # Runner GitHub kini memakai Java 25, sedangkan Gradle wrapper project
-      # (8.10.2) belum mendukungnya. Pasang JDK 17 khusus untuk build Android.
+      # Runner GitHub memakai Java 25; Gradle 9.5 + AGP 9.3 diuji dengan JDK 21.
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
       - name: Build APK release (verifikasi konfigurasi Android)
         run: |
