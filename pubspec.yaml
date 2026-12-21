@@ -56,8 +56,8 @@ dependencies:
   shared_preferences: ^2.2.3
   timezone: ^0.11.1
   flutter_local_notifications: ^22.2.0
+  # Dipakai runtime di main.dart (FlutterNativeSplash.preserve)
   flutter_native_splash: ^2.4.4
-  flutter_launcher_icons: ^0.14.4
 
 dev_dependencies:
   flutter_test:
@@ -69,6 +69,9 @@ dev_dependencies:
   # Testing
   mocktail: ^1.0.5
   bloc_test: ^9.1.7
+
+  # Tool build-time (dijalankan lewat `dart run`, bukan diimpor aplikasi)
+  flutter_launcher_icons: ^0.14.4
   # SQLite in-memory untuk unit test DAO (tanpa device/emulator)
   sqflite_common_ffi: ^2.3.3
 
