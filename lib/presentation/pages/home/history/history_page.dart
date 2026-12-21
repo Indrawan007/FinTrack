@@ -6,8 +6,8 @@ import 'package:fintrack/presentation/cubits/transaction/transaction_state.dart'
 import 'package:fintrack/presentation/widgets/confirm_dialog.dart';
 import 'package:fintrack/presentation/widgets/empty_state.dart';
 import 'package:fintrack/presentation/widgets/transaction_card.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../domain/entities/transaction_entity.dart';
 import '../add_transaction/add_transaction_page.dart';

@@ -3,8 +3,8 @@ import 'package:fintrack/core/constants/app_enums.dart';
 import 'package:fintrack/core/constants/app_strings.dart';
 import 'package:fintrack/presentation/cubits/category/category_cubit.dart';
 import 'package:fintrack/presentation/cubits/category/category_state.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../../domain/entities/category_entity.dart';
 import 'category_chip.dart';

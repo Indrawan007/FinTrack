@@ -4,8 +4,8 @@ library;
 
 import 'package:fintrack/core/constants/app_colors.dart';
 import 'package:fintrack/core/constants/app_strings.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../theme/theme_cubit.dart';
 

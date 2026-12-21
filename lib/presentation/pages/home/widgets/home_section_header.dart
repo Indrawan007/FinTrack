@@ -1,7 +1,7 @@
 import 'package:fintrack/core/constants/app_colors.dart';
 import 'package:fintrack/core/constants/app_strings.dart';
 import 'package:fintrack/presentation/cubits/transaction/transaction_state.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Judul bagian "Transaksi Terakhir" beserta info jumlah dan tombol
 /// "Lihat Semua".

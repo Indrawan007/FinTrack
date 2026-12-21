@@ -4,8 +4,8 @@ import 'package:fintrack/core/constants/app_strings.dart';
 import 'package:fintrack/core/utils/currency_formatter.dart';
 import 'package:fintrack/core/utils/extensions.dart';
 import 'package:fintrack/presentation/widgets/icon_mapper.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../domain/entities/transaction_entity.dart';
 

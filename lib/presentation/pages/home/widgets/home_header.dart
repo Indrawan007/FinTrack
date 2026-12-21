@@ -1,6 +1,6 @@
 import 'package:fintrack/core/constants/app_strings.dart';
 import 'package:fintrack/core/utils/date_formatter.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../settings/settings_page.dart';
 

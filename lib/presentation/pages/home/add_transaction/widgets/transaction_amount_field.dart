@@ -2,8 +2,8 @@ import 'package:fintrack/core/constants/app_strings.dart';
 import 'package:fintrack/core/utils/currency_formatter.dart';
 import 'package:fintrack/core/utils/thousands_separator_formatter.dart';
 import 'package:fintrack/presentation/widgets/custom_text_field.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Input nominal transaksi dengan pemisah ribuan otomatis.
 class TransactionAmountField extends StatelessWidget {

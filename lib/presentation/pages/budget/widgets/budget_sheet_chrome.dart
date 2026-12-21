@@ -1,6 +1,6 @@
 import 'package:fintrack/core/constants/app_colors.dart';
 import 'package:fintrack/core/constants/app_strings.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Bagian tetap (chrome) bottom sheet anggaran: handle bar, header, dan
 /// tombol aksi bawah.

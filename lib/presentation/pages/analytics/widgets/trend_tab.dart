@@ -3,8 +3,8 @@ import 'package:fintrack/presentation/cubits/trend/trend_cubit.dart';
 import 'package:fintrack/presentation/cubits/trend/trend_state.dart';
 import 'package:fintrack/presentation/widgets/charts/trend_line_chart.dart';
 import 'package:fintrack/presentation/widgets/empty_state.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'chart_legend.dart';
 import 'trend_summary_cards.dart';

@@ -4,7 +4,7 @@ import 'package:fintrack/presentation/cubits/transaction/transaction_cubit.dart'
 import 'package:fintrack/presentation/cubits/transaction/transaction_state.dart';
 import 'package:fintrack/presentation/widgets/confirm_dialog.dart';
 import 'package:fintrack/presentation/widgets/transaction_card.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../add_transaction/add_transaction_page.dart';
 import 'empty_transaction_placeholder.dart';

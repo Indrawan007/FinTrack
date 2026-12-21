@@ -2,7 +2,7 @@ import 'package:fintrack/core/constants/app_colors.dart';
 import 'package:fintrack/core/constants/app_strings.dart';
 import 'package:fintrack/presentation/cubits/budget/budget_state.dart';
 import 'package:fintrack/presentation/widgets/empty_state.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../domain/entities/budget_entity.dart';
 import 'budget_alert.dart';

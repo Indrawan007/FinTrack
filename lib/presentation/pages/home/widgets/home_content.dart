@@ -1,7 +1,7 @@
 import 'package:fintrack/presentation/cubits/transaction/transaction_cubit.dart';
 import 'package:fintrack/presentation/cubits/transaction/transaction_state.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'home_header.dart';
 import 'home_section_header.dart';

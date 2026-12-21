@@ -5,10 +5,10 @@ import 'package:fintrack/app.dart';
 import 'package:fintrack/core/di/injection.dart';
 import 'package:fintrack/core/services/notification_service.dart';
 import 'package:fintrack/core/utils/app_logger.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'core/services/budget_notifier_service.dart';
 import 'domain/usecases/manage_budget.dart';

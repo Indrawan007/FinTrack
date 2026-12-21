@@ -1,6 +1,6 @@
 import 'package:fintrack/presentation/cubits/transaction/transaction_state.dart';
 import 'package:fintrack/presentation/widgets/summary_card.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Kartu ringkasan saldo di Beranda.
 ///

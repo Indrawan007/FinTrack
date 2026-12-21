@@ -8,7 +8,7 @@ import 'package:fintrack/core/utils/date_formatter.dart';
 import 'package:fintrack/core/utils/extensions.dart';
 import 'package:fintrack/domain/usecases/get_summary.dart';
 import 'package:fintrack/presentation/widgets/confirm_dialog.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/usecases/get_transaction.dart';
 import 'widgets/setting_card.dart';

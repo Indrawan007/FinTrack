@@ -35,6 +35,10 @@ dependencies:
   uuid: ^4.2.1
 
   # UI
+  # Sejak Flutter 3.50, `package:flutter/material.dart` deprecated dan Material
+  # dipindah ke paket terpisah `material_ui` (cupertino_ui ikut sebagai
+  # dependency-nya). Seluruh widget di project ini mengimpor paket ini.
+  material_ui: ^1.14.0
   cupertino_icons: ^1.0.6
   google_fonts: ^6.1.0
   flutter_slidable: ^3.0.1

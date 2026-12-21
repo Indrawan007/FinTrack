@@ -3,8 +3,8 @@ import 'package:fintrack/core/di/injection.dart';
 import 'package:fintrack/presentation/cubits/transaction/transaction_cubit.dart';
 import 'package:fintrack/presentation/pages/analytics/analytics_page.dart';
 import 'package:fintrack/presentation/pages/budget/budget_page.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'add_transaction/add_transaction_page.dart';
 import 'history/history_page.dart';

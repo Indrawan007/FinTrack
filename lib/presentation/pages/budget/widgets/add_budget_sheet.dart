@@ -8,8 +8,8 @@ import 'package:fintrack/core/utils/currency_formatter.dart';
 import 'package:fintrack/core/utils/thousands_separator_formatter.dart';
 import 'package:fintrack/presentation/cubits/budget/budget_cubit.dart';
 import 'package:fintrack/presentation/cubits/category/category_cubit.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../domain/entities/budget_entity.dart';
 import '../../../../domain/entities/category_entity.dart';

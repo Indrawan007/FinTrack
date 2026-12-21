@@ -4,8 +4,8 @@ import 'package:fintrack/core/constants/app_strings.dart';
 import 'package:fintrack/core/di/injection.dart';
 import 'package:fintrack/presentation/cubits/summary/summary_cubit.dart';
 import 'package:fintrack/presentation/cubits/trend/trend_cubit.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'widgets/comparison_tab.dart';
 import 'widgets/date_range_filter.dart';

@@ -1,6 +1,6 @@
 // Widget label bagian pada form anggaran.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 // ============================================================
 // SectionLabel
