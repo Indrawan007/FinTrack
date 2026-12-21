@@ -117,9 +117,12 @@ class _SummaryPageState extends State<SummaryPage> {
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       const SizedBox(height: 16),
-                      SizedBox(
-                        height: 220,
-                        child: _buildPieChart(summary.expenseByCategory),
+                      Semantics(
+                        label: AppStrings.a11yExpenseChart,
+                        child: SizedBox(
+                          height: 220,
+                          child: _buildPieChart(summary.expenseByCategory),
+                        ),
                       ),
                       const SizedBox(height: 24),
 

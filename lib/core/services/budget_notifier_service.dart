@@ -33,6 +33,10 @@ class BudgetNotifierService {
   StreamSubscription<DataChangeType>? _subscription;
   bool _isInitialized = false;
 
+  /// Penunda pengecekan: beberapa perubahan transaksi beruntun (mis. import
+  /// atau edit cepat) cukup memicu satu pengecekan anggaran.
+  Timer? _pendingCheck;
+
   // ── Anti-spam Config ──────────────────────────────────────
   static const String _prefKeyPrefix = 'budget_notif_';
 
@@ -63,6 +67,7 @@ class BudgetNotifierService {
   }
 
   void dispose() {
+    _pendingCheck?.cancel();
     _subscription?.cancel();
   }
 
@@ -71,15 +76,23 @@ class BudgetNotifierService {
   // ============================================================
 
   void _onDataChange(DataChangeType type) {
-    if (type == DataChangeType.transactionAdded ||
-        type == DataChangeType.transactionUpdated) {
-      // Delay agar database sudah update penuh
-      Future.delayed(
-        const Duration(milliseconds: 300),
-        checkAllBudgets,
-      );
+    if (type != DataChangeType.transactionAdded &&
+        type != DataChangeType.transactionUpdated) {
+      return;
     }
+
+    // Debounce: beri jeda singkat agar database selesai menulis, lalu
+    // batalkan pengecekan sebelumnya bila masih menunggu. Sebelumnya tiap
+    // perubahan menjadwalkan pengecekan sendiri, sehingga 5 transaksi yang
+    // diubah beruntun = 5 kali hitung ulang semua anggaran.
+    _pendingCheck?.cancel();
+    _pendingCheck = Timer(_checkDelay, () {
+      unawaited(checkAllBudgets());
+    });
   }
+
+  /// Jeda sebelum pengecekan, cukup untuk memastikan insert/update selesai.
+  static const Duration _checkDelay = Duration(milliseconds: 300);
 
   // ============================================================
   // MAIN LOGIC

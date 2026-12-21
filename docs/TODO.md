@@ -66,8 +66,11 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       (`transaction_dao.dart`, `get_transaction.dart`, `transaction_cubit.dart`,
       `history_page.dart`; test: `get_transaction_test.dart`,
       `transaction_cubit_test.dart`) — 2026-12-21
-- [ ] **`BudgetNotifierService` menghitung ulang semua budget** tiap perubahan transaksi;
-      manfaatkan hasil agregasi dari poin di atas. (`budget_notifier_service.dart`)
+- [x] **`BudgetNotifierService` menghitung ulang semua budget** tiap perubahan transaksi;
+      agregasi sudah satu query (`getExpenseByCategoryPerDay`), dan kini
+      pengecekan di-debounce 300 ms dengan satu `Timer` — beberapa perubahan
+      beruntun hanya memicu satu pengecekan. (`budget_notifier_service.dart`)
+      — 2026-12-21
 
 ## P2 — struktur & kualitas kode
 
@@ -120,6 +123,8 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       `allowRuntimeFetching = false` agar benar-benar offline.
 - [ ] **Regenerate launcher icon** (`dart run flutter_launcher_icons`) setelah
       `app_icon_foreground.png` di-rename.
-- [ ] **Chart tanpa `Semantics`** → tidak terbaca screen reader.
+- [x] **Chart tanpa `Semantics`** → tidak terbaca screen reader. Ketiga grafik
+      (trend, perbandingan, distribusi) dan pie chart di Ringkasan kini
+      dibungkus `Semantics` dengan label dari `AppStrings.a11y*`. — 2026-12-21
 - [x] **Nama file backup hanya tanggal** (dua backup sehari saling menimpa).
       Sekarang `FinTrack_Backup_YYYY-MM-DD_HHmm.db`. — 2026-12-21

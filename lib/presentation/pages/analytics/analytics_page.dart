@@ -195,13 +195,17 @@ class _TrendTab extends StatelessWidget {
                         ),
                         const SizedBox(height: 16),
 
-                        // Line Chart
-                        SizedBox(
-                          height: 220,
-                          child: TrendLineChart(
-                            points: points,
-                            dateRange: selectedRange,
-                            maxValue: maxValue,
+                        // Line Chart (dibungkus Semantics agar terbaca
+                        // pembaca layar)
+                        Semantics(
+                          label: AppStrings.a11yTrendChart,
+                          child: SizedBox(
+                            height: 220,
+                            child: TrendLineChart(
+                              points: points,
+                              dateRange: selectedRange,
+                              maxValue: maxValue,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 16),
@@ -255,11 +259,14 @@ class _ComparisonTab extends StatelessWidget {
                       ),
                       const SizedBox(height: 16),
 
-                      SizedBox(
-                        height: 240,
-                        child: BalanceBarChart(
-                          points: points,
-                          maxValue: maxValue,
+                      Semantics(
+                        label: AppStrings.a11yBalanceChart,
+                        child: SizedBox(
+                          height: 240,
+                          child: BalanceBarChart(
+                            points: points,
+                            maxValue: maxValue,
+                          ),
                         ),
                       ),
                       const SizedBox(height: 16),
@@ -317,9 +324,12 @@ class _DistributionTab extends StatelessWidget {
                       const SizedBox(height: 20),
 
                       // Pie Chart
-                      ExpensePieChart(
-                        data: summary.expenseByCategory,
-                        totalExpense: summary.totalExpense,
+                      Semantics(
+                        label: AppStrings.a11yExpenseChart,
+                        child: ExpensePieChart(
+                          data: summary.expenseByCategory,
+                          totalExpense: summary.totalExpense,
+                        ),
                       ),
                       const SizedBox(height: 24),
 

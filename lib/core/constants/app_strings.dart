@@ -67,6 +67,19 @@ abstract class AppStrings {
   static const String transactionSaveFailed =
       'Gagal menyimpan transaksi, coba lagi';
 
+  // === Aksesibilitas (Semantics) ===
+  /// Label pembaca layar untuk grafik garis trend.
+  static const String a11yTrendChart =
+      'Grafik tren pemasukan dan pengeluaran per periode';
+
+  /// Label pembaca layar untuk grafik batang perbandingan.
+  static const String a11yBalanceChart =
+      'Grafik batang perbandingan pemasukan dan pengeluaran';
+
+  /// Label pembaca layar untuk diagram distribusi pengeluaran.
+  static const String a11yExpenseChart =
+      'Diagram distribusi pengeluaran per kategori';
+
   // === Budget (UI) ===
   static const String editBudget = 'Edit Anggaran';
   static const String editBudgetSub = 'Perbarui anggaran yang ada';
