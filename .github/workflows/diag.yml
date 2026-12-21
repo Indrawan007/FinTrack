@@ -104,7 +104,10 @@ jobs:
             echo
             echo "### flutter build apk --release"
             echo '```'
-            tail -30 /tmp/build.txt
+            grep -oE ":[a-z_0-9]+ is currently compiled against android-[0-9]+" /tmp/build.txt | sort -u
+            echo '--- ringkas ---'
+            grep -cE "^ +[0-9]+\.  Dependency" /tmp/build.txt
+            tail -12 /tmp/build.txt
             echo '```'
           } >> /tmp/report.md
 
