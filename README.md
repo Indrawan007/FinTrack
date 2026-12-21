@@ -294,8 +294,8 @@ AppLogger.error('gagal simpan', error: e);      // tetap tercatat di release
 1. **Analyze & Test** — `flutter pub get`, `flutter analyze` (tanpa
    `--no-fatal-infos`/`--no-fatal-warnings`), `dart format
    --set-exit-if-changed .`, lalu `flutter test --coverage`. Ringkasan angka
-   line coverage ditulis ke halaman job, dan `coverage/lcov.info` diunggah
-   sebagai artifact (disimpan 7 hari).
+   line coverage ditulis ke halaman job (saat ini **46%** baris), dan
+   `coverage/lcov.info` diunggah sebagai artifact (disimpan 7 hari).
 2. **Build APK (release)** — hanya jalan bila job pertama hijau. Memakai JDK 21
    (Gradle 9.5 belum mendukung Java 25), dan menghasilkan artifact
    `fintrack-release-apk` yang bisa langsung dipasang di device. APK itu

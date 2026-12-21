@@ -122,6 +122,21 @@ jobs:
           retention-days: 7
           if-no-files-found: warn
 
+      # Log Actions tidak selalu bisa dibuka dari CLI, jadi ekor log build juga
+      # ditempel sebagai komentar commit saat build gagal.
+      - name: Tempel log build ke komentar commit bila gagal
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -f build-failure.log ]; then
+            body=$(printf '### Build APK gagal\n```\n%s\n```' \
+              "$(tail -c 20000 build-failure.log)")
+            gh api -X POST \
+              "repos/${{ github.repository }}/commits/$(git rev-parse HEAD)/comments" \
+              -f body="$body" || true
+          fi
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
