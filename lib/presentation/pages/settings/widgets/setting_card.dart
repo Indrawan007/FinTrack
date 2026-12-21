@@ -1,5 +1,7 @@
 /// Kartu baris pengaturan: ikon, judul, subjudul, dan panah.
 
+library;
+
 import 'package:fintrack/core/constants/app_colors.dart';
 import 'package:flutter/material.dart';
 

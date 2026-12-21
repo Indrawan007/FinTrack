@@ -1,5 +1,7 @@
 /// Judul kecil pemisah antar kelompok pengaturan.
 
+library;
+
 import 'package:flutter/material.dart';
 
 class SettingsSectionHeader extends StatelessWidget {

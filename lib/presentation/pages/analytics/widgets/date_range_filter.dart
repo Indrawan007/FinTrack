@@ -1,5 +1,7 @@
 /// Filter rentang waktu (Weekly / Monthly / Yearly) untuk halaman Analytics.
 
+library;
+
 import 'package:fintrack/core/constants/app_colors.dart';
 import 'package:fintrack/core/constants/app_enums.dart';
 import 'package:flutter/material.dart';

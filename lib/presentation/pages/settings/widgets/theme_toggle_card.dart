@@ -1,11 +1,13 @@
 /// Kartu pemilih tema: ikuti sistem / terang / gelap.
 
+library;
+
 import 'package:fintrack/core/constants/app_colors.dart';
 import 'package:fintrack/core/constants/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../theme/theme_cubit.dart';
+import '../../../theme/theme_cubit.dart';
 
 class ThemeToggleCard extends StatelessWidget {
   const ThemeToggleCard({super.key});

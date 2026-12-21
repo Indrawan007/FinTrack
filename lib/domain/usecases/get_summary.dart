@@ -1,5 +1,4 @@
 import 'package:equatable/equatable.dart';
-import 'package:fintrack/domain/entities/transaction_totals.dart';
 import 'package:fintrack/domain/repositories/transaction_repository.dart';
 
 /// Data class untuk ringkasan keuangan.

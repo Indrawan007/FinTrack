@@ -1,5 +1,7 @@
 /// Placeholder Beranda saat pemuatan transaksi gagal.
 
+library;
+
 import 'package:fintrack/core/constants/app_colors.dart';
 import 'package:fintrack/core/constants/app_strings.dart';
 import 'package:flutter/material.dart';

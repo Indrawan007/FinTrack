@@ -1,5 +1,7 @@
 /// Card ajakan membuka halaman Riwayat di bawah daftar transaksi Beranda.
 
+library;
+
 import 'package:fintrack/core/constants/app_colors.dart';
 import 'package:fintrack/core/constants/app_strings.dart';
 import 'package:flutter/material.dart';
