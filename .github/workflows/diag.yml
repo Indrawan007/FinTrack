@@ -120,6 +120,16 @@ jobs:
             echo '```'
           } >> /tmp/report.md
 
+      - name: Lock diff (sementara)
+        run: |
+          {
+            echo
+            echo "### diff pubspec.lock"
+            echo '```diff'
+            git diff pubspec.lock
+            echo '```'
+          } >> /tmp/report.md
+
       - name: Post report as commit comment
         if: always()
         env:

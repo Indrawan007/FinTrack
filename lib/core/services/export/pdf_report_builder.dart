@@ -1,9 +1,9 @@
 import 'dart:typed_data';
 
 import 'package:fintrack/domain/usecases/get_summary.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
-import 'package:printing/printing.dart';
 
 import '../../../domain/entities/transaction_entity.dart';
 import 'pdf/pdf_footer_section.dart';
@@ -28,13 +28,13 @@ class PdfReportBuilder {
     required FinancialSummary summary,
     required String period,
   }) async {
-    // Font Inter disiapkan di sini agar dokumen bisa dirender offline
-    // setelah bytes-nya jadi.
+    // Font diambil dari aset yang dibundel (bukan `PdfGoogleFonts`, yang
+    // mengunduh dari jaringan) supaya ekspor PDF tetap jalan offline.
     final pdf = pw.Document(
       theme: pw.ThemeData.withFont(
-        base: await PdfGoogleFonts.interRegular(),
-        bold: await PdfGoogleFonts.interBold(),
-        italic: await PdfGoogleFonts.interItalic(),
+        base: await _pdfFont('assets/fonts/Inter_400Regular.ttf'),
+        bold: await _pdfFont('assets/fonts/Inter_700Bold.ttf'),
+        italic: await _pdfFont('assets/fonts/Inter_400Italic.ttf'),
       ),
     );
 
@@ -54,5 +54,10 @@ class PdfReportBuilder {
     );
 
     return pdf.save();
+  }
+
+  /// Muat font PDF dari aset aplikasi.
+  Future<pw.Font> _pdfFont(String asset) async {
+    return pw.Font.ttf(await rootBundle.load(asset));
   }
 }

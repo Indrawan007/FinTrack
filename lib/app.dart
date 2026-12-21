@@ -53,8 +53,8 @@ class FinTrackApp extends StatelessWidget {
               final isDark = Theme.of(context).brightness == Brightness.dark;
 
               // Jembatan kompatibilitas untuk dependency yang masih memakai
-              // `package:flutter/material.dart` (fl_chart, flutter_slidable,
-              // google_fonts). Tanpa ini widget mereka tidak menemukan Theme,
+              // `package:flutter/material.dart` (fl_chart, flutter_slidable).
+              // Tanpa ini widget mereka tidak menemukan Theme,
               // MaterialLocalizations, atau ancestor `Material`. Bisa dilepas
               // begitu semua dependency ikut pindah ke `material_ui`.
               // ignore: deprecated_member_use

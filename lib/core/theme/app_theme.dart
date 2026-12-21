@@ -1,11 +1,5 @@
 import 'package:fintrack/core/constants/app_colors.dart';
-// `google_fonts` masih berbasis `package:flutter/material.dart`; alias ini
-// hanya dipakai untuk memetakan `TextTheme` lamanya (lihat
-// `_remapTextTheme`). Bisa dihapus begitu `google_fonts` ikut pindah.
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart' as legacy show TextTheme;
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Konfigurasi tema lengkap aplikasi FinTrack.
@@ -63,25 +57,18 @@ abstract class AppTheme {
   // THEME BUILDER (shared logic)
   // ============================================================
 
-  /// Petakan `TextTheme` lama (`package:flutter/material.dart`) ke `TextTheme`
-  /// `package:material_ui` — field-nya sama, tipenya beda kelas.
-  static TextTheme _remapTextTheme(legacy.TextTheme from) {
-    return TextTheme(
-      displayLarge: from.displayLarge,
-      displayMedium: from.displayMedium,
-      displaySmall: from.displaySmall,
-      headlineLarge: from.headlineLarge,
-      headlineMedium: from.headlineMedium,
-      headlineSmall: from.headlineSmall,
-      titleLarge: from.titleLarge,
-      titleMedium: from.titleMedium,
-      titleSmall: from.titleSmall,
-      bodyLarge: from.bodyLarge,
-      bodyMedium: from.bodyMedium,
-      bodySmall: from.bodySmall,
-      labelLarge: from.labelLarge,
-      labelMedium: from.labelMedium,
-      labelSmall: from.labelSmall,
+  /// Gaya teks keluarga Inter. Font dibundel di `assets/fonts/` (lihat
+  /// `pubspec.yaml`), jadi tidak ada pengambilan font dari jaringan.
+  static TextStyle _inter({
+    double? fontSize,
+    FontWeight? fontWeight,
+    Color? color,
+  }) {
+    return TextStyle(
+      fontFamily: 'Inter',
+      fontSize: fontSize,
+      fontWeight: fontWeight,
+      color: color,
     );
   }
 
@@ -119,42 +106,42 @@ abstract class AppTheme {
         scaffoldBackgroundColor: background,
 
         // === Typography ===
-        // `google_fonts` mengembalikan `TextTheme` milik
-        // `package:flutter/material.dart`, sementara `ThemeData` sekarang
-        // memakai `TextTheme` dari `package:material_ui`. Keduanya kelas
-        // berbeda, jadi dipetakan dulu lewat `_remapTextTheme`.
-        textTheme: _remapTextTheme(GoogleFonts.interTextTheme()).copyWith(
-          headlineLarge: GoogleFonts.inter(
+        // `fontFamily` membuat seluruh gaya teks bawaan memakai Inter;
+        // `textTheme` di bawah hanya menimpa ukuran/bobot yang dipakai app.
+        fontFamily: 'Inter',
+        textTheme: TextTheme(
+          headlineLarge: _inter(
+          headlineLarge: _inter(
             fontSize: 28,
             fontWeight: FontWeight.w700,
             color: textPrimary,
           ),
-          headlineMedium: GoogleFonts.inter(
+          headlineMedium: _inter(
             fontSize: 24,
             fontWeight: FontWeight.w600,
             color: textPrimary,
           ),
-          titleLarge: GoogleFonts.inter(
+          titleLarge: _inter(
             fontSize: 20,
             fontWeight: FontWeight.w600,
             color: textPrimary,
           ),
-          titleMedium: GoogleFonts.inter(
+          titleMedium: _inter(
             fontSize: 16,
             fontWeight: FontWeight.w600,
             color: textPrimary,
           ),
-          bodyLarge: GoogleFonts.inter(
+          bodyLarge: _inter(
             fontSize: 16,
             fontWeight: FontWeight.w400,
             color: textPrimary,
           ),
-          bodyMedium: GoogleFonts.inter(
+          bodyMedium: _inter(
             fontSize: 14,
             fontWeight: FontWeight.w400,
             color: textSecondary,
           ),
-          labelLarge: GoogleFonts.inter(
+          labelLarge: _inter(
             fontSize: 14,
             fontWeight: FontWeight.w600,
             color: Colors.white,
@@ -177,7 +164,7 @@ abstract class AppTheme {
                 : Brightness.dark,
             statusBarBrightness: brightness, // iOS
           ),
-          titleTextStyle: GoogleFonts.inter(
+          titleTextStyle: _inter(
             fontSize: 18,
             fontWeight: FontWeight.w600,
             color: textPrimary,
@@ -219,11 +206,11 @@ abstract class AppTheme {
             borderRadius: BorderRadius.circular(12),
             borderSide: const BorderSide(color: AppColors.expense),
           ),
-          hintStyle: GoogleFonts.inter(
+          hintStyle: _inter(
             color: textSecondary,
             fontSize: 14,
           ),
-          labelStyle: GoogleFonts.inter(
+          labelStyle: _inter(
             color: textSecondary,
             fontSize: 14,
           ),
@@ -239,7 +226,7 @@ abstract class AppTheme {
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
             ),
-            textStyle: GoogleFonts.inter(
+            textStyle: _inter(
               fontSize: 16,
               fontWeight: FontWeight.w600,
             ),
