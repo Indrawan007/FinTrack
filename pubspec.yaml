@@ -61,7 +61,9 @@ dependencies:
   timezone: ^0.11.1
   flutter_local_notifications: ^22.2.0
   # Dipakai runtime di main.dart (FlutterNativeSplash.preserve)
-  flutter_native_splash: ^2.4.4
+  # 2.4.8+: plugin ini di-compile dengan compileSdk lebih baru (AGP 9 menolak
+  # modul library yang compileSdk-nya lebih rendah dari dependency-nya).
+  flutter_native_splash: ^2.4.8
 
 dev_dependencies:
   flutter_test:
