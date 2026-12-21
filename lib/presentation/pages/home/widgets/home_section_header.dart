@@ -21,13 +21,21 @@ class HomeSectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // `state` adalah field widget, jadi type-nya tidak dipromosikan otomatis
+    // oleh `is` (field promotion hanya untuk field privat). Ambil sekali
+    // lewat switch, tidak perlu cast manual.
+    final loaded = switch (state) {
+      TransactionLoaded loaded => loaded,
+      _ => null,
+    };
+
     // Hanya tampil jika ada data
-    final hasData = state is TransactionLoaded && state.transactions.isNotEmpty;
-    final loadedCount = hasData ? state.transactions.length : 0;
+    final hasData = loaded != null && loaded.transactions.isNotEmpty;
+    final loadedCount = hasData ? loaded.transactions.length : 0;
 
     // `hasMore` berasal dari pagination (query mengambil limit+1 baris),
     // jadi tidak perlu menebak dari jumlah yang sudah dimuat.
-    final hasMore = state is TransactionLoaded && state.hasMore;
+    final hasMore = loaded?.hasMore ?? false;
     final hasMoreThanLimit = hasMore || loadedCount > maxTransactions;
 
     return Padding(

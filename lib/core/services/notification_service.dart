@@ -2,7 +2,6 @@ import 'package:flutter/material.dart' show Color, debugPrint;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest.dart' as tz;
-import 'package:timezone/timezone.dart' as tz;
 
 /// Service notifikasi lokal FinTrack.
 ///
@@ -169,31 +168,6 @@ class NotificationService {
   // ============================================================
   // PRIVATE HELPERS
   // ============================================================
-
-  Future<void> _showInstant({
-    required int id,
-    required String title,
-    required String body,
-    required String channelId,
-    required String channelName,
-    required Importance importance,
-    required Priority priority,
-    Color? color,
-  }) async {
-    // ✅ FIX: show() dengan named parameters
-    await _plugin.show(
-      id: id,
-      title: title,
-      body: body,
-      notificationDetails: _buildDetails(
-        channelId: channelId,
-        channelName: channelName,
-        importance: importance,
-        priority: priority,
-        color: color,
-      ),
-    );
-  }
 
   NotificationDetails _buildDetails({
     required String channelId,

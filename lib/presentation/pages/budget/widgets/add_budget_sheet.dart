@@ -25,7 +25,7 @@ import 'budget_sheet_chrome.dart';
 class AddBudgetSheet extends StatefulWidget {
   final BudgetEntity? existingBudget;
 
-  const AddBudgetSheet({this.existingBudget});
+  const AddBudgetSheet({super.key, this.existingBudget});
 
   @override
   State<AddBudgetSheet> createState() => _AddBudgetSheetState();

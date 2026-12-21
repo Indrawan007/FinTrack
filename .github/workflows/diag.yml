@@ -1,12 +1,11 @@
 name: Diag
-# Workflow sementara untuk membaca hasil `flutter analyze` / `flutter test`
-# dari luar runner (log Actions tidak bisa diunduh di lingkungan kerja ini).
-# Hapus setelah dipakai.
+# Workflow sementara: menuliskan hasil `flutter analyze` / `flutter test` ke
+# commit comment supaya bisa dibaca dari luar runner. Hapus setelah selesai.
 
 on:
   push:
-    paths:
-      - '.github/workflows/diag.yml'
+    branches:
+      - 'arena/**'
   workflow_dispatch:
 
 permissions:
@@ -33,10 +32,13 @@ jobs:
           echo "EXIT:$?" >> /tmp/analyze.txt
           {
             echo "### flutter analyze"
+            grep -E "^EXIT:" /tmp/analyze.txt
+            echo "jumlah info: $(grep -c 'info •' /tmp/analyze.txt)"
+            echo "jumlah warning: $(grep -c 'warning •' /tmp/analyze.txt)"
+            echo "jumlah error: $(grep -c 'error •' /tmp/analyze.txt)"
             echo '```'
-            grep -E "EXIT:|error •|warning •|info •" /tmp/analyze.txt | head -150
+            grep -E "error •|warning •" /tmp/analyze.txt
             echo '```'
-            echo "total baris output: $(wc -l < /tmp/analyze.txt)"
           } > /tmp/report.md
 
       - name: Test
@@ -48,7 +50,7 @@ jobs:
             echo
             echo "### flutter test"
             echo '```'
-            grep -E "EXIT:|^[0-9]+:[0-9]+ |Some tests failed|All tests passed|Failed to load" /tmp/test.txt | tail -40
+            grep -E "^EXIT:|Some tests failed|All tests passed|Failed to load|\+[0-9]+" /tmp/test.txt | tail -60
             echo '```'
           } >> /tmp/report.md
 
