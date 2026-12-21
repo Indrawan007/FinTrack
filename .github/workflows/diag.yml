@@ -97,7 +97,8 @@ jobs:
             echo '--- test gagal ---'
             grep -E "❌" /tmp/test.txt | head -5
             echo '--- detail kegagalan ---'
-            grep -E -A8 "^Expected:|^  Expected:" /tmp/test.txt | head -40
+            grep -E -A10 "Expected:|The following .* was thrown" /tmp/test.txt \
+              | head -80
             echo '--- ekor output ---'
             tail -10 /tmp/test.txt
             echo '```'
