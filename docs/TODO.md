@@ -311,9 +311,15 @@ Android (manifest `android/app/src/main/AndroidManifest.xml`):
 - [x] **Izin berlebih**: `READ/WRITE_EXTERNAL_STORAGE`, `READ_MEDIA_*`, dan
       `requestLegacyExternalStorage` dihapus (file picker memakai SAF, share
       memakai FileProvider). — 2026-12-21
-- [ ] **`applicationId` / namespace masih `com.example.fintrack`** dan release
-      masih memakai signing debug + `isMinifyEnabled = false` → belum bisa
-      dirilis.
+- [x] **`applicationId` / namespace masih `com.example.fintrack`** → kini
+      `app.fintrack` (Android `namespace` + `applicationId`, `MainActivity`
+      dipindah ke `kotlin/app/fintrack/`, bundle ID iOS ikut disamakan).
+      Signing rilis dibaca dari `android/key.properties` dengan fallback ke
+      debug; template `android/key.properties.example` + instruksi keystore
+      ada di README. — 2026-12-21
+- [ ] **`isMinifyEnabled`/`isShrinkResources` masih `false`**: perlu diuji di
+      device (R8 + sqflite/notifikasi/fl_chart) sebelum dinyalakan, plus
+      `proguard-rules.pro` bila ada kelas yang dipangkas.
 
 Teks & dead code:
 

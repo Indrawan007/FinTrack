@@ -1,0 +1,18 @@
+# Template konfigurasi signing rilis Android.
+#
+# Cara pakai:
+#   1. Buat keystore (sekali saja, simpan file .jks di luar repo):
+#        keytool -genkey -v -keystore ~/fintrack-upload.jks \
+#          -keyalg RSA -keysize 2048 -validity 10000 -alias fintrack
+#   2. Salin file ini:  cp android/key.properties.example android/key.properties
+#   3. Isi nilainya di bawah.
+#
+# `android/key.properties` sudah ada di .gitignore — jangan pernah di-commit.
+# Bila file ini tidak ada, build rilis otomatis memakai signing debug
+# (APK-nya hanya untuk uji lokal, bukan untuk Play Store).
+
+storePassword=ganti-dengan-password-keystore
+keyPassword=ganti-dengan-password-key
+keyAlias=fintrack
+# Path boleh absolut, atau relatif terhadap folder `android/app/`.
+storeFile=/home/user/keystores/fintrack-upload.jks

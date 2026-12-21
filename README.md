@@ -243,6 +243,33 @@ dipakai (dead code).
 Izin penyimpanan **tidak** dideklarasikan: backup/restore memakai Storage
 Access Framework (`file_picker`) dan share memakai `FileProvider`.
 
+## Build rilis (Android)
+
+`applicationId`/`namespace` Android dan bundle ID iOS keduanya **`app.fintrack`**.
+
+```bash
+# 1. Buat keystore sekali saja (simpan di luar repo!)
+keytool -genkey -v -keystore ~/fintrack-upload.jks \
+  -keyalg RSA -keysize 2048 -validity 10000 -alias fintrack
+
+# 2. Siapkan konfigurasi signing
+cp android/key.properties.example android/key.properties
+#    lalu isi storePassword / keyPassword / keyAlias / storeFile
+
+# 3. Build
+flutter build appbundle --release   # untuk Play Store
+flutter build apk --release         # untuk uji langsung
+```
+
+`android/key.properties` dan file `*.jks` sudah masuk `.gitignore`. Bila file
+itu tidak ada, build rilis otomatis memakai signing **debug** agar tetap bisa
+dijalankan — tanda tangan seperti itu ditolak Play Store, jadi hanya untuk uji
+lokal. `isMinifyEnabled`/`isShrinkResources` sengaja masih `false` sampai
+release build diuji di device.
+
+Catatan: mengganti `applicationId` membuat aplikasi dianggap paket baru oleh
+Android, jadi data lokal (DB) pada instalasi lama tidak ikut terbawa.
+
 ## Logging
 
 Gunakan `AppLogger` (`lib/core/utils/app_logger.dart`), bukan `print`:

@@ -1,4 +1,4 @@
-package com.example.fintrack
+package app.fintrack
 
 import io.flutter.embedding.android.FlutterActivity
 
