@@ -106,6 +106,23 @@ Beranda/Riwayat/Ringkasan/Anggaran tetap sinkron tanpa berbagi instance.
 Pembuatan `BudgetEntity` (termasuk ID `uuid`) ada di `ManageBudget.createBudget`
 / `updateBudget`, bukan di widget.
 
+### Analytics
+
+`analytics_page.dart` hanya berisi halaman + `TabController` + penyedia cubit.
+Tab dan widget pendukungnya ada di
+`lib/presentation/pages/analytics/widgets/`:
+
+| File | Isi |
+| --- | --- |
+| `date_range_filter.dart` | chip Weekly / Monthly / Yearly |
+| `trend_tab.dart` | tab 1 — line chart trend + kartu ringkasan |
+| `comparison_tab.dart` | tab 2 — bar chart + tabel per periode |
+| `distribution_tab.dart` | tab 3 — pie chart + detail kategori |
+| `chart_legend.dart` | legend income/expense |
+| `trend_summary_cards.dart` | kartu total masuk, keluar, selisih |
+| `period_summary_table.dart` | tabel ringkasan per periode |
+| `category_detail_list.dart` | daftar detail kategori + progress bar |
+
 ### Ekspor
 
 `export_service.dart` hanya mengurus file sementara + share sheet. Tata letak
@@ -146,8 +163,7 @@ Daftar lengkap (dengan prioritas dan lokasi file) ada di
   kali dipakai. Tanpa internet, aplikasi memakai font fallback sistem.
   Untuk benar-benar offline, bundel file font ke `assets/fonts/` lalu set
   `GoogleFonts.config.allowRuntimeFetching = false`.
-- **File besar yang perlu dipecah:** `analytics_page.dart` (~700),
-  `add_transaction_page.dart` (~600).
+- **File besar yang perlu dipecah:** `add_transaction_page.dart` (~590).
   (`export_service.dart` sudah dipecah — lihat bagian Ekspor di bawah.)
 - **Test belum menyentuh layer data** (DAO/SQLite) — baru usecase, util,
   dan satu cubit.

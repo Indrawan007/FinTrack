@@ -78,7 +78,14 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       Sekarang `export_service.dart` (99 baris) hanya menyimpan file sementara
       + share; tata letak pindah ke `core/services/export/pdf_report_builder.dart`
       dan `excel_report_builder.dart`. — 2026-12-21
-- [ ] **Pecah `analytics_page.dart` (696 baris)** → tab widgets.
+- [x] **Pecah `analytics_page.dart` (706 baris)** → tab widgets.
+      Halaman kini 108 baris (page + `TabController` + cubit); tab pindah ke
+      `pages/analytics/widgets/`: `trend_tab`, `comparison_tab`,
+      `distribution_tab`, `date_range_filter`, `chart_legend`,
+      `trend_summary_cards`, `period_summary_table`, `category_detail_list`.
+      Sekalian `List<dynamic> points` → `List<TrendPoint>` (tanpa cast `as int`
+      / `as DateTime`) dan widget publik diberi `const ...({super.key})`.
+      — 2026-12-21
 - [x] **Pecah `budget_form_fields.dart` (641 baris, 11 kelas)** →
       `section_label`, `category_selector` (grid/tile/kartu info),
       `amount_input`, `date_range_picker`, `quick_range_presets`,
