@@ -136,13 +136,11 @@ void main() {
     expect(text, contains('Transportasi'));
     expect(text, contains('Gaji Desember'));
 
-    // Nominal tertulis sebagai angka 1500000 (boleh 1500000 atau 1500000.0).
-    final amounts = text
-        .map((t) => double.tryParse(t))
-        .whereType<double>()
-        .toList();
+    // Pemasukan ditulis positif, pengeluaran negatif (lihat sheet transaksi).
+    final amounts =
+        text.map((t) => double.tryParse(t)).whereType<double>().toList();
     expect(amounts, contains(1500000.0));
-    expect(amounts, contains(500000.0));
+    expect(amounts, contains(-500000.0));
   });
 
   test('sheet Ringkasan memuat total, saldo, dan persentase kategori', () {
