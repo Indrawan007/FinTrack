@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fintrack/core/constants/error_strings.dart';
 import 'package:fintrack/core/services/data_change_notifier.dart';
 import 'package:fintrack/core/utils/app_logger.dart';
 import 'package:fintrack/domain/usecases/manage_budget.dart';
@@ -49,13 +50,13 @@ class BudgetCubit extends Cubit<BudgetState> {
       ));
     } catch (e, stackTrace) {
       AppLogger.error(
-        'Gagal memuat anggaran',
+        ErrorStrings.loadBudget,
         error: e,
         stackTrace: stackTrace,
         name: 'BudgetCubit',
       );
       if (isClosed) return;
-      emit(BudgetError('Gagal memuat anggaran: ${e.toString()}'));
+      emit(BudgetError(ErrorStrings.withDetail(ErrorStrings.loadBudget, e)));
     }
   }
 
@@ -82,7 +83,7 @@ class BudgetCubit extends Cubit<BudgetState> {
         );
       } else {
         if (category == null) {
-          throw ArgumentError('Kategori wajib dipilih untuk anggaran baru');
+          throw ArgumentError(ErrorStrings.categoryRequiredForNewBudget);
         }
 
         await _manageBudget.createBudget(
@@ -98,13 +99,13 @@ class BudgetCubit extends Cubit<BudgetState> {
       return true;
     } catch (e, stackTrace) {
       AppLogger.error(
-        'Gagal menyimpan anggaran',
+        ErrorStrings.saveBudget,
         error: e,
         stackTrace: stackTrace,
         name: 'BudgetCubit',
       );
       if (!isClosed) {
-        emit(BudgetError('Gagal menyimpan anggaran: ${e.toString()}'));
+        emit(BudgetError(ErrorStrings.withDetail(ErrorStrings.saveBudget, e)));
       }
       return false;
     }
@@ -116,13 +117,13 @@ class BudgetCubit extends Cubit<BudgetState> {
       DataChangeNotifier().notify(DataChangeType.budgetChanged);
     } catch (e, stackTrace) {
       AppLogger.error(
-        'Gagal menghapus anggaran',
+        ErrorStrings.deleteBudget,
         error: e,
         stackTrace: stackTrace,
         name: 'BudgetCubit',
       );
       if (isClosed) return;
-      emit(BudgetError('Gagal menghapus anggaran: ${e.toString()}'));
+      emit(BudgetError(ErrorStrings.withDetail(ErrorStrings.deleteBudget, e)));
     }
   }
 

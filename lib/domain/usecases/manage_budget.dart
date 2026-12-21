@@ -1,3 +1,4 @@
+import 'package:fintrack/core/constants/error_strings.dart';
 import 'package:fintrack/domain/repositories/budget_repository.dart';
 import 'package:fintrack/domain/repositories/transaction_repository.dart';
 import 'package:uuid/uuid.dart';
@@ -140,10 +141,10 @@ class ManageBudget {
   /// Simpan/update budget dengan validasi.
   Future<void> saveBudget(BudgetEntity budget) async {
     if (budget.limitAmount <= 0) {
-      throw ArgumentError('Limit anggaran harus lebih dari 0');
+      throw ArgumentError(ErrorStrings.budgetLimitMustBePositive);
     }
     if (budget.endDate.isBefore(budget.startDate)) {
-      throw ArgumentError('Tanggal akhir harus setelah tanggal mulai');
+      throw ArgumentError(ErrorStrings.endDateBeforeStartDate);
     }
 
     final existing = await _budgetRepo.getBudgetById(budget.id);

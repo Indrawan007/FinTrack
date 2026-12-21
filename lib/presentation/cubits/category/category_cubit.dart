@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fintrack/core/constants/error_strings.dart';
 import 'package:fintrack/core/constants/app_enums.dart';
 import 'package:fintrack/core/services/data_change_notifier.dart';
 import 'package:fintrack/core/utils/app_logger.dart';
@@ -45,13 +46,15 @@ class CategoryCubit extends Cubit<CategoryState> {
       emit(CategoryLoaded(categories));
     } catch (e, stackTrace) {
       AppLogger.error(
-        'Gagal memuat kategori',
+        ErrorStrings.loadCategory,
         error: e,
         stackTrace: stackTrace,
         name: 'CategoryCubit',
       );
       if (isClosed) return;
-      emit(CategoryError('Gagal memuat kategori: ${e.toString()}'));
+      emit(
+        CategoryError(ErrorStrings.withDetail(ErrorStrings.loadCategory, e)),
+      );
     }
   }
 
@@ -65,13 +68,15 @@ class CategoryCubit extends Cubit<CategoryState> {
       DataChangeNotifier().notify(DataChangeType.categoryChanged);
     } catch (e, stackTrace) {
       AppLogger.error(
-        'Gagal menambahkan kategori',
+        ErrorStrings.addCategory,
         error: e,
         stackTrace: stackTrace,
         name: 'CategoryCubit',
       );
       if (isClosed) return;
-      emit(CategoryError('Gagal menambahkan kategori: ${e.toString()}'));
+      emit(
+        CategoryError(ErrorStrings.withDetail(ErrorStrings.addCategory, e)),
+      );
     }
   }
 
@@ -82,13 +87,15 @@ class CategoryCubit extends Cubit<CategoryState> {
       DataChangeNotifier().notify(DataChangeType.categoryChanged);
     } catch (e, stackTrace) {
       AppLogger.error(
-        'Gagal menghapus kategori',
+        ErrorStrings.deleteCategory,
         error: e,
         stackTrace: stackTrace,
         name: 'CategoryCubit',
       );
       if (isClosed) return;
-      emit(CategoryError('Gagal menghapus kategori: ${e.toString()}'));
+      emit(
+        CategoryError(ErrorStrings.withDetail(ErrorStrings.deleteCategory, e)),
+      );
     }
   }
 

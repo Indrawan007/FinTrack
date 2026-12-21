@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fintrack/core/constants/error_strings.dart';
 import 'package:fintrack/core/constants/app_enums.dart';
 import 'package:fintrack/core/services/data_change_notifier.dart';
 import 'package:fintrack/core/utils/app_logger.dart';
@@ -39,13 +40,13 @@ class TrendCubit extends Cubit<TrendState> {
       emit(TrendLoaded(points: points, selectedRange: dateRange));
     } catch (e, stackTrace) {
       AppLogger.error(
-        'Gagal memuat data trend',
+        ErrorStrings.loadTrend,
         error: e,
         stackTrace: stackTrace,
         name: 'TrendCubit',
       );
       if (isClosed) return;
-      emit(TrendError('Gagal memuat data trend: ${e.toString()}'));
+      emit(TrendError(ErrorStrings.withDetail(ErrorStrings.loadTrend, e)));
     }
   }
 

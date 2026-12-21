@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fintrack/core/constants/error_strings.dart';
 import 'package:fintrack/core/constants/app_enums.dart';
 import 'package:fintrack/core/services/data_change_notifier.dart';
 import 'package:fintrack/core/utils/app_logger.dart';
@@ -108,14 +109,16 @@ class TransactionCubit extends Cubit<TransactionState> {
       ));
     } catch (e, stackTrace) {
       AppLogger.error(
-        'Gagal memuat transaksi',
+        ErrorStrings.loadTransaction,
         error: e,
         stackTrace: stackTrace,
         name: 'TransactionCubit',
       );
 
       if (isClosed) return;
-      emit(TransactionError('Gagal memuat transaksi: ${e.toString()}'));
+      emit(
+        TransactionError(ErrorStrings.withDetail(ErrorStrings.loadTransaction, e)),
+      );
     }
   }
 
@@ -154,7 +157,7 @@ class TransactionCubit extends Cubit<TransactionState> {
       ));
     } catch (e, stackTrace) {
       AppLogger.error(
-        'Gagal memuat transaksi berikutnya',
+        ErrorStrings.loadMoreTransaction,
         error: e,
         stackTrace: stackTrace,
         name: 'TransactionCubit',
@@ -191,14 +194,18 @@ class TransactionCubit extends Cubit<TransactionState> {
       return true;
     } catch (e, stackTrace) {
       AppLogger.error(
-        'Gagal menyimpan transaksi',
+        ErrorStrings.saveTransaction,
         error: e,
         stackTrace: stackTrace,
         name: 'TransactionCubit',
       );
 
       if (!isClosed) {
-        emit(TransactionError('Gagal menambahkan transaksi: ${e.toString()}'));
+        emit(
+          TransactionError(
+            ErrorStrings.withDetail(ErrorStrings.addTransaction, e),
+          ),
+        );
       }
       return false;
     }
@@ -218,14 +225,18 @@ class TransactionCubit extends Cubit<TransactionState> {
       return true;
     } catch (e, stackTrace) {
       AppLogger.error(
-        'Gagal memperbarui transaksi',
+        ErrorStrings.updateTransaction,
         error: e,
         stackTrace: stackTrace,
         name: 'TransactionCubit',
       );
 
       if (!isClosed) {
-        emit(TransactionError('Gagal memperbarui transaksi: ${e.toString()}'));
+        emit(
+          TransactionError(
+            ErrorStrings.withDetail(ErrorStrings.updateTransaction, e),
+          ),
+        );
       }
       return false;
     }
@@ -238,14 +249,16 @@ class TransactionCubit extends Cubit<TransactionState> {
       DataChangeNotifier().notify(DataChangeType.transactionDeleted);
     } catch (e, stackTrace) {
       AppLogger.error(
-        'Gagal menghapus transaksi',
+        ErrorStrings.deleteTransaction,
         error: e,
         stackTrace: stackTrace,
         name: 'TransactionCubit',
       );
 
       if (!isClosed) {
-        emit(TransactionError('Gagal menghapus transaksi: ${e.toString()}'));
+        emit(
+        TransactionError(ErrorStrings.withDetail(ErrorStrings.deleteTransaction, e)),
+      );
       }
     }
   }

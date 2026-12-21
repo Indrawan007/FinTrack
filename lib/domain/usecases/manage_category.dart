@@ -1,3 +1,4 @@
+import 'package:fintrack/core/constants/error_strings.dart';
 import 'package:fintrack/core/constants/app_enums.dart';
 import 'package:fintrack/domain/repositories/category_repository.dart';
 
@@ -20,7 +21,7 @@ class ManageCategory {
   /// Menambahkan kategori baru.
   Future<void> add(CategoryEntity category) {
     if (category.name.trim().isEmpty) {
-      throw ArgumentError('Nama kategori tidak boleh kosong');
+      throw ArgumentError(ErrorStrings.categoryNameRequired);
     }
     return _repository.addCategory(category);
   }
@@ -28,7 +29,7 @@ class ManageCategory {
   /// Memperbarui kategori.
   Future<void> update(CategoryEntity category) {
     if (category.name.trim().isEmpty) {
-      throw ArgumentError('Nama kategori tidak boleh kosong');
+      throw ArgumentError(ErrorStrings.categoryNameRequired);
     }
     return _repository.updateCategory(category);
   }
