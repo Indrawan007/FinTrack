@@ -67,9 +67,11 @@ void main() {
     expect(find.byType(BudgetSummaryDialog), findsOneWidget);
     expect(find.text(AppStrings.budgetExpiredTitle), findsOneWidget);
     expect(find.text(AppStrings.budgetExpiredCount(1)), findsOneWidget);
+    // Judul & emoji tetap; kalimat motivasinya acak sehingga dicek per bagian.
     expect(find.text(summary.title), findsOneWidget);
-    expect(find.text(summary.message), findsOneWidget);
     expect(find.text(summary.emoji), findsOneWidget);
+    expect(find.textContaining('dari anggaran "Makanan"'), findsOneWidget);
+    expect(find.textContaining('Sisa: Rp 250.000'), findsOneWidget);
   });
 
   testWidgets('menampilkan beberapa anggaran sekaligus', (tester) async {
@@ -87,14 +89,10 @@ void main() {
     );
 
     expect(find.text(AppStrings.budgetExpiredCount(2)), findsOneWidget);
-    expect(
-      find.text(BudgetMessageGenerator.generate(first).message),
-      findsOneWidget,
-    );
-    expect(
-      find.text(BudgetMessageGenerator.generate(second).message),
-      findsOneWidget,
-    );
+    expect(find.text(BudgetMessageGenerator.generate(first).title),
+        findsOneWidget);
+    expect(find.textContaining('"Makanan"'), findsOneWidget);
+    expect(find.textContaining('"Transportasi"'), findsOneWidget);
   });
 
   testWidgets('tombol Mengerti menutup dialog dan memanggil onDismiss',

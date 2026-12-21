@@ -1,5 +1,5 @@
-import 'package:fintrack/data/database/schema.dart';
 import 'package:fintrack/data/database/migrations/budgets_v3_migration.dart';
+import 'package:fintrack/data/database/schema.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
