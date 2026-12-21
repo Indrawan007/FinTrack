@@ -25,6 +25,9 @@ abstract class AppStrings {
   static const String deleteBudget = 'Hapus Anggaran';
   static const String checkBudgetNotification = 'Cek Notifikasi';
   static const String budgetCheckDone = '✓ Pengecekan anggaran selesai';
+  static const String budgetSaveFailed = 'Gagal menyimpan anggaran, coba lagi';
+  static const String invalidDateRange =
+      '⚠️  Tanggal akhir harus setelah tanggal mulai';
 
   /// Pesan konfirmasi hapus anggaran untuk kategori tertentu.
   static String deleteBudgetConfirm(String categoryName) =>

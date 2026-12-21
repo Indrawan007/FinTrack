@@ -78,6 +78,22 @@ Perubahan data di-broadcast lewat `DataChangeNotifier`
 mendengarkan stream tersebut lalu memuat ulang datanya sendiri, sehingga
 Beranda/Riwayat/Ringkasan/Anggaran tetap sinkron tanpa berbagi instance.
 
+### Halaman Anggaran
+
+`budget_page.dart` hanya berisi halaman dan orkestrasi. Widget-nya dipecah ke
+`lib/presentation/pages/budget/widgets/`:
+
+| File | Isi |
+| --- | --- |
+| `budget_list_view.dart` | daftar anggaran + banner peringatan + empty state |
+| `budget_card.dart` | kartu anggaran, menu aksi, badge status |
+| `add_budget_sheet.dart` | bottom sheet tambah/edit anggaran |
+| `budget_form_fields.dart` | input nominal, pemilih kategori, rentang tanggal, chip nominal cepat |
+| `budget_preview.dart` | estimasi pengeluaran per hari/minggu |
+
+Pembuatan `BudgetEntity` (termasuk ID `uuid`) ada di `ManageBudget.createBudget`
+/ `updateBudget`, bukan di widget.
+
 ### Navigasi
 
 Navigasi memakai `Navigator` bawaan Flutter dengan `IndexedStack` untuk 5 tab
@@ -93,17 +109,25 @@ AppLogger.debug('memuat transaksi');            // hanya di debug mode
 AppLogger.error('gagal simpan', error: e);      // tetap tercatat di release
 ```
 
+## CI
+
+`.github/workflows/ci.yml` menjalankan `flutter pub get`, `flutter analyze`,
+dan `flutter test` pada setiap push/PR. Saat ini warning/info analyzer belum
+menggagalkan build (hanya error) sampai codebase bersih sepenuhnya.
+
 ## Diketahui / TODO
 
 - **Font Inter diambil runtime.** `google_fonts` mengunduh Inter saat pertama
   kali dipakai. Tanpa internet, aplikasi memakai font fallback sistem.
   Untuk benar-benar offline, bundel file font ke `assets/fonts/` lalu set
   `GoogleFonts.config.allowRuntimeFetching = false`.
-- **File besar yang perlu dipecah:** `budget_page.dart` (~1.600 baris),
-  `export_service.dart`, `analytics_page.dart`, `add_transaction_page.dart`.
-- **Logika bisnis di UI.** `budget_page.dart` masih membuat `BudgetEntity`
-  dan `Uuid()` langsung; sebaiknya dipindah ke `ManageBudget`.
-- **Test belum menyentuh layer data** (DAO/SQLite) dan belum ada CI.
+- **File besar yang perlu dipecah:** `export_service.dart` (~770 baris),
+  `analytics_page.dart` (~700), `budget_form_fields.dart` (~660),
+  `add_transaction_page.dart` (~600).
+- **Test belum menyentuh layer data** (DAO/SQLite) — baru usecase, util,
+  dan satu cubit.
+- **Rollback migrasi DB** masih "drop & recreate" tabel `budgets` bila
+  migrasi v3 gagal (data anggaran lama hilang, transaksi tetap aman).
 
 ## Konvensi
 

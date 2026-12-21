@@ -1,5 +1,6 @@
 import 'package:fintrack/domain/repositories/budget_repository.dart';
 import 'package:fintrack/domain/repositories/transaction_repository.dart';
+import 'package:uuid/uuid.dart';
 
 import '../entities/budget_entity.dart';
 
@@ -36,6 +37,48 @@ class ManageBudget {
     }
 
     return result;
+  }
+
+  /// Buat budget baru.
+  ///
+  /// ID dan timestamp dibuat di sini (bukan di UI) supaya halaman hanya
+  /// mengirim data yang diisi user.
+  Future<BudgetEntity> createBudget({
+    required String categoryId,
+    String? categoryName,
+    required double limitAmount,
+    required DateTime startDate,
+    required DateTime endDate,
+  }) async {
+    final budget = BudgetEntity(
+      id: const Uuid().v4(),
+      categoryId: categoryId,
+      categoryName: categoryName,
+      limitAmount: limitAmount,
+      startDate: startDate,
+      endDate: endDate,
+      createdAt: DateTime.now(),
+    );
+
+    await saveBudget(budget);
+    return budget;
+  }
+
+  /// Perbarui limit dan rentang waktu budget yang sudah ada.
+  Future<BudgetEntity> updateBudget(
+    BudgetEntity existing, {
+    required double limitAmount,
+    required DateTime startDate,
+    required DateTime endDate,
+  }) async {
+    final updated = existing.copyWith(
+      limitAmount: limitAmount,
+      startDate: startDate,
+      endDate: endDate,
+    );
+
+    await saveBudget(updated);
+    return updated;
   }
 
   /// Simpan/update budget dengan validasi.

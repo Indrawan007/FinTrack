@@ -6,6 +6,7 @@ import 'package:fintrack/presentation/cubits/budget/budget_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../domain/entities/budget_entity.dart';
+import '../../../domain/entities/category_entity.dart';
 
 class BudgetCubit extends Cubit<BudgetState> {
   final ManageBudget _manageBudget;
@@ -53,13 +54,46 @@ class BudgetCubit extends Cubit<BudgetState> {
 
   Future<void> reload() => loadBudgets();
 
-  Future<void> saveBudget(BudgetEntity budget) async {
+  /// Simpan anggaran baru (jika [existing] null) atau perbarui yang ada.
+  ///
+  /// Mengembalikan `true` jika berhasil disimpan, sehingga UI bisa
+  /// menampilkan pesan sukses/gagal yang akurat.
+  Future<bool> submitBudget({
+    BudgetEntity? existing,
+    CategoryEntity? category,
+    required double limitAmount,
+    required DateTime startDate,
+    required DateTime endDate,
+  }) async {
     try {
-      await _manageBudget.saveBudget(budget);
+      if (existing != null) {
+        await _manageBudget.updateBudget(
+          existing,
+          limitAmount: limitAmount,
+          startDate: startDate,
+          endDate: endDate,
+        );
+      } else {
+        if (category == null) {
+          throw ArgumentError('Kategori wajib dipilih untuk anggaran baru');
+        }
+
+        await _manageBudget.createBudget(
+          categoryId: category.id,
+          categoryName: category.name,
+          limitAmount: limitAmount,
+          startDate: startDate,
+          endDate: endDate,
+        );
+      }
+
       DataChangeNotifier().notify(DataChangeType.budgetChanged);
+      return true;
     } catch (e) {
-      if (isClosed) return;
-      emit(BudgetError('Gagal menyimpan anggaran: ${e.toString()}'));
+      if (!isClosed) {
+        emit(BudgetError('Gagal menyimpan anggaran: ${e.toString()}'));
+      }
+      return false;
     }
   }
 
