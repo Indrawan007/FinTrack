@@ -242,8 +242,32 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
 - [x] **Test cubit** `BudgetCubit` (bloc_test): load + error, submit
       (baru/update/gagal tanpa kategori), dan delete. Fake `ManageBudget`
       dipakai supaya tidak menyentuh database. — 2026-12-21
-- [ ] **CI lebih ketat**: hapus `--no-fatal-infos --no-fatal-warnings`, tambah
-      `dart format --set-exit-if-changed`, publikasikan coverage.
+- [x] **CI merah sejak lama** (ditemukan lewat workflow `diag`): `flutter analyze`
+      gagal karena 3 error nyata — `AppLogger` tidak diimpor di migrasi v3,
+      `kDebugMode` tidak diimpor di `budget_page`, dan `home_section_header`
+      mengakses field `TransactionState` setelah `is` pada field widget
+      (field promotion tidak berlaku → diganti switch ekspresi). Warning:
+      import `timezone/timezone.dart` tak terpakai + `_showInstant` mati
+      (keduanya dihapus). Sisa 0 error / 0 warning / 112 info, dan semua test
+      hijau. — 2026-12-21
+- [x] **Test paginasi gagal**: `get_transaction_test` mem-*stub* `offset: 0`
+      padahal usecase meneruskan `offset: null` bila pemanggil tidak memberi
+      offset → `MissingStubError`. Stub disamakan dengan argumen sebenarnya.
+      — 2026-12-21
+- [x] **Snackbar kategori tidak pernah muncul** saat form masih kosong
+      (`_saveBudget` langsung `return` di validasi form). Sekarang
+      `validate()` tetap dijalankan untuk error inline, pesan
+      `selectCategoryFirst` tampil lebih dulu. — 2026-12-21
+- [ ] **CI lebih ketat**: hapus `--no-fatal-infos --no-fatal-warnings` setelah
+      112 info bersih (rincian di bawah), tambah `dart format
+      --set-exit-if-changed`, publikasikan coverage.
+- [ ] **112 info analyzer**: 72 `deprecated_member_use` (Flutter stable kini
+      menandai `package:flutter/material.dart` deprecated → `material_ui`),
+      22 `prefer_const_constructors`, 15 `use_key_in_widget_constructors`
+      (widget form anggaran: `AmountInput`, `CategoryGrid`, `DateRangePicker`,
+      `QuickRangePresets`, `QuickAmountButtons`, `SectionLabel`,
+      `BudgetListView`, `BudgetPreview`, dll), 3
+      `prefer_const_literals_to_create_immutables`.
 - [x] **Target platform mati**: `linux/`, `macos/`, `web/`, `windows/` dihapus
       (63 file) karena `sqflite`/notifikasi/share hanya jalan di mobile. Konfigurasi
       `flutter_launcher_icons` untuk web/windows/macos juga dilepas; target resmi
@@ -259,3 +283,57 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       dibungkus `Semantics` dengan label dari `AppStrings.a11y*`. — 2026-12-21
 - [x] **Nama file backup hanya tanggal** (dua backup sehari saling menimpa).
       Sekarang `FinTrack_Backup_YYYY-MM-DD_HHmm.db`. — 2026-12-21
+
+## P4 — temuan audit lanjutan (belum dikerjakan)
+
+Android (manifest `android/app/src/main/AndroidManifest.xml`):
+
+- [ ] **`POST_NOTIFICATIONS` tidak dideklarasikan** padahal
+      `requestPermissionOnce()` memanggil `requestNotificationsPermission()`.
+      Di Android 13+ notifikasi tidak akan muncul walau user menyetujui.
+- [ ] **Receiver notifikasi terjadwal belum ada**
+      (`ScheduledNotificationReceiver`, `ScheduledNotificationBootReceiver` +
+      `RECEIVE_BOOT_COMPLETED`). Dibutuhkan sebelum fitur pengingat harian
+      dipakai — saat ini channel `fintrack_reminder` dibuat tapi tidak pernah
+      ada `zonedSchedule`, jadi pengingat harian belum benar-benar ada.
+- [ ] **Izin berlebih**: `READ_MEDIA_IMAGES/VIDEO/AUDIO`,
+      `WRITE_EXTERNAL_STORAGE`, dan `requestLegacyExternalStorage` tidak dipakai
+      (file picker memakai SAF, share memakai FileProvider). Berisiko ditolak
+      Play Store.
+- [ ] **`applicationId` / namespace masih `com.example.fintrack`** dan release
+      masih memakai signing debug + `isMinifyEnabled = false` → belum bisa
+      dirilis.
+
+Teks & dead code:
+
+- [ ] **Teks UI masih hardcoded**: `summary_page` ("Distribusi Pengeluaran",
+      "Detail per Kategori"), `budget_list_view` (2 pesan alert),
+      `budget_preview` ("Estimasi Pengeluaran"), `summary_card`
+      ("Saldo Bulan Ini"), `settings_page` ("Export PDF/Excel gagal"),
+      `notification_service` (judul + body + nama channel), `backup_service`
+      & `backup_validator` (pesan hasil backup/restore), `export_service`
+      (subjek/teks share), dan `budget_message_generator` (30+ kalimat).
+      Layak dipindah ke `AppStrings` / `BackupStrings` / `NotificationStrings`.
+- [ ] **Dead code**: `PreferenceService.isFirstLaunch()`/`markLaunched()`
+      tidak pernah dipakai; `NotificationService.checkAndNotifyBudgets(List<Map<String,
+      dynamic>>)` tidak dipanggil dan melakukan cast `as double` yang bisa
+      melempar bila nilainya `int`.
+- [ ] **Duplikasi**: pie chart di `summary_page._buildPieChart` mengulang
+      `widgets/charts/expense_pie_chart.dart` (yang punya tooltip + legend).
+- [ ] **Komentar usang**: 11 komentar `✅ FIX:` sisa edit lama
+      (`app.dart`, `notification_service`, `main.dart`, `transaction_card`,
+      `budget_page`, `budget_repository_impl`, `budget_notifier_service`),
+      dan dua doc chart masih menulis "kompatibel fl_chart ^0.69.0" padahal
+      `pubspec.yaml` memakai `^0.66.0` (lock: 0.66.2).
+
+Test yang belum ada:
+
+- [ ] `BackupValidator` (validasi file: ekstensi, ukuran, header, integrity,
+      versi skema, tabel wajib) — mudah diuji dengan file SQLite sementara.
+- [ ] `BudgetNotifierService` (debounce + anti-spam notifikasi), `PreferenceService`,
+      `DataChangeNotifier`, `ExportService`/`ExportStrings`, dan widget test
+      `summary_page` / `history_page` / `settings_page` / `analytics_page`.
+
+Catatan: `.github/workflows/diag.yml` bisa dipakai untuk membaca hasil
+`flutter analyze`/`flutter test` sebagai komentar commit — buat commit dengan
+`[diag]` di pesannya.
