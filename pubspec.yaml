@@ -60,10 +60,13 @@ dependencies:
   shared_preferences: ^2.2.3
   timezone: ^0.11.1
   flutter_local_notifications: ^22.2.0
-  # Dipakai runtime di main.dart (FlutterNativeSplash.preserve)
-  # 2.4.8+: plugin ini di-compile dengan compileSdk lebih baru (AGP 9 menolak
-  # modul library yang compileSdk-nya lebih rendah dari dependency-nya).
-  flutter_native_splash: ^2.4.8
+  # Dipakai runtime di main.dart (FlutterNativeSplash.preserve).
+  #
+  # Sengaja tetap 2.4.4: versi >= 2.4.6 butuh `image ^4.5.4` → `archive ^4.x`,
+  # sementara paket `excel` 4.0.x mengunci `archive ^3.x` (version solving
+  # gagal). Modul Android plugin ini masih compileSdk 31 — ditangani oleh
+  # override compileSdk di `android/build.gradle.kts`.
+  flutter_native_splash: ^2.4.4
 
 dev_dependencies:
   flutter_test:
