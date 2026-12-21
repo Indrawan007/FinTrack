@@ -89,6 +89,19 @@ jobs:
             echo '```'
           } >> /tmp/report.md
 
+      - name: Build APK release (verifikasi konfigurasi Android)
+        run: |
+          set +e
+          flutter build apk --release > /tmp/build.txt 2>&1
+          echo "EXIT:$?" >> /tmp/build.txt
+          {
+            echo
+            echo "### flutter build apk --release"
+            echo '```'
+            tail -30 /tmp/build.txt
+            echo '```'
+          } >> /tmp/report.md
+
       - name: Post report as commit comment
         env:
           GH_TOKEN: ${{ github.token }}
