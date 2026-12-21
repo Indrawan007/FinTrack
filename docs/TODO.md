@@ -118,7 +118,9 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
 - [ ] **Widget test** untuk halaman utama, form tambah transaksi, dan sheet anggaran.
 - [x] **Test cubit** `TransactionCubit` (bloc_test): halaman pertama, `loadMore`,
       dan permintaan yang harus diabaikan. — 2026-12-21
-- [ ] **Test cubit** `BudgetCubit` (bloc_test).
+- [x] **Test cubit** `BudgetCubit` (bloc_test): load + error, submit
+      (baru/update/gagal tanpa kategori), dan delete. Fake `ManageBudget`
+      dipakai supaya tidak menyentuh database. — 2026-12-21
 - [ ] **CI lebih ketat**: hapus `--no-fatal-infos --no-fatal-warnings`, tambah
       `dart format --set-exit-if-changed`, publikasikan coverage.
 - [ ] **Target platform mati**: `linux/`, `macos/`, `web/`, `windows/` ada tapi
