@@ -1,4 +1,5 @@
 import 'package:fintrack/core/constants/app_colors.dart';
+import 'package:fintrack/core/constants/app_strings.dart';
 import 'package:fintrack/core/utils/thousands_separator_formatter.dart';
 import 'package:fintrack/presentation/cubits/category/category_cubit.dart';
 import 'package:fintrack/presentation/cubits/category/category_state.dart';
@@ -105,7 +106,7 @@ class CategoryGrid extends StatelessWidget {
           SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Belum ada kategori pengeluaran.',
+              AppStrings.noExpenseCategory,
               style: TextStyle(fontSize: 12),
             ),
           ),
@@ -227,7 +228,7 @@ class CategoryInfoCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Kategori',
+                  AppStrings.category,
                   style: theme.textTheme.bodyMedium?.copyWith(fontSize: 11),
                 ),
                 const SizedBox(height: 2),
@@ -293,11 +294,11 @@ class AmountInput extends StatelessWidget {
             const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       ),
       validator: (value) {
-        if (value == null || value.isEmpty) return 'Masukkan jumlah';
+        if (value == null || value.isEmpty) return AppStrings.enterAmount;
         final cleaned = value.replaceAll('.', '');
         final parsed = double.tryParse(cleaned);
         if (parsed == null || parsed <= 0) {
-          return 'Jumlah harus lebih dari 0';
+          return AppStrings.amountMustBePositive;
         }
         return null;
       },
@@ -330,7 +331,7 @@ class DateRangePicker extends StatelessWidget {
           children: [
             Expanded(
               child: DateCard(
-                label: 'Dari',
+                label: AppStrings.fromLabel,
                 date: startDate,
                 onTap: () => _pickStartDate(context),
               ),
@@ -345,7 +346,7 @@ class DateRangePicker extends StatelessWidget {
             ),
             Expanded(
               child: DateCard(
-                label: 'Sampai',
+                label: AppStrings.toLabel,
                 date: endDate,
                 onTap: () => _pickEndDate(context),
               ),
@@ -369,7 +370,7 @@ class DateRangePicker extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               Text(
-                'Durasi: $duration hari',
+                AppStrings.durationDays(duration),
                 style: const TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
@@ -493,22 +494,22 @@ class QuickRangePresets extends StatelessWidget {
 
     final presets = [
       (
-        'Minggu ini',
+        AppStrings.thisWeek,
         now.subtract(Duration(days: now.weekday - 1)),
         now.add(Duration(days: 7 - now.weekday)),
       ),
       (
-        'Bulan ini',
+        AppStrings.thisMonth,
         DateTime(now.year, now.month, 1),
         DateTime(now.year, now.month + 1, 0),
       ),
       (
-        '3 Bulan',
+        AppStrings.threeMonths,
         now,
         DateTime(now.year, now.month + 3, now.day),
       ),
       (
-        '1 Tahun',
+        AppStrings.oneYear,
         now,
         DateTime(now.year + 1, now.month, now.day),
       ),
@@ -582,7 +583,7 @@ class QuickAmountButtons extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Nominal Cepat',
+          AppStrings.quickAmounts,
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,

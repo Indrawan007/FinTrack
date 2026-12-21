@@ -74,8 +74,13 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
 - [ ] **Pecah `export_service.dart` (766 baris)** → pdf / excel / share.
 - [ ] **Pecah `analytics_page.dart` (696 baris)** → tab widgets.
 - [ ] **Pecah `budget_form_fields.dart` (663)** dan `add_transaction_page.dart` (618).
-- [ ] **String hardcode** → `AppStrings`: `settings_page.dart` (31), `analytics_page.dart` (23),
+- [x] **String hardcode** → `AppStrings`: `settings_page.dart` (31), `analytics_page.dart` (23),
       `add_budget_sheet` (9), `budget_form_fields` (8), `budget_card` (6).
+      Semua teks UI kini lewat `AppStrings` (termasuk helper untuk kalimat
+      berinterpolasi seperti `budgetUsedPercent`, `budgetDaysLeft`,
+      `durationDays`, `weekNumber`). Sisa literal hanya yang teknis: pesan
+      log, nama channel logger, simbol `Rp`, locale `id_ID`, dan data nominal
+      cepat. — 2026-12-21
 - [x] **`Validator` pakai teks sendiri**, bukan `AppStrings` (dua sumber teks).
       Semua pesan kini dari `AppStrings` (ditambah `amountRequired`,
       `amountTooLarge`, `nameRequired`, `nameMinLength`, `nameMaxLength`,

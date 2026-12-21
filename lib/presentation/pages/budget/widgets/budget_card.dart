@@ -1,4 +1,5 @@
 import 'package:fintrack/core/constants/app_colors.dart';
+import 'package:fintrack/core/constants/app_strings.dart';
 import 'package:fintrack/core/utils/currency_formatter.dart';
 import 'package:fintrack/core/utils/date_formatter.dart';
 import 'package:flutter/material.dart';
@@ -81,7 +82,7 @@ class BudgetCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                budget.categoryName ?? 'Kategori',
+                budget.categoryName ?? AppStrings.category,
                 style: theme.textTheme.titleMedium?.copyWith(fontSize: 15),
               ),
               const SizedBox(height: 2),
@@ -94,9 +95,9 @@ class BudgetCard extends StatelessWidget {
           ),
         ),
         if (budget.isOverBudget)
-          StatusBadge(label: 'Melebihi', color: AppColors.expense)
+          StatusBadge(label: AppStrings.budgetOverLabel, color: AppColors.expense)
         else if (budget.isNearLimit)
-          StatusBadge(label: 'Hampir', color: AppColors.warning),
+          StatusBadge(label: AppStrings.budgetNearLabel, color: AppColors.warning),
         CardActionMenu(onEdit: onEdit, onDelete: onDelete),
       ],
     );
@@ -132,7 +133,7 @@ class BudgetCard extends StatelessWidget {
             ),
           ),
           Text(
-            daysLeft > 0 ? '$daysLeft hari lagi' : 'Berakhir',
+            daysLeft > 0 ? AppStrings.budgetDaysLeft(daysLeft) : AppStrings.budgetEnded,
             style: TextStyle(
               fontSize: 10,
               fontWeight: FontWeight.w600,
@@ -167,7 +168,9 @@ class BudgetCard extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              '${(budget.usagePercentage * 100).toStringAsFixed(1)}% digunakan',
+              AppStrings.budgetUsedPercent(
+                (budget.usagePercentage * 100).toStringAsFixed(1),
+              ),
               style: theme.textTheme.bodyMedium?.copyWith(
                 fontSize: 11,
                 color: progressColor,
@@ -175,8 +178,14 @@ class BudgetCard extends StatelessWidget {
             ),
             Text(
               budget.isOverBudget
-                  ? 'Lebih: ${CurrencyFormatter.format(budget.spentAmount - budget.limitAmount)}'
-                  : 'Sisa: ${CurrencyFormatter.format(budget.remainingAmount)}',
+                  ? AppStrings.budgetOverAmount(
+                      CurrencyFormatter.format(
+                        budget.spentAmount - budget.limitAmount,
+                      ),
+                    )
+                  : AppStrings.budgetRemaining(
+                      CurrencyFormatter.format(budget.remainingAmount),
+                    ),
               style: theme.textTheme.bodyMedium?.copyWith(
                 fontSize: 11,
                 color: progressColor,
@@ -217,7 +226,7 @@ class CardActionMenu extends StatelessWidget {
             children: [
               Icon(Icons.edit_rounded, size: 18),
               SizedBox(width: 10),
-              Text('Edit'),
+              Text(AppStrings.editAction),
             ],
           ),
         ),
@@ -227,7 +236,7 @@ class CardActionMenu extends StatelessWidget {
             children: [
               Icon(Icons.delete_rounded, size: 18, color: AppColors.expense),
               const SizedBox(width: 10),
-              Text('Hapus', style: TextStyle(color: AppColors.expense)),
+              Text(AppStrings.delete, style: TextStyle(color: AppColors.expense)),
             ],
           ),
         ),

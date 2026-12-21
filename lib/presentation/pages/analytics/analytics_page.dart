@@ -69,9 +69,9 @@ class _AnalyticsPageState extends State<AnalyticsPage>
           bottom: TabBar(
             controller: _tabController,
             tabs: const [
-              Tab(text: 'Trend'),
-              Tab(text: 'Perbandingan'),
-              Tab(text: 'Distribusi'),
+              Tab(text: AppStrings.analyticsTabTrend),
+              Tab(text: AppStrings.analyticsTabComparison),
+              Tab(text: AppStrings.analyticsTabDistribution),
             ],
             labelColor: AppColors.primary,
             unselectedLabelColor: AppColors.lightTextSecondary,
@@ -168,15 +168,15 @@ class _TrendTab extends StatelessWidget {
           TrendLoading() => const Center(child: CircularProgressIndicator()),
           TrendError(:final message) => EmptyState(
               icon: Icons.error_outline_rounded,
-              title: 'Gagal memuat data',
+              title: AppStrings.loadDataFailed,
               subtitle: message,
             ),
           TrendLoaded(:final points, :final selectedRange, :final maxValue) =>
             points.isEmpty
                 ? const EmptyState(
                     icon: Icons.show_chart_rounded,
-                    title: 'Belum ada data',
-                    subtitle: 'Tambah transaksi untuk melihat trend',
+                    title: AppStrings.noData,
+                    subtitle: AppStrings.emptyTrendSub,
                   )
                 : SingleChildScrollView(
                     padding: const EdgeInsets.all(16),
@@ -185,12 +185,12 @@ class _TrendTab extends StatelessWidget {
                       children: [
                         // ── Chart ──
                         Text(
-                          'Trend Keuangan',
+                          AppStrings.trendTitle,
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Perbandingan pemasukan & pengeluaran',
+                          AppStrings.trendSubtitle,
                           style: Theme.of(context).textTheme.bodyMedium,
                         ),
                         const SizedBox(height: 16),
@@ -236,8 +236,8 @@ class _ComparisonTab extends StatelessWidget {
           TrendLoaded(:final points, :final maxValue) => points.isEmpty
               ? const EmptyState(
                   icon: Icons.bar_chart_rounded,
-                  title: 'Belum ada data',
-                  subtitle: 'Tambah transaksi untuk melihat perbandingan',
+                  title: AppStrings.noData,
+                  subtitle: AppStrings.emptyComparisonSub,
                 )
               : SingleChildScrollView(
                   padding: const EdgeInsets.all(16),
@@ -245,12 +245,12 @@ class _ComparisonTab extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Perbandingan Per Periode',
+                        AppStrings.comparisonTitle,
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Income (hijau) vs Expense (merah)',
+                        AppStrings.comparisonSubtitle,
                         style: Theme.of(context).textTheme.bodyMedium,
                       ),
                       const SizedBox(height: 16),
@@ -292,14 +292,14 @@ class _DistributionTab extends StatelessWidget {
           SummaryLoading() => const Center(child: CircularProgressIndicator()),
           SummaryError(:final message) => EmptyState(
               icon: Icons.error_outline_rounded,
-              title: 'Gagal memuat data',
+              title: AppStrings.loadDataFailed,
               subtitle: message,
             ),
           SummaryLoaded(:final summary) => summary.expenseByCategory.isEmpty
               ? const EmptyState(
                   icon: Icons.pie_chart_rounded,
-                  title: 'Belum ada pengeluaran',
-                  subtitle: 'Catat pengeluaran untuk melihat distribusi',
+                  title: AppStrings.emptyDistributionTitle,
+                  subtitle: AppStrings.emptyDistributionSub,
                 )
               : SingleChildScrollView(
                   padding: const EdgeInsets.all(16),
@@ -307,7 +307,7 @@ class _DistributionTab extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Distribusi Pengeluaran',
+                        AppStrings.distributionTitle,
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       Text(
@@ -349,9 +349,9 @@ class _ChartLegend extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        _LegendItem(color: AppColors.income, label: 'Pemasukan'),
+        _LegendItem(color: AppColors.income, label: AppStrings.income),
         const SizedBox(width: 24),
-        _LegendItem(color: AppColors.expense, label: 'Pengeluaran'),
+        _LegendItem(color: AppColors.expense, label: AppStrings.expense),
       ],
     );
   }
@@ -408,7 +408,7 @@ class _TrendSummaryCards extends StatelessWidget {
       children: [
         Expanded(
           child: _MiniSummaryCard(
-            label: 'Total Masuk',
+            label: AppStrings.totalIn,
             amount: totalIncome,
             color: AppColors.income,
             icon: Icons.arrow_downward_rounded,
@@ -417,7 +417,7 @@ class _TrendSummaryCards extends StatelessWidget {
         const SizedBox(width: 12),
         Expanded(
           child: _MiniSummaryCard(
-            label: 'Total Keluar',
+            label: AppStrings.totalOut,
             amount: totalExpense,
             color: AppColors.expense,
             icon: Icons.arrow_upward_rounded,
@@ -426,7 +426,7 @@ class _TrendSummaryCards extends StatelessWidget {
         const SizedBox(width: 12),
         Expanded(
           child: _MiniSummaryCard(
-            label: 'Selisih',
+            label: AppStrings.difference,
             amount: totalIncome - totalExpense,
             color: totalIncome >= totalExpense
                 ? AppColors.income
@@ -502,7 +502,7 @@ class _PeriodSummaryTable extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Detail Per Periode', style: theme.textTheme.titleMedium),
+        Text(AppStrings.detailPerPeriod, style: theme.textTheme.titleMedium),
         const SizedBox(height: 10),
         Container(
           decoration: BoxDecoration(
@@ -595,7 +595,7 @@ class _PeriodSummaryTable extends StatelessWidget {
     } else if (diffDays <= 35) {
       // Monthly → "Minggu 1", "Minggu 2"
       final weekNum = ((date.day - 1) / 7).floor() + 1;
-      return 'Minggu $weekNum';
+      return AppStrings.weekNumber(weekNum);
     } else {
       // Yearly → nama bulan
       return DateFormatter.formatMonthYear(date);
@@ -622,7 +622,7 @@ class _CategoryDetailList extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Detail Kategori', style: theme.textTheme.titleMedium),
+        Text(AppStrings.detailPerCategory, style: theme.textTheme.titleMedium),
         const SizedBox(height: 10),
         ...entries.asMap().entries.map((entry) {
           final index = entry.key;

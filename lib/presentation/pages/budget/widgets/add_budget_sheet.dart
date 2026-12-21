@@ -120,7 +120,7 @@ class _AddBudgetSheetState extends State<AddBudgetSheet> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         if (!_isEditing) ...[
-                          SectionLabel(text: 'Kategori Pengeluaran'),
+                          SectionLabel(text: AppStrings.budgetCategoryLabel),
                           const SizedBox(height: 10),
                           CategoryGrid(
                             selectedCategory: _selectedCategory,
@@ -137,13 +137,13 @@ class _AddBudgetSheetState extends State<AddBudgetSheet> {
                         ],
 
                         // Amount
-                        SectionLabel(text: 'Batas Anggaran'),
+                        SectionLabel(text: AppStrings.budgetLimitLabel),
                         const SizedBox(height: 10),
                         AmountInput(controller: _amountController),
 
                         // Date Range
                         const SizedBox(height: 20),
-                        SectionLabel(text: 'Rentang Waktu'),
+                        SectionLabel(text: AppStrings.budgetRangeLabel),
                         const SizedBox(height: 10),
                         DateRangePicker(
                           startDate: _startDate,
@@ -228,13 +228,13 @@ class _AddBudgetSheetState extends State<AddBudgetSheet> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  _isEditing ? 'Edit Anggaran' : 'Tambah Anggaran',
+                  _isEditing ? AppStrings.editBudget : AppStrings.addBudget,
                   style: theme.textTheme.titleLarge?.copyWith(fontSize: 18),
                 ),
                 Text(
                   _isEditing
-                      ? 'Perbarui anggaran yang ada'
-                      : 'Tetapkan batas pengeluaran per kategori',
+                      ? AppStrings.editBudgetSub
+                      : AppStrings.addBudgetSub,
                   style: theme.textTheme.bodyMedium?.copyWith(fontSize: 12),
                 ),
               ],
@@ -281,7 +281,7 @@ class _AddBudgetSheetState extends State<AddBudgetSheet> {
                         isDark ? AppColors.darkBorder : AppColors.lightBorder,
                   ),
                 ),
-                child: const Text('Batal'),
+                child: const Text(AppStrings.cancel),
               ),
             ),
             const SizedBox(width: 12),
@@ -293,7 +293,7 @@ class _AddBudgetSheetState extends State<AddBudgetSheet> {
                   _isEditing ? Icons.check_rounded : Icons.add_rounded,
                   size: 20,
                 ),
-                label: Text(_isEditing ? 'Perbarui' : 'Simpan'),
+                label: Text(_isEditing ? AppStrings.updateAction : AppStrings.save),
                 style: ElevatedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 14),
                 ),

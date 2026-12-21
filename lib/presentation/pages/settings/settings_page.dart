@@ -1,4 +1,5 @@
 import 'package:fintrack/core/constants/app_colors.dart';
+import 'package:fintrack/core/constants/app_strings.dart';
 import 'package:fintrack/core/di/injection.dart';
 import 'package:fintrack/core/services/backup_service.dart';
 import 'package:fintrack/core/services/export_service.dart';
@@ -28,65 +29,65 @@ class SettingsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Pengaturan'),
+        title: const Text(AppStrings.titleSettings),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           // === Section: Tampilan ===
-          const _SectionHeader(title: 'Tampilan'),
+          const _SectionHeader(title: AppStrings.settingsAppearance),
           const SizedBox(height: 8),
           _ThemeToggleCard(),
           const SizedBox(height: 24),
 
           // === Section: Ekspor Laporan ===
-          const _SectionHeader(title: 'Ekspor Laporan'),
+          const _SectionHeader(title: AppStrings.settingsExport),
           const SizedBox(height: 8),
           _SettingCard(
             icon: Icons.picture_as_pdf_rounded,
             iconColor: AppColors.expense,
-            title: 'Export ke PDF',
-            subtitle: 'Laporan keuangan bulan ini dalam format PDF',
+            title: AppStrings.exportPdf,
+            subtitle: AppStrings.exportPdfSub,
             onTap: () => _exportToPdf(context),
           ),
           const SizedBox(height: 8),
           _SettingCard(
             icon: Icons.table_chart_rounded,
             iconColor: AppColors.income,
-            title: 'Export ke Excel',
-            subtitle: 'Data transaksi dalam format spreadsheet (.xlsx)',
+            title: AppStrings.exportExcel,
+            subtitle: AppStrings.exportExcelSub,
             onTap: () => _exportToExcel(context),
           ),
           const SizedBox(height: 24),
 
           // === Section: Data & Backup ===
-          const _SectionHeader(title: 'Data & Backup'),
+          const _SectionHeader(title: AppStrings.settingsData),
           const SizedBox(height: 8),
           _SettingCard(
             icon: Icons.cloud_upload_rounded,
             iconColor: AppColors.primary,
-            title: 'Backup Data',
-            subtitle: 'Simpan backup database ke perangkat',
+            title: AppStrings.backupData,
+            subtitle: AppStrings.backupDataSub,
             onTap: () => _createBackup(context),
           ),
           const SizedBox(height: 8),
           _SettingCard(
             icon: Icons.cloud_download_rounded,
             iconColor: AppColors.warning,
-            title: 'Restore Data',
-            subtitle: 'Pulihkan data dari file backup (.db)',
+            title: AppStrings.restoreData,
+            subtitle: AppStrings.restoreDataSub,
             onTap: () => _restoreBackup(context),
           ),
           const SizedBox(height: 24),
 
           // === Section: Tentang ===
-          const _SectionHeader(title: 'Tentang Aplikasi'),
+          const _SectionHeader(title: AppStrings.settingsAbout),
           const SizedBox(height: 8),
           _SettingCard(
             icon: Icons.info_rounded,
             iconColor: AppColors.darkTextSecondary,
-            title: 'FinTrack',
-            subtitle: 'Versi 1.0.0 • Aplikasi Pencatatan Keuangan Offline',
+            title: AppStrings.appName,
+            subtitle: AppStrings.aboutSub,
             onTap: () {},
           ),
         ],
@@ -96,7 +97,7 @@ class SettingsPage extends StatelessWidget {
 
   /// Export laporan ke PDF.
   Future<void> _exportToPdf(BuildContext context) async {
-    _showLoadingSnackbar(context, 'Menyiapkan laporan PDF...');
+    _showLoadingSnackbar(context, AppStrings.preparingPdf);
 
     try {
       final now = DateTime.now();
@@ -128,14 +129,14 @@ class SettingsPage extends StatelessWidget {
         name: 'SettingsPage',
       );
       if (context.mounted) {
-        _showErrorSnackbar(context, 'Export gagal: ${e.toString()}');
+        _showErrorSnackbar(context, '${AppStrings.exportFailed}: ${e.toString()}');
       }
     }
   }
 
   /// Export data ke Excel.
   Future<void> _exportToExcel(BuildContext context) async {
-    _showLoadingSnackbar(context, 'Menyiapkan file Excel...');
+    _showLoadingSnackbar(context, AppStrings.preparingExcel);
 
     try {
       final now = DateTime.now();
@@ -167,14 +168,14 @@ class SettingsPage extends StatelessWidget {
         name: 'SettingsPage',
       );
       if (context.mounted) {
-        _showErrorSnackbar(context, 'Export gagal: ${e.toString()}');
+        _showErrorSnackbar(context, '${AppStrings.exportFailed}: ${e.toString()}');
       }
     }
   }
 
   /// Membuat backup database.
   Future<void> _createBackup(BuildContext context) async {
-    _showLoadingSnackbar(context, 'Membuat backup...');
+    _showLoadingSnackbar(context, AppStrings.creatingBackup);
 
     final result = await sl<BackupService>().createBackup();
 
@@ -188,17 +189,16 @@ class SettingsPage extends StatelessWidget {
     // Konfirmasi sebelum restore
     final confirmed = await ConfirmDialog.show(
       context,
-      title: 'Restore Data',
-      message: 'Semua data saat ini akan diganti dengan data backup. '
-          'Yakin ingin melanjutkan?',
-      confirmText: 'Restore',
-      cancelText: 'Batal',
+      title: AppStrings.restoreData,
+      message: AppStrings.restoreConfirmMessage,
+      confirmText: AppStrings.restore,
+      cancelText: AppStrings.cancel,
     );
 
     if (!confirmed) return;
     if (!context.mounted) return;
 
-    _showLoadingSnackbar(context, 'Memulihkan data...');
+    _showLoadingSnackbar(context, AppStrings.restoringData);
 
     final result = await sl<BackupService>().restoreBackup();
 
@@ -260,15 +260,12 @@ class SettingsPage extends StatelessWidget {
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
-        title: const Text('Restart Diperlukan'),
-        content: const Text(
-          'Restore berhasil! Silakan tutup dan buka kembali '
-          'aplikasi untuk memuat data yang dipulihkan.',
-        ),
+        title: const Text(AppStrings.restartRequired),
+        content: const Text(AppStrings.restoreSuccessMessage),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('OK'),
+            child: const Text(AppStrings.ok),
           ),
         ],
       ),
@@ -401,7 +398,7 @@ class _ThemeToggleCard extends StatelessWidget {
               // === Opsi: System ===
               _ThemeOption(
                 icon: Icons.brightness_auto_rounded,
-                label: 'Ikuti Sistem',
+                label: AppStrings.followSystem,
                 isSelected: state.themeMode == ThemeMode.system,
                 onTap: () =>
                     context.read<ThemeCubit>().setThemeMode(ThemeMode.system),
@@ -411,7 +408,7 @@ class _ThemeToggleCard extends StatelessWidget {
               // === Opsi: Light ===
               _ThemeOption(
                 icon: Icons.wb_sunny_rounded,
-                label: 'Mode Terang',
+                label: AppStrings.themeLight,
                 isSelected: state.themeMode == ThemeMode.light,
                 onTap: () =>
                     context.read<ThemeCubit>().setThemeMode(ThemeMode.light),
@@ -421,7 +418,7 @@ class _ThemeToggleCard extends StatelessWidget {
               // === Opsi: Dark ===
               _ThemeOption(
                 icon: Icons.nightlight_round,
-                label: 'Mode Gelap',
+                label: AppStrings.themeDark,
                 isSelected: state.themeMode == ThemeMode.dark,
                 onTap: () =>
                     context.read<ThemeCubit>().setThemeMode(ThemeMode.dark),

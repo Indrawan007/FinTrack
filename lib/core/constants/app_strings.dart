@@ -67,6 +67,106 @@ abstract class AppStrings {
   static const String transactionSaveFailed =
       'Gagal menyimpan transaksi, coba lagi';
 
+  // === Budget (UI) ===
+  static const String editBudget = 'Edit Anggaran';
+  static const String editBudgetSub = 'Perbarui anggaran yang ada';
+  static const String addBudgetSub =
+      'Tetapkan batas pengeluaran per kategori';
+  static const String budgetCategoryLabel = 'Kategori Pengeluaran';
+  static const String budgetLimitLabel = 'Batas Anggaran';
+  static const String budgetRangeLabel = 'Rentang Waktu';
+  static const String updateAction = 'Perbarui';
+  static const String editAction = 'Edit';
+  static const String budgetOverLabel = 'Melebihi';
+  static const String budgetNearLabel = 'Hampir';
+  static const String budgetEnded = 'Berakhir';
+  static const String noExpenseCategory = 'Belum ada kategori pengeluaran.';
+  static const String enterAmount = 'Masukkan jumlah';
+  static const String fromLabel = 'Dari';
+  static const String toLabel = 'Sampai';
+  static const String quickAmounts = 'Nominal Cepat';
+  static const String thisWeek = 'Minggu ini';
+  static const String thisMonth = 'Bulan ini';
+  static const String threeMonths = '3 Bulan';
+  static const String oneYear = '1 Tahun';
+
+  /// `"67,4% digunakan"` untuk progress anggaran.
+  static String budgetUsedPercent(String percent) => '$percent% digunakan';
+
+  /// `"Lebih: Rp 50.000"` saat pemakaian melewati limit.
+  static String budgetOverAmount(String amount) => 'Lebih: $amount';
+
+  /// `"Sisa: Rp 50.000"` saat anggaran masih tersisa.
+  static String budgetRemaining(String amount) => 'Sisa: $amount';
+
+  /// `"12 hari lagi"` untuk sisa masa berlaku anggaran.
+  static String budgetDaysLeft(int days) => '$days hari lagi';
+
+  /// Label minggu pada tabel ringkasan analitik (`"Minggu 3"`).
+  static String weekNumber(int week) => 'Minggu $week';
+
+  /// `"Durasi: 31 hari"` untuk rentang tanggal yang dipilih.
+  static String durationDays(int days) => 'Durasi: $days hari';
+
+  // === Pengaturan ===
+  static const String titleSettings = 'Pengaturan';
+  static const String settingsAppearance = 'Tampilan';
+  static const String settingsExport = 'Ekspor Laporan';
+  static const String settingsData = 'Data & Backup';
+  static const String settingsAbout = 'Tentang Aplikasi';
+  static const String exportPdf = 'Export ke PDF';
+  static const String exportPdfSub =
+      'Laporan keuangan bulan ini dalam format PDF';
+  static const String exportExcel = 'Export ke Excel';
+  static const String exportExcelSub =
+      'Data transaksi dalam format spreadsheet (.xlsx)';
+  static const String backupData = 'Backup Data';
+  static const String backupDataSub = 'Simpan backup database ke perangkat';
+  static const String restoreData = 'Restore Data';
+  static const String restoreDataSub = 'Pulihkan data dari file backup (.db)';
+  static const String aboutSub =
+      'Versi 1.0.0 • Aplikasi Pencatatan Keuangan Offline';
+  static const String preparingPdf = 'Menyiapkan laporan PDF...';
+  static const String preparingExcel = 'Menyiapkan file Excel...';
+  static const String creatingBackup = 'Membuat backup...';
+  static const String restoringData = 'Memulihkan data...';
+  static const String exportFailed = 'Export gagal';
+  static const String restoreConfirmMessage =
+      'Semua data saat ini akan diganti dengan data backup. '
+      'Yakin ingin melanjutkan?';
+  static const String restore = 'Restore';
+  static const String restartRequired = 'Restart Diperlukan';
+  static const String restoreSuccessMessage =
+      'Restore berhasil! Silakan tutup dan buka kembali aplikasi untuk '
+      'memuat data yang dipulihkan.';
+  static const String ok = 'OK';
+  static const String followSystem = 'Ikuti Sistem';
+  static const String themeLight = 'Mode Terang';
+  static const String themeDark = 'Mode Gelap';
+
+  // === Analitik ===
+  static const String analyticsTabTrend = 'Trend';
+  static const String analyticsTabComparison = 'Perbandingan';
+  static const String analyticsTabDistribution = 'Distribusi';
+  static const String loadDataFailed = 'Gagal memuat data';
+  static const String noData = 'Belum ada data';
+  static const String emptyTrendSub = 'Tambah transaksi untuk melihat trend';
+  static const String emptyComparisonSub =
+      'Tambah transaksi untuk melihat perbandingan';
+  static const String emptyDistributionTitle = 'Belum ada pengeluaran';
+  static const String emptyDistributionSub =
+      'Catat pengeluaran untuk melihat distribusi';
+  static const String trendTitle = 'Trend Keuangan';
+  static const String trendSubtitle = 'Perbandingan pemasukan & pengeluaran';
+  static const String comparisonTitle = 'Perbandingan Per Periode';
+  static const String comparisonSubtitle = 'Income (hijau) vs Expense (merah)';
+  static const String distributionTitle = 'Distribusi Pengeluaran';
+  static const String totalIn = 'Total Masuk';
+  static const String totalOut = 'Total Keluar';
+  static const String difference = 'Selisih';
+  static const String detailPerPeriod = 'Detail Per Periode';
+  static const String detailPerCategory = 'Detail Kategori';
+
   // === Validation ===
   static const String requiredField = 'Field ini wajib diisi';
   static const String invalidAmount = 'Masukkan jumlah yang valid';
