@@ -190,7 +190,11 @@ class _AddBudgetSheetState extends State<AddBudgetSheet> {
   }
 
   Future<void> _saveBudget() async {
-    if (!_formKey.currentState!.validate()) return;
+    // Validasi form tetap dijalankan lebih dulu agar pesan error nominal
+    // muncul di bawah field, tapi hasilnya tidak langsung `return`: kategori
+    // bukan field form, jadi tanpa snackbar user tidak tahu apa yang kurang
+    // ketika menekan Simpan dengan form masih kosong.
+    final isFormValid = _formKey.currentState!.validate();
 
     if (!_isEditing && _selectedCategory == null) {
       _showMessage(AppStrings.selectCategoryFirst);
@@ -201,6 +205,8 @@ class _AddBudgetSheetState extends State<AddBudgetSheet> {
       _showMessage(AppStrings.invalidDateRange);
       return;
     }
+
+    if (!isFormValid) return;
 
     // Pembuatan BudgetEntity (termasuk ID) ada di ManageBudget lewat
     // BudgetCubit — halaman hanya mengirim data yang diisi user.

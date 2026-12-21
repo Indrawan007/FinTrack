@@ -50,7 +50,9 @@ jobs:
             echo
             echo "### flutter test"
             echo '```'
-            tail -80 /tmp/test.txt
+            awk '/EXCEPTION CAUGHT|Expected:|Actual:|Which:|The test description was:/{print}' /tmp/test.txt | head -40
+            echo '--- ringkas ---'
+            grep -E "^EXIT:|Some tests failed|All tests passed|Failed to load" /tmp/test.txt
             echo '```'
           } >> /tmp/report.md
 
