@@ -61,7 +61,9 @@ jobs:
             echo
             echo "### flutter test"
             echo '```'
-            grep -E "^EXIT:|Some tests failed|All tests passed|Failed to load|timed out" /tmp/test.txt
+            grep -E "^EXIT:|Some tests failed|All tests passed|Failed to load|timed out|tests passed" /tmp/test.txt
+            echo '--- test gagal ---'
+            grep -E "❌" /tmp/test.txt | head -5
             echo '--- ekor output ---'
             tail -25 /tmp/test.txt
             echo '```'
