@@ -346,6 +346,16 @@ Android (manifest `android/app/src/main/AndroidManifest.xml`):
       `flutter build apk --release` (JDK 21) setelah job analyze/test hijau,
       dan mengunggah `fintrack-release-apk` sebagai artifact. APK bertanda
       tangan debug — untuk uji lokal, bukan Play Store. — 2026-12-21
+- [x] **Build APK gagal sesekali di CI** ("exit code 1" tanpa detail): heap
+      Gradle dari template (8G) membuat runner 7 GB kehabisan memori. Turun ke
+      `-Xmx4G`/metaspace 1G di `android/gradle.properties`. Tambahan: bila
+      build gagal, log-nya diunggah sebagai artifact **dan** ditempel sebagai
+      komentar commit (log Actions tidak bisa dibuka dari CLI di lingkungan
+      ini). — 2026-12-21
+- [ ] **Belum ada release build bertanda tangan asli** di CI: keystore hanya
+      ada di mesin developer (`android/key.properties`). Bila nanti perlu
+      build siap-store dari CI, simpan keystore + password sebagai repository
+      secrets.
 
 Teks & dead code:
 
