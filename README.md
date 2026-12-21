@@ -100,6 +100,16 @@ Beranda/Riwayat/Ringkasan/Anggaran tetap sinkron tanpa berbagi instance.
 Pembuatan `BudgetEntity` (termasuk ID `uuid`) ada di `ManageBudget.createBudget`
 / `updateBudget`, bukan di widget.
 
+### Ekspor
+
+`export_service.dart` hanya mengurus file sementara + share sheet. Tata letak
+tiap format punya file sendiri:
+
+| File | Isi |
+| --- | --- |
+| `lib/core/services/export/pdf_report_builder.dart` | header, kartu ringkasan, tabel transaksi, footer PDF |
+| `lib/core/services/export/excel_report_builder.dart` | sheet "Transaksi" + sheet "Ringkasan" (.xlsx) |
+
 ### Navigasi
 
 Navigasi memakai `Navigator` bawaan Flutter dengan `IndexedStack` untuk 5 tab
@@ -130,14 +140,15 @@ Daftar lengkap (dengan prioritas dan lokasi file) ada di
   kali dipakai. Tanpa internet, aplikasi memakai font fallback sistem.
   Untuk benar-benar offline, bundel file font ke `assets/fonts/` lalu set
   `GoogleFonts.config.allowRuntimeFetching = false`.
-- **File besar yang perlu dipecah:** `export_service.dart` (~770 baris),
-  `analytics_page.dart` (~700), `budget_form_fields.dart` (~660),
-  `add_transaction_page.dart` (~600).
+- **File besar yang perlu dipecah:** `analytics_page.dart` (~700),
+  `budget_form_fields.dart` (~660), `add_transaction_page.dart` (~600).
+  (`export_service.dart` sudah dipecah — lihat bagian Ekspor di bawah.)
 - **Test belum menyentuh layer data** (DAO/SQLite) — baru usecase, util,
   dan satu cubit.
 - **Rollback migrasi DB**: bila migrasi v3 gagal, tabel lama di-rename ke
   `budgets_migrasi_gagal` (tidak langsung dihapus) dan tabel baru dibuat kosong.
-  Data anggaran lama perlu diselamatkan manual.
+  Data anggaran lama perlu diselamatkan manual. Migrasi v4 (uang → `INTEGER`)
+  menyimpan tabel lama sebagai `transactions_v3`/`budgets_v3`.
 
 ## Konvensi
 

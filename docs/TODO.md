@@ -74,7 +74,10 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
 
 ## P2 — struktur & kualitas kode
 
-- [ ] **Pecah `export_service.dart` (766 baris)** → pdf / excel / share.
+- [x] **Pecah `export_service.dart` (766 baris)** → pdf / excel / share.
+      Sekarang `export_service.dart` (99 baris) hanya menyimpan file sementara
+      + share; tata letak pindah ke `core/services/export/pdf_report_builder.dart`
+      dan `excel_report_builder.dart`. — 2026-12-21
 - [ ] **Pecah `analytics_page.dart` (696 baris)** → tab widgets.
 - [ ] **Pecah `budget_form_fields.dart` (663)** dan `add_transaction_page.dart` (618).
 - [x] **String hardcode** → `AppStrings`: `settings_page.dart` (31), `analytics_page.dart` (23),
