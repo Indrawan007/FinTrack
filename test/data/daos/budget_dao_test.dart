@@ -156,7 +156,8 @@ void main() {
     expect(result.map((e) => e.id), ['lama', 'baru']);
   });
 
-  test('getExpiredBudgets tidak menganggap periode berakhir hari ini '
+  test(
+      'getExpiredBudgets tidak menganggap periode berakhir hari ini '
       'sebagai kedaluwarsa', () async {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
@@ -166,8 +167,8 @@ void main() {
       sampleBudget(
         id: 'hari-ini',
         startDate: '2020-01-01T00:00:00.000',
-        endDate: DateTime(today.year, today.month, today.day - 1)
-            .toIso8601String(),
+        endDate:
+            DateTime(today.year, today.month, today.day - 1).toIso8601String(),
       ),
     );
     await dao.insert(

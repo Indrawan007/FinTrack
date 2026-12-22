@@ -7,6 +7,9 @@ on:
       - 'arena/**'
   pull_request:
 
+permissions:
+  contents: write
+
 jobs:
   analyze-and-test:
     name: Analyze & Test
@@ -34,10 +37,40 @@ jobs:
 
       # Format wajib konsisten. Jalankan `dart format .` secara lokal
       # bila langkah ini gagal.
+      #
+      # Saat gagal, diff hasil formatter disimpan supaya bisa ditempel sebagai
+      # komentar commit di langkah berikutnya (log Actions tidak selalu bisa
+      # dibaca dari CLI).
       - name: Format
-        run: dart format --output=none --set-exit-if-changed .
+        id: format
+        run: |
+          set +e
+          dart format --output=none --set-exit-if-changed . > /tmp/format.log 2>&1
+          status=$?
+          cat /tmp/format.log
+          if [ $status -ne 0 ]; then
+            dart format . > /dev/null 2>&1
+            git --no-pager diff > /tmp/format.diff
+          fi
+          exit $status
 
+      - name: Tempel diff format ke komentar commit bila gagal
+        if: failure() && steps.format.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -s /tmp/format.diff ]; then
+            body=$(printf '### Format tidak bersih\n```diff\n%s\n```' \
+              "$(head -c 40000 /tmp/format.diff)")
+            gh api -X POST \
+              "repos/${{ github.repository }}/commits/$(git rev-parse HEAD)/comments" \
+              -f body="$body" || true
+          fi
+
+      # `always()`: test tetap jalan walau Analyze/Format gagal, supaya
+      # kegagalan format tidak menyembunyikan hasil test & angka coverage.
       - name: Test & coverage
+        if: always()
         run: flutter test --coverage
 
       # Ringkasan coverage ditulis ke halaman job sekaligus menjadi gate:

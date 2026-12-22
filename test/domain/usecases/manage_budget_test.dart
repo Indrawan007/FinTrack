@@ -74,14 +74,15 @@ void main() {
       // BudgetEntity adalah Equatable, jadi argumen konkret bisa dipakai
       // tanpa matcher `any()` (tidak perlu registerFallbackValue).
       final budget = budgetWith();
+      final normalized = ManageBudget.normalizeRange(budget);
 
       when(() => budgetRepo.getBudgetById('budget-1'))
           .thenAnswer((_) async => null);
-      when(() => budgetRepo.addBudget(budget)).thenAnswer((_) async {});
+      when(() => budgetRepo.addBudget(normalized)).thenAnswer((_) async {});
 
       await manageBudget.saveBudget(budget);
 
-      verify(() => budgetRepo.addBudget(budget)).called(1);
+      verify(() => budgetRepo.addBudget(normalized)).called(1);
     });
   });
 

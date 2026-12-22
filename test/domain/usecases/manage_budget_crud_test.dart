@@ -173,13 +173,15 @@ void main() {
   group('saveBudget', () {
     test('memakai jalur update saat budget sudah tersimpan', () async {
       final budget = budgetWith();
+      // Yang dikirim ke repository adalah entitas yang sudah dinormalkan.
+      final normalized = ManageBudget.normalizeRange(budget);
       when(() => budgetRepo.getBudgetById('budget-1'))
           .thenAnswer((_) async => budget);
-      when(() => budgetRepo.updateBudget(any())).thenAnswer((_) async {});
+      when(() => budgetRepo.updateBudget(normalized)).thenAnswer((_) async {});
 
       await manageBudget.saveBudget(budget);
 
-      verify(() => budgetRepo.updateBudget(budget)).called(1);
+      verify(() => budgetRepo.updateBudget(normalized)).called(1);
       verifyNever(() => budgetRepo.addBudget(any()));
     });
   });

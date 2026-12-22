@@ -60,7 +60,10 @@ class TransactionDao {
     if (conditions.isNotEmpty) {
       query += ' WHERE ${conditions.join(' AND ')}';
     }
-    query += ' ORDER BY t.date DESC, t.created_at DESC';
+    // `id` jadi tiebreaker: `created_at` bisa sama persis untuk beberapa baris
+    // (impor/restore cepat), dan tanpa kolom unik urutan antar query tidak
+    // stabil sehingga LIMIT/OFFSET bisa menduplikasi atau melewatkan baris.
+    query += ' ORDER BY t.date DESC, t.created_at DESC, t.id DESC';
 
     // SQLite hanya menerima OFFSET bila ada LIMIT.
     if (limit != null) {

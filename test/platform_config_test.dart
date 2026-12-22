@@ -25,6 +25,14 @@ void main() {
       expect(manifest, contains('android:fullBackupContent="false"'));
     });
 
+    test('receiver notifikasi terjadwal tidak didaftarkan', () {
+      // Fitur pengingat sudah dilepas; tanpa izin RECEIVE_BOOT_COMPLETED
+      // receiver ini hanya konfigurasi mati.
+      expect(manifest, isNot(contains('ScheduledNotificationReceiver')));
+      expect(manifest, isNot(contains('ScheduledNotificationBootReceiver')));
+      expect(manifest, isNot(contains('android.intent.action.BOOT_COMPLETED')));
+    });
+
     test('izin boot tidak diminta', () {
       // Tidak ada notifikasi terjadwal, jadi reschedule setelah reboot
       // tidak dibutuhkan.

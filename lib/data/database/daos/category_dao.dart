@@ -1,5 +1,6 @@
 import 'package:fintrack/data/database/app_database.dart';
 import 'package:fintrack/data/models/category_model.dart';
+import 'package:sqflite/sqflite.dart';
 
 /// Data Access Object untuk operasi CRUD tabel `categories`.
 ///
@@ -75,8 +76,10 @@ class CategoryDao {
       batch.insert(
         'categories',
         category.toMap(),
-        // Jangan error jika sudah ada
-        conflictAlgorithm: null,
+        // Idempoten: baris dengan id yang sama diabaikan, bukan melempar
+        // (`null` = ABORT bawaan SQLite, bukan "ignore" seperti dugaan
+        // komentar sebelumnya).
+        conflictAlgorithm: ConflictAlgorithm.ignore,
       );
     }
 
