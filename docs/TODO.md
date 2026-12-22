@@ -591,27 +591,42 @@ Catatan: `.github/workflows/diag.yml` bisa dipakai untuk membaca hasil
 `flutter analyze`/`flutter test` sebagai komentar commit — buat commit dengan
 `[diag]` di pesannya.
 
-## Audit mendalam putaran kedua (2026-12-22) — belum dikerjakan
+## Audit mendalam putaran kedua (2026-12-22) — dikerjakan
 
-Audit baru setelah Batch 1–11 ditutup: **[`docs/AUDIT-2026-12-22.md`](AUDIT-2026-12-22.md)**
-(19 temuan: 1 P0, 2 P1, 7 P2, 9 P3; plus 6 klaim yang diperiksa dan **tidak**
-terbukti, dan 4 celah test). Belum ada satupun yang dikerjakan — semua menunggu
-persetujuan karena beberapa di antaranya mengubah perilaku.
+Rincian: **[`docs/AUDIT-2026-12-22.md`](AUDIT-2026-12-22.md)** (19 temuan:
+1 P0, 2 P1, 7 P2, 9 P3; plus 6 klaim yang diperiksa dan **tidak** terbukti).
 
-- [ ] **E1 (P0) — batas akhir anggaran 00:00 hari terakhir.** Anggaran buatan UI
-      hilang & terarsip di hari terakhirnya, pengeluaran hari itu tidak masuk
-      `spentAmount`, `daysRemaining` = 0. Usulan: normalisasi di
-      `ManageBudget.saveBudget` (+ migrasi v5 untuk baris lama), bandingkan
-      tanggal alih-alih timestamp.
-- [ ] **E2 (P1) — restore tidak menghapus `-journal`;** `PRAGMA journal_mode`
-      tidak pernah dipaku sehingga `checkpointDatabase` bisa jadi no-op.
-- [ ] **E3 (P1) — izin notifikasi iOS tidak pernah diminta** dan flag
-      `notif_permission_asked` tetap diset (permanen).
-- [ ] **E4–E10 (P2):** payload notifikasi tak dibaca; receiver boot sisa B7;
-      `insertBatch(conflictAlgorithm: null)`; paginasi tanpa tiebreaker `id`;
-      `MaterialUiCompatibilityBridge` deprecated; ekspor hanya bulan berjalan +
-      di main isolate; ringkasan per kategori digabung per nama.
-- [ ] **E11–E19 (P3):** `daysRemaining` floor, `ORDER BY` dialog kedaluwarsa,
-      API mati, `DateFormat` per panggilan, `DROP` di `catch` migrasi, 2 query
-      agregat ekstra, ID notifikasi dari `hashCode`, checklist WAL,
-      `insertDefaults` sebelum `runApp`.
+- [x] **E1 (P0) — batas akhir anggaran 00:00 hari terakhir.**
+      `ManageBudget.normalizeRange` menormalkan `startDate` ke awal hari dan
+      `endDate` ke `23:59:59.999` untuk semua jalur tulis; migrasi **v5**
+      memperbaiki baris lama sekaligus mengembalikan anggaran yang terlanjur
+      terarsip di hari terakhirnya. Dampak: anggaran tidak hilang di hari
+      terakhir, transaksi hari itu ikut `spentAmount`, notifikasi tetap jalan.
+      — 2026-12-22
+- [x] **E2 (P1) — mode jurnal & sidecar restore.** `PRAGMA journal_mode =
+      DELETE` dipaku di `AppDatabase.onConfigure` dan diuji; `wal_checkpoint`
+      (no-op) beserta parameter `checkpointDatabase` dihapus; `_deleteSidecars`
+      kini menghapus `-journal` juga. WAL sengaja tidak dipakai: validator
+      restore membuka file backup read-only, dan WAL read-only baru ada sejak
+      Android 11. — 2026-12-22
+- [x] **E3 (P1) — izin notifikasi iOS.** `requestPermission` memakai
+      `requestPermissions(alert/badge/sound)` di iOS/macOS, dan flag
+      `notif_permission_asked` hanya diset bila dialog benar-benar tampil.
+      — 2026-12-22
+- [x] **E4 (P2) — tap notifikasi membuka halaman Anggaran.**
+      `NotificationService.payloads` + `TabNavigationController` di DI;
+      `HomePage` mendengarkan controller (dan menulis balik saat user mengetuk
+      bottom navigation). — 2026-12-22
+- [x] **E5 (P2) — receiver notifikasi terjadwal** dihapus dari manifest
+      (sisa fitur pengingat yang sudah dilepas), dijaga `platform_config_test`.
+      — 2026-12-22
+- [x] **E6 (P2) — `insertBatch`** memakai `ConflictAlgorithm.ignore` (bukan
+      `null` yang berarti ABORT). — 2026-12-22
+- [x] **E7 (P2) — tiebreaker paginasi** `id DESC` supaya baris tidak dobel/
+      hilang saat `created_at` sama. — 2026-12-22
+- [x] **E11, E12, E14 (P3)** — `daysRemaining` per tanggal & inklusif,
+      `getExpiredBudgets` berurut, `DateFormatter` memakai `static final`.
+      — 2026-12-22
+- [ ] **E8, E9, E10, E13, E15–E19** — sengaja belum dikerjakan; alasan per
+      temuan ada di `docs/AUDIT-2026-12-22.md` bagian "Catatan temuan yang
+      belum dikerjakan".

@@ -24,6 +24,7 @@ import 'package:fintrack/presentation/cubits/budget/budget_cubit.dart';
 import 'package:fintrack/presentation/cubits/summary/summary_cubit.dart';
 import 'package:fintrack/presentation/cubits/transaction/transaction_cubit.dart';
 import 'package:fintrack/presentation/cubits/trend/trend_cubit.dart';
+import 'package:fintrack/presentation/navigation/tab_navigation_controller.dart';
 import 'package:fintrack/presentation/theme/theme_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -88,6 +89,7 @@ void main() {
     expect(sl<BackupService>(), isNotNull);
     expect(sl<BudgetNotifierService>(), isNotNull);
     expect(sl<SharedPreferences>(), isNotNull);
+    expect(sl<TabNavigationController>(), isNotNull);
   });
 
   test('data kategori bawaan langsung terisi saat inisialisasi', () async {

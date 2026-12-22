@@ -14,7 +14,7 @@ di SQLite lokal, tanpa server dan tanpa akun.
 | Ringkasan | Total pemasukan, pengeluaran, saldo, per kategori |
 | Analitik | Tren, perbandingan periode, distribusi pengeluaran (grafik) |
 | Anggaran | Limit per kategori dengan rentang tanggal, status & peringatan |
-| Notifikasi lokal | Peringatan saat anggaran mendekati/melewati limit |
+| Notifikasi lokal | Peringatan saat anggaran mendekati/melewati limit; mengetuk notifikasi membuka tab Anggaran |
 | Ekspor | PDF dan Excel, lalu dibagikan lewat share sheet |
 | Backup / Restore | File `.db` yang divalidasi (integritas + skema) sebelum dipulihkan |
 | Tema | Light / dark / ikuti sistem |
@@ -386,13 +386,45 @@ Yang paling penting: **batas akhir anggaran tersimpan 00:00 hari terakhir**
 (E1), sehingga anggaran buatan UI hilang + terarsip di hari terakhirnya dan
 pengeluaran hari itu tidak masuk `spentAmount`; **restore tidak menghapus
 `-journal`** sementara mode jurnal tidak pernah dipaku (E2); dan **izin
-notifikasi iOS tidak pernah diminta** (E3). Dokumen itu juga memuat urutan
-perbaikan yang diusulkan serta tiga keputusan yang menunggu persetujuan.
+notifikasi iOS tidak pernah diminta** (E3).
+
+Status tindak lanjutnya ada di bagian atas dokumen tersebut: E1–E7, E11, E12,
+dan E14 sudah diperbaiki (dijaga test), sedangkan E8, E9, E10, E13, dan
+E15–E19 sengaja ditunda beserta alasannya per temuan.
+
+**Yang berubah dari rencana awal:** WAL **tidak** diaktifkan. Backup menyalin
+satu file `.db` dan validator restore membukanya `readOnly: true`, sementara WAL
+read-only baru bisa dibaca sejak Android 11 — `minSdk` di sini 24. Jadi mode
+jurnal dipaku ke rollback journal (`PRAGMA journal_mode = DELETE`) dan
+restore menghapus `-journal`/`-wal`/`-shm`.
 
 ## Batch perbaikan pasca-audit (2026-12-21)
 
 Temuan audit yang paling berdampak sudah dikerjakan (rincian:
 [`docs/AUDIT-2026-12-21.md`](docs/AUDIT-2026-12-21.md)).
+
+**Tindak lanjut audit 2026-12-22 (E1–E7, E11, E12, E14):**
+
+- [x] **E1 — batas akhir anggaran:** semua jalur tulis memakai
+      `ManageBudget.normalizeRange` (awal hari → `23:59:59.999`), migrasi **v5**
+      memperbaiki data lama, `daysRemaining` dihitung per tanggal & inklusif.
+      — 2026-12-22
+- [x] **E2 — mode jurnal & sidecar:** `PRAGMA journal_mode = DELETE` dipaku
+      (diuji), checkpoint WAL no-op dihapus, `-journal` ikut dibersihkan saat
+      restore. — 2026-12-22
+- [x] **E3 — izin notifikasi iOS:** diminta lewat `requestPermissions`, flag
+      "sudah ditanya" hanya diset bila dialog benar-benar tampil. — 2026-12-22
+- [x] **E4 — tap notifikasi membuka tab Anggaran:** payload
+      `navigate:budget` dialirkan `NotificationService.payloads` ke
+      `TabNavigationController`; `HomePage` memindahkan tab tanpa kehilangan
+      state tab lain. — 2026-12-22
+- [x] **E5 — receiver notifikasi terjadwal** dihapus dari manifest dan dijaga
+      test konfigurasi platform. — 2026-12-22
+- [x] **E6 — `insertBatch`** memakai `ConflictAlgorithm.ignore`. — 2026-12-22
+- [x] **E7 — paginasi** memakai tiebreaker `id DESC` agar tidak ada baris dobel
+      atau hilang saat `created_at` sama. — 2026-12-22
+- [x] **E14 — `DateFormatter`** menyimpan `DateFormat` per pola sebagai
+      `static final`. — 2026-12-22
 
 **Batch 6 — sisa P1 & C10:**
 

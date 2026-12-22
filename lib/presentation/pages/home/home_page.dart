@@ -1,6 +1,7 @@
 import 'package:fintrack/core/constants/app_strings.dart';
 import 'package:fintrack/core/di/injection.dart';
 import 'package:fintrack/presentation/cubits/transaction/transaction_cubit.dart';
+import 'package:fintrack/presentation/navigation/tab_navigation_controller.dart';
 import 'package:fintrack/presentation/pages/analytics/analytics_page.dart';
 import 'package:fintrack/presentation/pages/budget/budget_page.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -26,6 +27,13 @@ class _HomePageState extends State<HomePage> {
   static const int _maxRecentTransactions = 5;
 
   late final TransactionCubit _transactionCubit;
+
+  /// Pengendali tab bersama (dipakai notifikasi anggaran untuk membuka tab
+  /// Anggaran). Bila tidak terdaftar — mis. pada test widget yang hanya
+  /// menyiapkan cubit — halaman ini memakai controller sendiri.
+  late final TabNavigationController _tabController;
+  late final bool _ownsTabController;
+
   int _currentIndex = 0;
 
   /// Tab yang sudah pernah dibuka.
@@ -39,15 +47,34 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
+
+    final registered = sl.isRegistered<TabNavigationController>();
+    _ownsTabController = !registered;
+    _tabController =
+        registered ? sl<TabNavigationController>() : TabNavigationController();
+    _tabController.addListener(_onTabRequested);
+    _currentIndex = _tabController.tab.index;
+    _visitedTabs.add(_currentIndex);
+
     _transactionCubit = sl<TransactionCubit>();
     _transactionCubit.loadTransactions();
   }
 
   @override
   void dispose() {
+    _tabController.removeListener(_onTabRequested);
+    if (_ownsTabController) _tabController.dispose();
     // Cubit di-register sebagai factory → halaman ini pemiliknya.
     _transactionCubit.close();
     super.dispose();
+  }
+
+  /// Tab diminta dari luar (mis. payload notifikasi anggaran).
+  void _onTabRequested() {
+    if (!mounted) return;
+    final index = _tabController.tab.index;
+    if (index == _currentIndex) return;
+    _applyTab(index);
   }
 
   @override
@@ -98,7 +125,18 @@ class _HomePageState extends State<HomePage> {
   static const int _tabCount = 5;
 
   /// Pindah tab sambil menandainya sebagai "sudah dibuka".
+  ///
+  /// Ditulis juga ke [_tabController] supaya permintaan tab dari luar
+  /// (notifikasi) selalu dibandingkan dengan tab yang benar-benar aktif.
   void _selectTab(int index) {
+    _applyTab(index);
+    // Sinkronkan controller **setelah** index lokal berubah: `_onTabRequested`
+    // mengabaikan permintaan ke tab yang sudah aktif, jadi tidak ada
+    // `setState` kedua.
+    _tabController.select(HomeTab.values[index]);
+  }
+
+  void _applyTab(int index) {
     setState(() {
       _visitedTabs.add(index);
       _currentIndex = index;

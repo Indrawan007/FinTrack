@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/services/budget_notifier_service.dart';
 import 'domain/usecases/manage_budget.dart';
+import 'presentation/navigation/tab_navigation_controller.dart';
 
 /// Entry point aplikasi FinTrack.
 ///
@@ -103,6 +104,14 @@ Future<void> _initializeNotifications() async {
   try {
     final notificationService = NotificationService();
     await notificationService.initialize();
+
+    // Tap notifikasi anggaran membuka tab Anggaran, bukan tab terakhir yang
+    // sedang terbuka.
+    notificationService.payloads.listen((payload) {
+      if (payload == NotificationService.payloadNavigateBudget) {
+        sl<TabNavigationController>().select(HomeTab.budget);
+      }
+    });
     // Izin notifikasi sengaja TIDAK diminta di sini: dialog izin tanpa
     // konteks di awal aplikasi mudah ditolak. Permintaan dilakukan saat
     // user membuat anggaran pertama (NotificationService.requestPermissionOnce).

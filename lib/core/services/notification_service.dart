@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' show Color;
 
 import 'package:fintrack/core/constants/notification_strings.dart';
@@ -26,6 +27,21 @@ class NotificationService {
       FlutterLocalNotificationsPlugin();
 
   bool _isInitialized = false;
+
+  /// Aliran payload notifikasi yang diketuk user.
+  ///
+  /// `NotificationService` tidak tahu apa-apa soal navigasi; pemetaan payload
+  /// ke halaman dilakukan pemanggil (lihat `main.dart`). Sebelumnya payload
+  /// `navigate:budget` dipasang di notifikasi tetapi tidak pernah dibaca,
+  /// sehingga mengetuk notifikasi tidak membuka halaman Anggaran.
+  final StreamController<String> _payloadController =
+      StreamController<String>.broadcast();
+
+  /// Payload `navigate:budget` — dipakai notifikasi anggaran.
+  static const String payloadNavigateBudget = 'navigate:budget';
+
+  /// Aliran payload dari notifikasi yang diketuk.
+  Stream<String> get payloads => _payloadController.stream;
 
   /// Mengembalikan status inisialisasi ke kondisi awal.
   ///
@@ -172,8 +188,8 @@ class NotificationService {
         ? NotificationStrings.budgetOverBody(categoryName, percent)
         : NotificationStrings.budgetNearBody(categoryName, percent);
 
-    // Payload untuk deep link ke Budget page
-    const payload = 'navigate:budget';
+    // Payload untuk deep link ke Budget page (dibaca `payloads`).
+    const payload = payloadNavigateBudget;
 
     await _plugin.show(
       id: notifId,
@@ -251,6 +267,15 @@ class NotificationService {
 
   static void _onNotificationResponse(NotificationResponse response) {
     AppLogger.debug('Notifikasi disentuh: id=${response.id}', name: 'Notif');
+    _instance.handlePayload(response.payload);
+  }
+
+  /// Teruskan payload ke pendengar (kalau ada).
+  @visibleForTesting
+  void handlePayload(String? payload) {
+    if (payload == null || payload.isEmpty) return;
+    if (_payloadController.isClosed) return;
+    _payloadController.add(payload);
   }
 
   @pragma('vm:entry-point')

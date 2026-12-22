@@ -27,6 +27,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../data/repositories/budget_repository_impl.dart';
 import '../../domain/usecases/get_transaction.dart';
+import '../../presentation/navigation/tab_navigation_controller.dart';
 import '../../presentation/theme/theme_cubit.dart';
 import '../services/budget_notifier_service.dart';
 
@@ -84,6 +85,12 @@ Future<void> initDependencies() async {
   // ===== Cubits =====
   // ThemeCubit tetap singleton karena theme berlaku untuk seluruh app.
   sl.registerLazySingleton(() => ThemeCubit(sl()));
+
+  // Pengendali tab Beranda: dipakai agar notifikasi anggaran bisa membuka
+  // halaman Anggaran (payload `navigate:budget`).
+  sl.registerLazySingleton<TabNavigationController>(
+    () => TabNavigationController(),
+  );
 
   // Cubit data didaftarkan sebagai FACTORY: setiap halaman mendapat
   // instance sendiri dan wajib menutupnya di `dispose()`.

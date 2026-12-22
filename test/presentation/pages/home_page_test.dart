@@ -11,6 +11,7 @@ import 'package:fintrack/domain/usecases/manage_category.dart';
 import 'package:fintrack/domain/usecases/update_transaction.dart';
 import 'package:fintrack/presentation/cubits/category/category_cubit.dart';
 import 'package:fintrack/presentation/cubits/transaction/transaction_cubit.dart';
+import 'package:fintrack/presentation/navigation/tab_navigation_controller.dart';
 import 'package:fintrack/presentation/pages/home/home_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -149,6 +150,40 @@ void main() {
 
     expect(find.text(AppStrings.navHistory), findsWidgets);
     expect(find.byType(FloatingActionButton), findsNothing);
+  });
+
+  testWidgets('permintaan tab dari luar memindahkan tab yang tampil',
+      (tester) async {
+    // Skenario notifikasi anggaran: tap notifikasi meminta tab Anggaran lewat
+    // controller, bukan lewat bottom navigation.
+    registerCubit(transactions: [transaction(id: 't1', note: 'Makan siang')]);
+    final controller = TabNavigationController();
+    sl.registerSingleton<TabNavigationController>(controller);
+
+    await tester.pumpWidget(const MaterialApp(home: HomePage()));
+    await tester.pumpAndSettle();
+    expect(find.byType(FloatingActionButton), findsOneWidget);
+
+    controller.select(HomeTab.history);
+    await tester.pumpAndSettle();
+
+    // FAB hanya ada di tab Beranda → hilang berarti tab benar-benar pindah.
+    expect(find.byType(FloatingActionButton), findsNothing);
+  });
+
+  testWidgets('user mengetuk bottom navigation menyinkronkan controller',
+      (tester) async {
+    registerCubit(transactions: [transaction(id: 't1', note: 'Makan siang')]);
+    final controller = TabNavigationController();
+    sl.registerSingleton<TabNavigationController>(controller);
+
+    await tester.pumpWidget(const MaterialApp(home: HomePage()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text(AppStrings.navHistory));
+    await tester.pumpAndSettle();
+
+    expect(controller.tab, HomeTab.history);
   });
 
   testWidgets('tombol + membuka form tambah transaksi', (tester) async {

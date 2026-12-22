@@ -265,4 +265,38 @@ void main() {
     expect(() => plugin.onResponse!(response), returnsNormally);
     expect(() => plugin.onBackgroundResponse!(response), returnsNormally);
   });
+
+  group('payload deep link', () {
+    test('tap notifikasi meneruskan payload ke listener', () async {
+      await service.initialize();
+      final received = <String>[];
+      final subscription = service.payloads.listen(received.add);
+      addTearDown(subscription.cancel);
+
+      plugin.onResponse!(
+        const NotificationResponse(
+          notificationResponseType:
+              NotificationResponseType.selectedNotification,
+          id: 3,
+          payload: NotificationService.payloadNavigateBudget,
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      expect(received, [NotificationService.payloadNavigateBudget]);
+    });
+
+    test('payload kosong tidak diteruskan ke listener', () async {
+      await service.initialize();
+      final received = <String>[];
+      final subscription = service.payloads.listen(received.add);
+      addTearDown(subscription.cancel);
+
+      service.handlePayload(null);
+      service.handlePayload('');
+      await Future<void>.delayed(Duration.zero);
+
+      expect(received, isEmpty);
+    });
+  });
 }
