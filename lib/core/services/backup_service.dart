@@ -54,12 +54,6 @@ class BackupService {
   /// bergantung langsung ke layer data.
   final Future<void> Function()? _closeDatabase;
 
-  /// Menyinkronkan WAL ke file utama sebelum file database disalin.
-  ///
-  /// Tanpa ini, transaksi terakhir yang masih di `fintrack.db-wal` tidak
-  /// ikut tersalin sehingga backup kehilangan data terbaru.
-  final Future<void> Function()? _checkpointDatabase;
-
   /// Pemeriksa file backup (ekstensi, header, integrity, versi skema, tabel).
   final BackupValidator _validator;
 
@@ -70,14 +64,12 @@ class BackupService {
 
   BackupService({
     Future<void> Function()? closeDatabase,
-    Future<void> Function()? checkpointDatabase,
     int? expectedSchemaVersion,
     DatabasesPathResolver? databasesPath,
     TemporaryDirectoryResolver? temporaryDirectory,
     BackupFilePicker? pickBackupFile,
     BackupFileSharer? shareFile,
   })  : _closeDatabase = closeDatabase,
-        _checkpointDatabase = checkpointDatabase,
         _databasesPath = databasesPath ?? getDatabasesPath,
         _temporaryDirectory = temporaryDirectory ?? getTemporaryDirectory,
         _pickBackupFile = pickBackupFile ?? _pickBackupFileWithDialog,
@@ -172,10 +164,12 @@ class BackupService {
         );
       }
 
-      // Pindahkan isi WAL ke file utama dulu supaya transaksi terakhir
-      // ikut terbawa ke file backup.
-      await _checkpointDatabase?.call();
-
+      // Tidak ada checkpoint WAL di sini karena database memakai rollback
+      // journal (`PRAGMA journal_mode = DELETE`, lihat `AppDatabase`): semua
+      // transaksi yang sudah commit berada di file `.db` utama, jadi salinan
+      // file tidak kehilangan baris terakhir. Hasil salinan tetap divalidasi
+      // dengan `PRAGMA integrity_check` sebelum dibagikan.
+      //
       // Buat nama file backup dengan timestamp (tanggal + jam:menit)
       final timestamp = DateTime.now();
       final backupName = _backupFileName(timestamp);
@@ -285,7 +279,10 @@ class BackupService {
   /// File pendamping hanya bermakna bersama database aslinya. Setelah
   /// database ditimpa, sisa `-wal`/`-shm` justru bisa merusak data.
   Future<void> _deleteSidecars(File dbFile) async {
-    for (final suffix in const ['-wal', '-shm']) {
+    // `-journal` adalah pendamping mode rollback (yang dipakai aplikasi ini);
+    // `-wal`/`-shm` tetap dibersihkan sebagai jaring pengaman kalau suatu saat
+    // mode jurnal berubah.
+    for (final suffix in const ['-journal', '-wal', '-shm']) {
       final sidecar = File('${dbFile.path}$suffix');
       if (await sidecar.exists()) await sidecar.delete();
     }

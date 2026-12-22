@@ -121,6 +121,74 @@ Future<void> _createLegacyV3Database(String path) async {
   await db.close();
 }
 
+/// Helper: buat database versi 4 (uang INTEGER) berisi data anggaran dengan
+/// bentuk lama — `end_date` di 00:00 hari terakhir dan sebagian sudah
+/// terarsip terlalu awal.
+///
+/// Dipakai untuk menguji migrasi v4 -> v5.
+Future<void> _createLegacyV4Database(
+  String path, {
+  required List<Map<String, Object?>> budgets,
+}) async {
+  final db = await databaseFactory.openDatabase(
+    path,
+    options: OpenDatabaseOptions(
+      version: 4,
+      onCreate: (db, version) async {
+        await db.execute('''
+          CREATE TABLE categories (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            icon TEXT NOT NULL,
+            type TEXT NOT NULL CHECK(type IN ('income', 'expense')),
+            created_at TEXT NOT NULL
+          )
+        ''');
+        await db.execute('''
+          CREATE TABLE transactions (
+            id TEXT PRIMARY KEY,
+            amount INTEGER NOT NULL CHECK(amount > 0),
+            type TEXT NOT NULL CHECK(type IN ('income', 'expense')),
+            category_id TEXT NOT NULL,
+            note TEXT DEFAULT '',
+            date TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            FOREIGN KEY (category_id) REFERENCES categories(id)
+              ON DELETE RESTRICT
+          )
+        ''');
+        await db.execute('''
+          CREATE TABLE budgets (
+            id TEXT PRIMARY KEY,
+            category_id TEXT NOT NULL,
+            limit_amount INTEGER NOT NULL CHECK(limit_amount > 0),
+            start_date TEXT NOT NULL,
+            end_date TEXT NOT NULL,
+            is_archived INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL,
+            FOREIGN KEY (category_id) REFERENCES categories(id)
+              ON DELETE CASCADE
+          )
+        ''');
+      },
+    ),
+  );
+
+  await db.insert('categories', {
+    'id': 'cat-food',
+    'name': 'Makanan',
+    'icon': 'restaurant',
+    'type': 'expense',
+    'created_at': '2024-01-01T00:00:00.000',
+  });
+
+  for (final row in budgets) {
+    await db.insert('budgets', row);
+  }
+
+  await db.close();
+}
+
 void main() {
   setUpAll(() async {
     sqfliteFfiInit();
@@ -155,11 +223,11 @@ void main() {
     test('database versi lebih baru ditolak tanpa menghapus data', () async {
       final path = await AppDatabase.resolvePath();
 
-      // File dari aplikasi versi lebih baru (skema v5).
+      // File dari aplikasi versi lebih baru (skema v6).
       final newer = await databaseFactory.openDatabase(
         path,
         options: OpenDatabaseOptions(
-          version: 5,
+          version: 6,
           onCreate: (db, _) async {
             await db.execute('CREATE TABLE penanda (id TEXT PRIMARY KEY)');
           },
@@ -167,7 +235,7 @@ void main() {
       );
       await newer.close();
 
-      // Aplikasi ini hanya mengenal v4 → harus menolak (bukan membuat
+      // Aplikasi ini hanya mengenal v5 → harus menolak (bukan membuat
       // ulang database kosong).
       await expectLater(AppDatabase().database, throwsA(anything));
 
@@ -179,7 +247,7 @@ void main() {
         ),
       );
       final versi = await cek.rawQuery('PRAGMA user_version');
-      expect(versi.first.values.first, 5);
+      expect(versi.first.values.first, 6);
       expect(
         await cek.rawQuery(
           "SELECT name FROM sqlite_master "
@@ -193,7 +261,7 @@ void main() {
   });
 
   group('fresh install', () {
-    test('membuat semua tabel dan index versi 4', () async {
+    test('membuat semua tabel dan index versi 5', () async {
       final db = await AppDatabase().database;
 
       final tables = await _tableNames(db);
@@ -215,7 +283,17 @@ void main() {
       );
 
       final version = await db.rawQuery('PRAGMA user_version');
-      expect(version.first.values.first, 4);
+      expect(version.first.values.first, 5);
+    });
+
+    test('mode jurnal dipaku ke rollback journal (bukan WAL)', () async {
+      final db = await AppDatabase().database;
+
+      // Backup menyalin satu file `.db` dan validator restore membukanya
+      // read-only; keduanya hanya aman pada rollback journal. Test ini
+      // memastikan asumsi itu, bukan sekadar mengandalkan bawaan platform.
+      final mode = await db.rawQuery('PRAGMA journal_mode');
+      expect(mode.first.values.first, 'delete');
     });
 
     test('kolom uang bertipe INTEGER', () async {
@@ -314,7 +392,7 @@ void main() {
       expect(backupCount.first['total'], 3);
 
       final version = await db.rawQuery('PRAGMA user_version');
-      expect(version.first.values.first, 4);
+      expect(version.first.values.first, 5);
 
       final foreignKeyProblems = await db.rawQuery('PRAGMA foreign_key_check');
       expect(foreignKeyProblems, isEmpty);
@@ -345,6 +423,98 @@ void main() {
         "WHERE type = 'expense'",
       );
       expect(total.first['total'], 1000 + 25001 + 15000);
+    });
+  });
+
+  group('migrasi v4 -> v5', () {
+    /// Siapkan database v4 kosong di path yang dipakai [AppDatabase].
+    Future<String> prepareV4(List<Map<String, Object?>> budgets) async {
+      final probe = await AppDatabase().database;
+      final path = probe.path;
+      await AppDatabase().close();
+      await databaseFactory.deleteDatabase(path);
+
+      await _createLegacyV4Database(path, budgets: budgets);
+      return path;
+    }
+
+    test('end_date 00:00 digeser ke akhir hari', () async {
+      await prepareV4([
+        {
+          'id': 'b1',
+          'category_id': 'cat-food',
+          'limit_amount': 500000,
+          'start_date': '2026-12-01T00:00:00.000',
+          'end_date': '2026-12-31T00:00:00.000',
+          'is_archived': 0,
+          'created_at': '2026-12-01T00:00:00.000',
+        },
+        {
+          'id': 'b2',
+          'category_id': 'cat-food',
+          'limit_amount': 250000,
+          'start_date': '2026-11-01T00:00:00.000',
+          'end_date': '2026-11-30T23:59:59.999',
+          'is_archived': 0,
+          'created_at': '2026-11-01T00:00:00.000',
+        },
+      ]);
+
+      final db = await AppDatabase().database;
+      final rows = await db.query('budgets', orderBy: 'id');
+
+      expect(rows[0]['end_date'], '2026-12-31T23:59:59.999');
+      // Baris yang sudah benar tidak disentuh.
+      expect(rows[1]['end_date'], '2026-11-30T23:59:59.999');
+    });
+
+    test('budget yang terarsip terlalu awal dikembalikan ke daftar aktif',
+        () async {
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      String iso(DateTime value) => value.toIso8601String();
+
+      await prepareV4([
+        {
+          'id': 'masih-berjalan',
+          'category_id': 'cat-food',
+          'limit_amount': 500000,
+          'start_date': iso(today),
+          'end_date': iso(today),
+          'is_archived': 1,
+          'created_at': iso(today),
+        },
+        {
+          'id': 'sudah-lewat',
+          'category_id': 'cat-food',
+          'limit_amount': 500000,
+          'start_date': iso(today.subtract(const Duration(days: 40))),
+          'end_date': iso(today.subtract(const Duration(days: 10))),
+          'is_archived': 1,
+          'created_at': iso(today.subtract(const Duration(days: 40))),
+        },
+      ]);
+
+      final db = await AppDatabase().database;
+      final rows = await db.query('budgets', orderBy: 'id');
+
+      final endOfToday = DateTime(
+        today.year,
+        today.month,
+        today.day,
+        23,
+        59,
+        59,
+        999,
+      );
+
+      final aktif = rows.firstWhere((row) => row['id'] == 'masih-berjalan');
+      expect(aktif['is_archived'], 0);
+      expect(aktif['end_date'], endOfToday.toIso8601String());
+
+      // Yang benar-benar sudah lewat tetap terarsip.
+      final lewat = rows.firstWhere((row) => row['id'] == 'sudah-lewat');
+      expect(lewat['is_archived'], 1);
     });
   });
 }

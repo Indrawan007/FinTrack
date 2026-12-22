@@ -32,12 +32,16 @@ class BudgetDao {
 
   /// Ambil budget yang overlap dengan periode tertentu.
 
-  /// Ambil budget yang sudah expired.
+  /// Ambil budget yang sudah expired (belum diarsipkan).
+  ///
+  /// Diurutkan `end_date ASC` supaya dialog "anggaran berakhir" selalu tampil
+  /// dengan urutan yang sama (sebelumnya urutan bergantung pada query planner).
   Future<List<BudgetModel>> getExpiredBudgets() async {
     final db = await _appDatabase.database;
     final now = DateTime.now().toIso8601String();
     final result = await db.rawQuery(
-      '$_baseQuery WHERE b.end_date < ? AND b.is_archived = 0',
+      '$_baseQuery WHERE b.end_date < ? AND b.is_archived = 0 '
+      'ORDER BY b.end_date ASC',
       [now],
     );
     return result.map((map) => BudgetModel.fromMap(map)).toList();

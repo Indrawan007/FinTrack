@@ -1,6 +1,7 @@
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 
+import 'migrations/budget_end_date_migration.dart';
 import 'migrations/budgets_v3_migration.dart';
 import 'migrations/money_integer_migration.dart';
 import 'schema.dart';
@@ -12,6 +13,8 @@ import 'schema.dart';
 /// - v2: + budgets (month/year based)
 /// - v3: budgets refactored to date range (start_date/end_date)
 /// - v4: uang disimpan sebagai INTEGER (rupiah utuh), bukan REAL
+/// - v5: batas akhir budget dinormalkan ke akhir hari (23:59:59.999) dan
+///   budget yang terlanjur terarsip di hari terakhirnya dikembalikan
 ///
 /// DDL tabel ada di [DatabaseSchema]; langkah migrasi ada di
 /// `data/database/migrations/`. Kelas ini hanya mengurus koneksi dan urutan
@@ -29,7 +32,7 @@ class AppDatabase {
   static Future<Database>? _opening;
 
   /// Bump versi setiap kali schema berubah.
-  static const int _currentVersion = 4;
+  static const int _currentVersion = 5;
 
   /// Nama file database default di folder database platform.
   static const String fileName = 'fintrack.db';
@@ -97,6 +100,24 @@ class AppDatabase {
       onDowngrade: _onDowngrade,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
+
+        // Mode jurnal dipaku ke rollback journal (bukan WAL), bukan dibiarkan
+        // mengikuti bawaan platform:
+        //
+        // - Backup menyalin **satu** file `.db`. Pada rollback journal, setiap
+        //   transaksi yang sudah commit berada di file utama, jadi salinan
+        //   tidak kehilangan baris terakhir (dijaga juga oleh
+        //   `BackupValidator.isHealthyFile`).
+        // - `BackupValidator` membuka file backup dengan `readOnly: true`. WAL
+        //   baru bisa dibaca read-only sejak SQLite 3.22 (Android 11);
+        //   `minSdk` aplikasi ini 24 (Android 7), jadi WAL akan membuat
+        //   validasi restore gagal di perangkat lama.
+        // - Tanpa WAL, file pendamping yang mungkin tertinggal adalah
+        //   `-journal`, dan itu sudah dibersihkan `BackupService` sebelum dan
+        //   sesudah restore.
+        //
+        // Nilai ini diuji di `test/data/database/app_database_test.dart`.
+        await db.rawQuery('PRAGMA journal_mode = DELETE');
       },
     );
   }
@@ -143,6 +164,11 @@ class AppDatabase {
     // v3 → v4: Uang jadi INTEGER (rupiah utuh)
     if (oldVersion < 4) {
       await MoneyIntegerMigration.run(db);
+    }
+
+    // v4 → v5: batas akhir budget = akhir hari
+    if (oldVersion < 5) {
+      await BudgetEndDateMigration.run(db);
     }
   }
 

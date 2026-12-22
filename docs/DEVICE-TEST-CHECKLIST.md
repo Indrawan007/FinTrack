@@ -57,28 +57,27 @@ Channel yang dipakai sekarang **hanya satu**: `fintrack_budget` (nama dari
 
 ## 3. Backup → restore (risiko kehilangan data, prioritas tertinggi)
 
-Data terakhir yang masih di WAL hanya ikut terbawa kalau `wal_checkpoint`
-berjalan; backup otomatis Android **dimatikan** (`allowBackup=false`,
+Backup otomatis Android **dimatikan** (`allowBackup=false`,
 `dataExtractionRules`), jadi satu-satunya jalur pemulihan adalah file backup
 manual ini.
 
-> **Koreksi (2026-12-22, audit E2/E18).** Kode **tidak** pernah memasang
-> `PRAGMA journal_mode`, jadi belum pasti aplikasi memakai WAL. Sebelum
-> menjalankan 3.1–3.3, catat dulu mode jurnal yang sebenarnya:
-> `adb shell run-as app.fintrack ls -l databases/` — ada `fintrack.db-wal`
-> berarti WAL aktif; kalau hanya `fintrack.db`, jurnal rollback
-> (`fintrack.db-journal`) yang berlaku dan `wal_checkpoint` tidak melakukan
-> apa-apa. Lolosnya 3.2 pada device non-WAL **bukan** bukti checkpoint bekerja.
-> Yang lebih penting: `_deleteSidecars` belum menghapus `-journal`, jadi
-> tambahkan satu uji tambahan — buat file `databases/fintrack.db-journal` palsu,
-> restore, lalu pastikan file itu **hilang**. (Jurnal palsu tidak bisa memicu
-> rollback karena header/checksum-nya tidak valid, jadi uji ini memeriksa
-> kebersihan file, bukan reproduksi korupsi.)
+> **Diperbarui (2026-12-22, audit E2/E18).** Aplikasi **tidak** memakai WAL:
+> `AppDatabase.onConfigure` memaku `PRAGMA journal_mode = DELETE` (diuji di
+> `app_database_test`), karena backup menyalin satu file `.db` dan validator
+> restore membukanya read-only (WAL read-only baru ada sejak Android 11,
+> sementara `minSdk` 24). Jadi yang berlaku adalah `fintrack.db-journal`, dan
+> langkah 3.1–3.3 menguji salinan file biasa — bukan sinkronisasi WAL.
+> Pastikan saja tidak ada `fintrack.db-wal` di `databases/`:
+> `adb shell run-as app.fintrack ls -l databases/`.
+> `_deleteSidecars` sekarang menghapus `-journal` juga; untuk mengujinya, buat
+> file `databases/fintrack.db-journal` palsu, restore, lalu pastikan file itu
+> **hilang**. (Jurnal palsu tidak bisa memicu rollback karena header/checksum-nya
+> tidak valid, jadi uji ini memeriksa kebersihan file, bukan reproduksi korupsi.)
 
 | # | Langkah | Hasil yang diharapkan | Tanda gagal |
 | --- | --- | --- | --- |
 | 3.1 | Catat 3 transaksi, **langsung** (tanpa menutup aplikasi) lakukan Pengaturan > Backup | Snackbar sukses, nama file `FinTrack_Backup_YYYY-MM-DD_HHmmss.db` | Gagal "database tidak ditemukan" padahal ada data |
-| 3.2 | Buka file backup itu di aplikasi SQLite viewer | Ketiga transaksi (termasuk yang terakhir) ada | Transaksi terakhir hilang → checkpoint WAL gagal |
+| 3.2 | Buka file backup itu di aplikasi SQLite viewer | Ketiga transaksi (termasuk yang terakhir) ada | Transaksi terakhir hilang → file `.db` disalin sebelum commit/tertutup |
 | 3.3 | Hapus semua transaksi, lalu restore file tadi | Data kembali utuh; setelah restore, **tutup paksa** aplikasi lalu buka lagi | Data kembali tapi hilang lagi setelah restart (sidecar `-wal`/`-shm` tidak terhapus) |
 | 3.4 | Restore file yang bukan database (mis. `foto.jpg` yang di-rename) | Ditolak dengan pesan jelas, data lama **tidak** berubah | Aplikasi crash atau database jadi kosong |
 | 3.5 | Restore file database dari versi skema lebih baru (kalau ada) | Ditolak (validasi versi skema) | Diterima lalu crash saat query |

@@ -118,12 +118,15 @@ snackbar-nya. Widget tampilannya ada di
 | `setting_card.dart` | baris pengaturan: ikon, judul, subjudul, panah |
 | `theme_toggle_card.dart` | pilihan tema (sistem / terang / gelap) |
 
-Backup menyalin `fintrack.db` **setelah** `PRAGMA wal_checkpoint(FULL)`
-(callback `checkpointDatabase` dari DI), jadi transaksi yang masih tertinggal
-di `-wal` ikut tersalin. Restore menutup koneksi aktif lebih dulu, lalu
-menghapus `fintrack.db-wal`/`fintrack.db-shm` milik database lama sebelum file
-backup ditimpa — sisa WAL lama kalau dibiarkan akan diterapkan SQLite ke
-database baru dan membuat datanya campur.
+Database memakai **rollback journal** (`PRAGMA journal_mode = DELETE`, dipaku di
+`AppDatabase.onConfigure` dan diuji `app_database_test`), bukan WAL. Alasannya:
+backup menyalin satu file `.db` (pada mode ini semua transaksi yang sudah commit
+berada di file utama), dan validator restore membuka file backup dengan
+`readOnly: true` — WAL baru bisa dibaca read-only sejak SQLite 3.22
+(Android 11), sedangkan `minSdk` aplikasi ini 24. Restore menutup koneksi aktif
+lebih dulu, lalu menghapus `fintrack.db-journal`/`-wal`/`-shm` milik database
+lama sebelum dan sesudah file backup ditimpa — sisa jurnal lama kalau dibiarkan
+bisa diputar balik SQLite ke database baru dan membuat datanya campur.
 
 ### Beranda
 
@@ -485,12 +488,14 @@ Temuan audit yang paling berdampak sudah dikerjakan (rincian:
 
 **Batch 1 — data & rilis:**
 
-- [x] **Backup menyertakan WAL** — `createBackup` memanggil
-      `PRAGMA wal_checkpoint(FULL)` sebelum menyalin file, jadi transaksi
-      terakhir tidak hilang dari file backup. — 2026-12-21
-- [x] **Restore membersihkan `-wal`/`-shm`** milik database lama sebelum
-      menimpa, supaya SQLite tidak menerapkan WAL lama ke database baru.
-      — 2026-12-21
+- [x] **Backup konsisten** — database dipaku ke rollback journal
+      (`PRAGMA journal_mode = DELETE`), jadi file `.db` yang disalin sudah
+      memuat semua transaksi commit; hasil salinan tetap divalidasi
+      `PRAGMA integrity_check`. — 2026-12-22 (sebelumnya memakai
+      `wal_checkpoint`, yang ternyata no-op karena WAL tidak pernah aktif)
+- [x] **Restore membersihkan sidecar** `-journal`/`-wal`/`-shm` milik database
+      lama sebelum dan sesudah menimpa, supaya SQLite tidak memutar balik
+      jurnal lama ke database baru. — 2026-12-22
 - [x] **Double-tap simpan** tidak lagi membuat data ganda: halaman Tambah
       Transaksi dan sheet Anggaran punya penjaga `_isSaving`. — 2026-12-21
 - [x] **`versionCode`/`versionName`** dibaca dari Flutter Gradle plugin

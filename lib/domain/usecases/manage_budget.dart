@@ -97,6 +97,36 @@ class ManageBudget {
     }).toList();
   }
 
+  /// Samakan batas periode budget ke satu representasi.
+  ///
+  /// Tanggal dari date picker tidak membawa jam (00:00). Tanpa normalisasi,
+  /// periode "1–31 Des" tersimpan sebagai `2026-12-31T00:00:00.000`, sehingga
+  /// sejak 31 Des 00:00:01 budget dianggap berakhir: hilang dari daftar,
+  /// diarsipkan `cleanupExpiredBudgets`, notifikasi berhenti, dan transaksi
+  /// hari itu tidak masuk `spentAmount` (query memakai `date <= end_date`).
+  ///
+  /// Semua penulisan melewati [saveBudget], jadi cukup dinormalisasi di sini:
+  /// [startDate] ke awal hari, [endDate] ke akhir hari.
+  static BudgetEntity normalizeRange(BudgetEntity budget) {
+    final start = DateTime(
+      budget.startDate.year,
+      budget.startDate.month,
+      budget.startDate.day,
+    );
+    final end = DateTime(
+      budget.endDate.year,
+      budget.endDate.month,
+      budget.endDate.day,
+      23,
+      59,
+      59,
+      999,
+    );
+
+    if (start == budget.startDate && end == budget.endDate) return budget;
+    return budget.copyWith(startDate: start, endDate: end);
+  }
+
   /// Buat budget baru.
   ///
   /// ID dan timestamp dibuat di sini (bukan di UI) supaya halaman hanya
@@ -108,14 +138,16 @@ class ManageBudget {
     required DateTime startDate,
     required DateTime endDate,
   }) async {
-    final budget = BudgetEntity(
-      id: const Uuid().v4(),
-      categoryId: categoryId,
-      categoryName: categoryName,
-      limitAmount: limitAmount,
-      startDate: startDate,
-      endDate: endDate,
-      createdAt: DateTime.now(),
+    final budget = normalizeRange(
+      BudgetEntity(
+        id: const Uuid().v4(),
+        categoryId: categoryId,
+        categoryName: categoryName,
+        limitAmount: limitAmount,
+        startDate: startDate,
+        endDate: endDate,
+        createdAt: DateTime.now(),
+      ),
     );
 
     await saveBudget(budget);
@@ -129,10 +161,12 @@ class ManageBudget {
     required DateTime startDate,
     required DateTime endDate,
   }) async {
-    final updated = existing.copyWith(
-      limitAmount: limitAmount,
-      startDate: startDate,
-      endDate: endDate,
+    final updated = normalizeRange(
+      existing.copyWith(
+        limitAmount: limitAmount,
+        startDate: startDate,
+        endDate: endDate,
+      ),
     );
 
     await saveBudget(updated);
@@ -140,6 +174,9 @@ class ManageBudget {
   }
 
   /// Simpan/update budget dengan validasi.
+  ///
+  /// Batas periode dinormalisasi dulu (lihat [normalizeRange]) supaya anggaran
+  /// tidak berakhir di awal hari terakhirnya.
   Future<void> saveBudget(BudgetEntity budget) async {
     if (budget.limitAmount <= 0) {
       throw ArgumentError(ErrorStrings.budgetLimitMustBePositive);
@@ -148,11 +185,12 @@ class ManageBudget {
       throw ArgumentError(ErrorStrings.endDateBeforeStartDate);
     }
 
-    final existing = await _budgetRepo.getBudgetById(budget.id);
+    final normalized = normalizeRange(budget);
+    final existing = await _budgetRepo.getBudgetById(normalized.id);
     if (existing != null) {
-      await _budgetRepo.updateBudget(budget);
+      await _budgetRepo.updateBudget(normalized);
     } else {
-      await _budgetRepo.addBudget(budget);
+      await _budgetRepo.addBudget(normalized);
     }
   }
 

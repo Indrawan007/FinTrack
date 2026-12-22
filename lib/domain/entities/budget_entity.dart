@@ -77,11 +77,18 @@ class BudgetEntity extends Equatable {
   bool get isActive => status == BudgetStatus.active;
   bool get isExpired => status == BudgetStatus.expired;
 
-  /// Berapa hari lagi budget berakhir (untuk yang aktif).
+  /// Sisa hari budget, **termasuk hari ini**.
+  ///
+  /// Dihitung per tanggal (bukan per jam) supaya hari terakhir tetap terbaca
+  /// "1 hari lagi" sepanjang hari, bukan 0 seperti versi sebelumnya
+  /// (`endDate.difference(now).inDays` selalu dibulatkan ke bawah sehingga
+  /// pagi hari terakhir sudah tampil "Berakhir").
   int get daysRemaining {
     if (isExpired) return 0;
     final now = DateTime.now();
-    return endDate.difference(now).inDays;
+    final today = DateTime(now.year, now.month, now.day);
+    final lastDay = DateTime(endDate.year, endDate.month, endDate.day);
+    return lastDay.difference(today).inDays + 1;
   }
 
   /// Total durasi budget dalam hari.

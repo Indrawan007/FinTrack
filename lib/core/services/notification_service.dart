@@ -88,24 +88,62 @@ class NotificationService {
   /// Dipanggil ketika user membuat anggaran pertama (di situlah notifikasi
   /// mulai relevan). Setelah ditolak, tidak ditanyakan lagi — user bisa
   /// mengaktifkannya lewat pengaturan sistem.
+  ///
+  /// Flag "sudah ditanya" hanya diset bila dialog izin **benar-benar**
+  /// ditampilkan. Sebelum diperbaiki, flag tetap diset walau platform tidak
+  /// punya jalur permintaan (iOS/macOS), sehingga user tidak akan pernah
+  /// ditanya lagi padahal belum pernah melihat dialognya.
   Future<bool> requestPermissionOnce() async {
     final prefs = await SharedPreferences.getInstance();
     if (prefs.getBool(_permissionAskedKey) ?? false) return false;
 
-    final granted = await requestPermission();
-    await prefs.setBool(_permissionAskedKey, true);
-    return granted;
+    final outcome = await _requestPermission();
+    if (outcome.asked) {
+      await prefs.setBool(_permissionAskedKey, true);
+    }
+    return outcome.granted;
   }
 
-  Future<bool> requestPermission() async {
-    final androidImpl = _plugin.resolvePlatformSpecificImplementation<
-        AndroidFlutterLocalNotificationsPlugin>();
+  /// Minta izin notifikasi sesuai platform.
+  Future<bool> requestPermission() async =>
+      (await _requestPermission()).granted;
 
-    if (androidImpl != null) {
-      final granted = await androidImpl.requestNotificationsPermission();
-      return granted ?? false;
+  Future<_PermissionOutcome> _requestPermission() async {
+    final android = _plugin.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
+    if (android != null) {
+      final granted = await android.requestNotificationsPermission();
+      return _PermissionOutcome(asked: true, granted: granted ?? false);
     }
-    return true;
+
+    // iOS/macOS memakai API berbeda: `requestNotificationsPermission()` hanya
+    // ada di Android. Tanpa cabang ini, dialog izin tidak pernah muncul di
+    // iPhone dan peringatan anggaran tidak akan terlihat sama sekali.
+    final ios = _plugin.resolvePlatformSpecificImplementation<
+        IOSFlutterLocalNotificationsPlugin>();
+    if (ios != null) {
+      final granted = await ios.requestPermissions(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+      return _PermissionOutcome(asked: true, granted: granted ?? false);
+    }
+
+    final macos = _plugin.resolvePlatformSpecificImplementation<
+        MacOSFlutterLocalNotificationsPlugin>();
+    if (macos != null) {
+      final granted = await macos.requestPermissions(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+      return _PermissionOutcome(asked: true, granted: granted ?? false);
+    }
+
+    // Platform tanpa dialog izin (mis. desktop/Web): notifikasi dianggap
+    // diizinkan dan tidak ada yang perlu ditandai "sudah ditanya".
+    return const _PermissionOutcome(asked: false, granted: true);
   }
 
   // ============================================================
@@ -224,4 +262,15 @@ class NotificationService {
       name: 'Notif',
     );
   }
+}
+
+/// Hasil permintaan izin notifikasi.
+///
+/// [asked] menandai apakah dialog izin benar-benar ditampilkan platform —
+/// hanya saat itulah preferensi "sudah ditanya" boleh disimpan.
+class _PermissionOutcome {
+  const _PermissionOutcome({required this.asked, required this.granted});
+
+  final bool asked;
+  final bool granted;
 }

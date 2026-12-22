@@ -15,7 +15,61 @@ BudgetEntity budget({int limit = 1000000, int spent = 0}) {
   );
 }
 
+/// Budget dengan rentang di sekitar [now] supaya status & sisa hari teruji
+/// secara deterministik (perhitungan memakai `DateTime.now()`).
+BudgetEntity budgetAroundNow({required int endInDays}) {
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  return BudgetEntity(
+    id: 'budget-2',
+    categoryId: 'cat-1',
+    limitAmount: 1000000,
+    startDate: DateTime(now.year, now.month, now.day - 5),
+    endDate: DateTime(
+      today.year,
+      today.month,
+      today.day + endInDays,
+      23,
+      59,
+      59,
+      999,
+    ),
+    createdAt: now,
+  );
+}
+
 void main() {
+  group('BudgetEntity — sisa hari', () {
+    test('hari terakhir dihitung 1 hari lagi, bukan 0', () {
+      final budget = budgetAroundNow(endInDays: 0);
+
+      expect(budget.isExpired, isFalse);
+      expect(budget.daysRemaining, 1);
+    });
+
+    test('menghitung per tanggal tanpa terpengaruh jam', () {
+      // Tiga hari ke depan = hari ini + 3 (inklusif), berapa pun jam sekarang.
+      expect(budgetAroundNow(endInDays: 3).daysRemaining, 4);
+    });
+
+    test('budget yang sudah lewat tidak punya sisa hari', () {
+      expect(budgetAroundNow(endInDays: -1).daysRemaining, 0);
+    });
+
+    test('totalDays tetap menghitung hari terakhir', () {
+      final budget = BudgetEntity(
+        id: 'b',
+        categoryId: 'c',
+        limitAmount: 1000,
+        startDate: DateTime(2026, 12, 1),
+        endDate: DateTime(2026, 12, 31, 23, 59, 59, 999),
+        createdAt: DateTime(2026, 12, 1),
+      );
+
+      expect(budget.totalDays, 31);
+    });
+  });
+
   group('BudgetEntity — nominal integer', () {
     test('remainingAmount tetap bilangan bulat', () {
       final result = budget(limit: 1000000, spent: 250000);

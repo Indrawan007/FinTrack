@@ -135,6 +135,63 @@ void main() {
     expect(result.map((e) => e.id), ['lalu']);
   });
 
+  test('getExpiredBudgets diurutkan dari yang paling lama berakhir', () async {
+    await dao.insert(
+      sampleBudget(
+        id: 'lama',
+        startDate: '2020-01-01T00:00:00.000',
+        endDate: '2020-01-31T23:59:59.999',
+      ),
+    );
+    await dao.insert(
+      sampleBudget(
+        id: 'baru',
+        startDate: '2021-01-01T00:00:00.000',
+        endDate: '2021-01-31T23:59:59.999',
+      ),
+    );
+
+    final result = await dao.getExpiredBudgets();
+
+    expect(result.map((e) => e.id), ['lama', 'baru']);
+  });
+
+  test('getExpiredBudgets tidak menganggap periode berakhir hari ini '
+      'sebagai kedaluwarsa', () async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+
+    // Bentuk data lama: akhir periode di 00:00 hari terakhir.
+    await dao.insert(
+      sampleBudget(
+        id: 'hari-ini',
+        startDate: '2020-01-01T00:00:00.000',
+        endDate: DateTime(today.year, today.month, today.day - 1)
+            .toIso8601String(),
+      ),
+    );
+    await dao.insert(
+      sampleBudget(
+        id: 'masih-jalan',
+        startDate: '2020-01-01T00:00:00.000',
+        endDate: DateTime(
+          today.year,
+          today.month,
+          today.day,
+          23,
+          59,
+          59,
+          999,
+        ).toIso8601String(),
+      ),
+    );
+
+    final result = await dao.getExpiredBudgets();
+
+    // Hanya periode yang benar-benar sudah lewat (kemarin) yang terambil.
+    expect(result.map((e) => e.id), ['hari-ini']);
+  });
+
   test('CHECK menolak limit 0', () async {
     expect(
       () => dao.insert(sampleBudget(limitAmount: 0)),

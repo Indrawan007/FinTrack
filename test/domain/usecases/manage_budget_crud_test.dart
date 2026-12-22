@@ -109,7 +109,9 @@ void main() {
 
       expect(updated.limitAmount, 750000);
       expect(updated.startDate, DateTime(2026, 12, 5));
-      expect(updated.endDate, DateTime(2027, 1, 5));
+      // Tanggal dari date picker (tanpa jam) dinormalkan ke akhir hari supaya
+      // periode tidak berakhir di awal hari terakhirnya.
+      expect(updated.endDate, DateTime(2027, 1, 5, 23, 59, 59, 999));
       // Field lain tidak ikut berubah.
       expect(updated.id, existing.id);
       expect(updated.categoryId, existing.categoryId);
@@ -129,6 +131,42 @@ void main() {
         throwsA(isA<ArgumentError>()),
       );
       verifyNever(() => budgetRepo.updateBudget(any()));
+    });
+  });
+
+  group('normalizeRange', () {
+    test('menggeser awal hari dan akhir hari ke batas periode', () {
+      final normalized = ManageBudget.normalizeRange(
+        budgetWith(
+          start: DateTime(2026, 12, 1, 14, 30),
+          end: DateTime(2026, 12, 31),
+        ),
+      );
+
+      expect(normalized.startDate, DateTime(2026, 12, 1));
+      expect(normalized.endDate, DateTime(2026, 12, 31, 23, 59, 59, 999));
+    });
+
+    test('tidak mengubah budget yang sudah di batas periode', () {
+      final already = budgetWith(
+        start: DateTime(2026, 12, 1),
+        end: DateTime(2026, 12, 31, 23, 59, 59, 999),
+      );
+
+      expect(ManageBudget.normalizeRange(already), same(already));
+    });
+
+    test('saveBudget menyimpan rentang yang sudah dinormalkan', () async {
+      when(() => budgetRepo.getBudgetById(any())).thenAnswer((_) async => null);
+      when(() => budgetRepo.addBudget(any())).thenAnswer((_) async {});
+
+      await manageBudget.saveBudget(budgetWith());
+
+      final captured = verify(() => budgetRepo.addBudget(captureAny()))
+          .captured
+          .single as BudgetEntity;
+      expect(captured.startDate, DateTime(2026, 12, 1));
+      expect(captured.endDate, DateTime(2026, 12, 31, 23, 59, 59, 999));
     });
   });
 

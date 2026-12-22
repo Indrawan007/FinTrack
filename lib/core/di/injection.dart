@@ -47,11 +47,6 @@ Future<void> initDependencies() async {
     () => BackupService(
       // Restore butuh handle DB ditutup sebelum file diganti.
       closeDatabase: sl<AppDatabase>().close,
-      // Backup menyalin file DB: isi WAL disinkronkan dulu ke file utama.
-      checkpointDatabase: () async {
-        final database = await sl<AppDatabase>().database;
-        await database.rawQuery('PRAGMA wal_checkpoint(FULL)');
-      },
       // Backup dari skema lebih baru ditolak.
       expectedSchemaVersion: AppDatabase.schemaVersion,
     ),

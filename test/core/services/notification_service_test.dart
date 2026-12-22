@@ -226,13 +226,22 @@ void main() {
     expect(await service.requestPermission(), isTrue);
   });
 
-  test('requestPermission menganggap platform lain selalu mengizinkan',
-      () async {
+  test('platform tanpa dialog izin tidak menandai "sudah ditanya"', () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    plugin.permissionResult = true;
 
-    // Tidak ada implementasi Android di iOS, jadi tidak ada izin yang diminta.
+    // Tidak ada implementasi iOS di test ini, jadi izin tidak diminta dan
+    // anggapan "diizinkan" dipakai.
     expect(await service.requestPermission(), isTrue);
     expect(plugin.permissionCalls, 0);
+
+    // Sebelumnya flag tetap diset walau dialog tidak pernah tampil, sehingga
+    // permintaan izin tidak akan pernah terjadi lagi (bug iOS).
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool('notif_permission_asked'), isNull);
+
+    // Panggilan berikutnya masih boleh mencoba (belum ada dialog yang tampil).
+    expect(await service.requestPermissionOnce(), isTrue);
   });
 
   test('cancel dan cancelAll diteruskan ke plugin', () async {

@@ -57,14 +57,12 @@ void main() {
   BackupService buildService({
     String? pickedFile,
     Future<void> Function()? closeDatabase,
-    Future<void> Function()? checkpointDatabase,
     void Function(String path, String? subject, String? text)? onShare,
     bool pickerThrows = false,
     bool shareThrows = false,
   }) {
     return BackupService(
       closeDatabase: closeDatabase,
-      checkpointDatabase: checkpointDatabase,
       databasesPath: () async => dbDir.path,
       temporaryDirectory: () async => tempDir,
       pickBackupFile: () async {
@@ -114,17 +112,20 @@ void main() {
       expect(sharedSubject, BackupStrings.shareSubject(fileName));
     });
 
-    test('menyinkronkan WAL (checkpoint) sebelum menyalin file', () async {
-      await createDatabaseFile(dbDir);
+    test('menyalin file database lalu membagikannya', () async {
+      final source = await createDatabaseFile(dbDir);
 
-      final events = <String>[];
+      String? sharedPath;
       final result = await buildService(
-        checkpointDatabase: () async => events.add('checkpoint'),
-        onShare: (_, __, ___) => events.add('share'),
+        onShare: (path, _, __) => sharedPath = path,
       ).createBackup();
 
       expect(result.success, isTrue);
-      expect(events, ['checkpoint', 'share']);
+      expect(sharedPath, isNotNull);
+      // Salinan harus berisi file database apa adanya (mode rollback journal:
+      // semua transaksi yang sudah commit ada di file utama, tanpa perlu
+      // checkpoint WAL).
+      expect(await File(sharedPath!).length(), await source.length());
     });
 
     test('menyimpan maksimal 5 backup di folder sementara', () async {
@@ -279,6 +280,33 @@ void main() {
       // SQLite akan menerapkannya dan datanya jadi campur/rusak.
       expect(wal.existsSync(), isFalse, reason: '-wal lama harus dihapus');
       expect(shm.existsSync(), isFalse, reason: '-shm lama harus dihapus');
+    });
+
+    test('membersihkan -journal database lama', () async {
+      await createDatabaseFile(dbDir);
+      // Mode rollback journal (yang dipakai aplikasi) meninggalkan `-journal`,
+      // bukan `-wal`. Sisa jurnal lama bisa diputar balik ke file hasil
+      // restore sehingga datanya campur.
+      final journal = File(p.join(dbDir.path, 'fintrack.db-journal'))
+        ..writeAsStringSync('journal lama');
+
+      final backupDir = await Directory.systemTemp.createTemp('fintrack_src');
+      addTearDown(() async {
+        if (backupDir.existsSync()) await backupDir.delete(recursive: true);
+      });
+      final backup = await createDatabaseFile(backupDir, name: 'backup.db');
+
+      final result = await buildService(
+        pickedFile: backup.path,
+        closeDatabase: () async {},
+      ).restoreBackup();
+
+      expect(result.success, isTrue);
+      expect(
+        journal.existsSync(),
+        isFalse,
+        reason: '-journal lama harus dihapus',
+      );
     });
   });
 }
