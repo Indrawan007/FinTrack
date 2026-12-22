@@ -590,3 +590,28 @@ P2 kualitas, P3 polish, plus daftar bagian yang sudah baik). Ringkasnya:
 Catatan: `.github/workflows/diag.yml` bisa dipakai untuk membaca hasil
 `flutter analyze`/`flutter test` sebagai komentar commit — buat commit dengan
 `[diag]` di pesannya.
+
+## Audit mendalam putaran kedua (2026-12-22) — belum dikerjakan
+
+Audit baru setelah Batch 1–11 ditutup: **[`docs/AUDIT-2026-12-22.md`](AUDIT-2026-12-22.md)**
+(19 temuan: 1 P0, 2 P1, 7 P2, 9 P3; plus 6 klaim yang diperiksa dan **tidak**
+terbukti, dan 4 celah test). Belum ada satupun yang dikerjakan — semua menunggu
+persetujuan karena beberapa di antaranya mengubah perilaku.
+
+- [ ] **E1 (P0) — batas akhir anggaran 00:00 hari terakhir.** Anggaran buatan UI
+      hilang & terarsip di hari terakhirnya, pengeluaran hari itu tidak masuk
+      `spentAmount`, `daysRemaining` = 0. Usulan: normalisasi di
+      `ManageBudget.saveBudget` (+ migrasi v5 untuk baris lama), bandingkan
+      tanggal alih-alih timestamp.
+- [ ] **E2 (P1) — restore tidak menghapus `-journal`;** `PRAGMA journal_mode`
+      tidak pernah dipaku sehingga `checkpointDatabase` bisa jadi no-op.
+- [ ] **E3 (P1) — izin notifikasi iOS tidak pernah diminta** dan flag
+      `notif_permission_asked` tetap diset (permanen).
+- [ ] **E4–E10 (P2):** payload notifikasi tak dibaca; receiver boot sisa B7;
+      `insertBatch(conflictAlgorithm: null)`; paginasi tanpa tiebreaker `id`;
+      `MaterialUiCompatibilityBridge` deprecated; ekspor hanya bulan berjalan +
+      di main isolate; ringkasan per kategori digabung per nama.
+- [ ] **E11–E19 (P3):** `daysRemaining` floor, `ORDER BY` dialog kedaluwarsa,
+      API mati, `DateFormat` per panggilan, `DROP` di `catch` migrasi, 2 query
+      agregat ekstra, ID notifikasi dari `hashCode`, checklist WAL,
+      `insertDefaults` sebelum `runApp`.

@@ -370,6 +370,22 @@ Android 13+, backup→restore nyata termasuk WAL, ekspor PDF, ikon launcher,
 layout tablet, TalkBack) ada di
 **[`docs/DEVICE-TEST-CHECKLIST.md`](docs/DEVICE-TEST-CHECKLIST.md)**.
 
+## Audit putaran kedua (2026-12-22) — belum dikerjakan
+
+Audit mendalam kedua setelah semua Batch 1–11 selesai ada di
+**[`docs/AUDIT-2026-12-22.md`](docs/AUDIT-2026-12-22.md)**: 19 temuan
+(1 P0, 2 P1, 7 P2, 9 P3), enam kandidat yang **tidak terbukti** (index,
+`toMap()`, `integrity_check`, zona waktu, `OFFSET`, cast model), serta empat
+celah test yang menjelaskan kenapa 400 test & 95,3% tetap meloloskan bug
+tersebut.
+
+Yang paling penting: **batas akhir anggaran tersimpan 00:00 hari terakhir**
+(E1), sehingga anggaran buatan UI hilang + terarsip di hari terakhirnya dan
+pengeluaran hari itu tidak masuk `spentAmount`; **restore tidak menghapus
+`-journal`** sementara mode jurnal tidak pernah dipaku (E2); dan **izin
+notifikasi iOS tidak pernah diminta** (E3). Dokumen itu juga memuat urutan
+perbaikan yang diusulkan serta tiga keputusan yang menunggu persetujuan.
+
 ## Batch perbaikan pasca-audit (2026-12-21)
 
 Temuan audit yang paling berdampak sudah dikerjakan (rincian:

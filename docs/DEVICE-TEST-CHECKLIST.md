@@ -53,6 +53,7 @@ Channel yang dipakai sekarang **hanya satu**: `fintrack_budget` (nama dari
 | 2.3 | Tolak izin, lalu buat anggaran kedua | Tidak ada crash, aplikasi tetap menyimpan anggaran | Crash / `SecurityException` |
 | 2.4 | Isi pengeluaran sampai melewati limit anggaran | Notifikasi peringatan tampil di shade, judul/isi Bahasa Indonesia, tap membuka aplikasi | Notifikasi tidak muncul / muncul berkali-kali untuk transaksi yang sama |
 | 2.5 | Matikan device 2 menit lalu nyalakan | Tidak ada notifikasi "tertunda" bertumpuk saat boot (izin `RECEIVE_BOOT_COMPLETED` sengaja dilepas) | Notifikasi lama muncul menumpuk |
+| 2.6 | **iOS**: instal baru, buat anggaran pertama, isi pengeluaran sampai 85% | Dialog izin notifikasi muncul dan, setelah diizinkan, peringatan anggaran terlihat | **Tidak ada dialog izin sama sekali** (bug yang dicatat: `requestPermission()` hanya menangani Android, audit E3) |
 
 ## 3. Backup → restore (risiko kehilangan data, prioritas tertinggi)
 
@@ -60,6 +61,19 @@ Data terakhir yang masih di WAL hanya ikut terbawa kalau `wal_checkpoint`
 berjalan; backup otomatis Android **dimatikan** (`allowBackup=false`,
 `dataExtractionRules`), jadi satu-satunya jalur pemulihan adalah file backup
 manual ini.
+
+> **Koreksi (2026-12-22, audit E2/E18).** Kode **tidak** pernah memasang
+> `PRAGMA journal_mode`, jadi belum pasti aplikasi memakai WAL. Sebelum
+> menjalankan 3.1–3.3, catat dulu mode jurnal yang sebenarnya:
+> `adb shell run-as app.fintrack ls -l databases/` — ada `fintrack.db-wal`
+> berarti WAL aktif; kalau hanya `fintrack.db`, jurnal rollback
+> (`fintrack.db-journal`) yang berlaku dan `wal_checkpoint` tidak melakukan
+> apa-apa. Lolosnya 3.2 pada device non-WAL **bukan** bukti checkpoint bekerja.
+> Yang lebih penting: `_deleteSidecars` belum menghapus `-journal`, jadi
+> tambahkan satu uji tambahan — buat file `databases/fintrack.db-journal` palsu,
+> restore, lalu pastikan file itu **hilang**. (Jurnal palsu tidak bisa memicu
+> rollback karena header/checksum-nya tidak valid, jadi uji ini memeriksa
+> kebersihan file, bukan reproduksi korupsi.)
 
 | # | Langkah | Hasil yang diharapkan | Tanda gagal |
 | --- | --- | --- | --- |
@@ -100,11 +114,12 @@ jaringan.
 | 6.2 | Edit transaksi lama | Baris yang sama berubah (id tetap), tidak membuat transaksi baru |
 | 6.3 | Hapus transaksi (geser kartu) | Konfirmasi muncul, setelah dihapus total di Beranda/Ringkasan ikut berubah |
 | 6.4 | Tambah kategori, pakai di transaksi, lalu hapus kategori itu | Kategori terpakai tidak bisa dihapus / pesan jelas; transaksi lama tidak hilang |
-| 6.5 | Gulir Riwayat sampai bawah (paginasi) | Halaman berikutnya termuat otomatis, tidak ada duplikat, tidak "berhenti" |
-| 6.6 | Isi anggaran, lihat progress bar dan badge hamper/melewati batas | Warna & badge sesuai pemakaian, sisa hari benar |
-| 6.7 | Buka Analytics, sentuh titik grafik & batang | Tooltip muncul, legenda pie bisa di-highlight |
-| 6.8 | Pilih tanggal di form anggaran (DatePicker) | Tanggal tampil format Indonesia, "Durasi: N hari" ikut berubah |
-| 6.9 | Matikan aplikasi (force stop) lalu buka lagi | Semua data tetap ada |
+| 6.5 | Buat anggaran 1–3 (bulan berjalan), lalu **ubah tanggal device ke hari terakhir periode** dan buka halaman Anggaran | Anggaran masih tampil aktif, sisa hari = 0/hari terakhir, pengeluaran hari itu masuk `spentAmount` | Anggaran hilang/terarsip + dialog "sudah berakhir" padahal hari itu masih dalam periode (audit E1) |
+| 6.6 | Gulir Riwayat sampai bawah (paginasi) | Halaman berikutnya termuat otomatis, tidak ada duplikat, tidak "berhenti" |
+| 6.7 | Isi anggaran, lihat progress bar dan badge hamper/melewati batas | Warna & badge sesuai pemakaian, sisa hari benar |
+| 6.8 | Buka Analytics, sentuh titik grafik & batang | Tooltip muncul, legenda pie bisa di-highlight |
+| 6.9 | Pilih tanggal di form anggaran (DatePicker) | Tanggal tampil format Indonesia, "Durasi: N hari" ikut berubah |
+| 6.10 | Matikan aplikasi (force stop) lalu buka lagi | Semua data tetap ada |
 
 ## 7. Aksesibilitas & teks
 
