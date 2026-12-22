@@ -303,7 +303,7 @@ AppLogger.error('gagal simpan', error: e);      // tetap tercatat di release
    --set-exit-if-changed .`, lalu `flutter test --coverage`. Setelah itu
    langkah **Gate coverage** menulis angka line coverage ke halaman job dan
    **menggagalkan build** bila turun di bawah `MIN_COVERAGE` (sekarang **86%**;
-   angka aktual **88,2%** — 3460/3924 baris). `coverage/lcov.info` diunggah
+   angka aktual **88,3%** — 3440/3897 baris). `coverage/lcov.info` diunggah
    sebagai artifact (disimpan 7 hari). Naikkan ambang bertahap mengikuti
    bertambahnya test, jangan diturunkan tanpa alasan di PR.
 2. **Build APK (release)** — hanya jalan bila job pertama hijau. Memakai JDK 21
@@ -312,7 +312,7 @@ AppLogger.error('gagal simpan', error: e);      // tetap tercatat di release
    bertanda tangan **debug** (CI tidak punya keystore), jadi bukan untuk Play
    Store. Status saat
 ini: **0 error, 0 warning, 0 info**, seluruh file sudah `dart format`-clean,
-295 test hijau.
+282 test hijau.
 
 Tipografi memakai **Inter yang dibundel** di `assets/fonts/` (400/500/600/700
 + italic, lisensi SIL OFL) — `google_fonts` sudah dilepas, jadi tidak ada
@@ -344,6 +344,22 @@ dibuka langsung).
 
 Temuan audit yang paling berdampak sudah dikerjakan (rincian:
 [`docs/AUDIT-2026-12-21.md`](docs/AUDIT-2026-12-21.md)).
+
+**Batch 3 — kualitas & ketahanan:**
+
+- [x] **Dead code dibuang:** `presentation/widgets/loading_overlay.dart`,
+      `core/utils/validator.dart` (+ test-nya, karena hanya menguji kode mati),
+      `BudgetEntity.timeProgress`, dan `BackupService.getLastBackupInfo`
+      (memakai `listSync`/`statSync` yang memblokir UI). — 2026-12-21
+- [x] **Dependency tak terpakai dilepas:** `printing` (tidak diimpor di mana
+      pun), `cupertino_icons`, dan `integration_test` di `dev_dependencies`
+      (folder `integration_test/` tidak ada). — 2026-12-21
+- [x] **Pembukaan database di-memoize + downgrade ditolak.** `AppDatabase`
+      menyimpan `Future` proses buka (`_opening`), jadi dua pemanggil
+      bersamaan berbagi satu handle; `onDowngrade` melempar `StateError`
+      eksplisit dan **tidak** membuat ulang database, supaya data tidak
+      hilang saat user salah memasang APK versi lama. Dua test baru.
+      — 2026-12-21
 
 **Batch 2 — bug yang terlihat user:**
 
@@ -402,7 +418,7 @@ Daftar lengkap (dengan prioritas dan lokasi file) ada di
   `PreferenceService`, `DataChangeNotifier`, `BudgetNotifierService`,
   `BackupService`, `ExportService` (PDF), `NotificationService`
   (lewat plugin Android palsu di `FlutterLocalNotificationsPlatform.instance`),
-  dan chart `ExpensePieChart` (295 test, line coverage 88,2%). Tiap file test
+  dan chart `ExpensePieChart` (282 test, line coverage 88,3%). Tiap file test
   database memakai file SQLite sendiri (`AppDatabase.overrideDatabasePath`)
   karena test berjalan paralel. `BudgetNotifierService` diuji lewat fake
   `NotificationService`. Repository `TransactionRepositoryImpl` dan

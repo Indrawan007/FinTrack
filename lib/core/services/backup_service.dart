@@ -267,21 +267,4 @@ class BackupService {
     final db = await openDatabase(p.join(dbPath, _dbName));
     await db.close();
   }
-
-  /// Mendapatkan informasi backup terakhir.
-  Future<String?> getLastBackupInfo() async {
-    final tempDir = await _temporaryDirectory();
-    final files = tempDir
-        .listSync()
-        .whereType<File>()
-        .where((f) => p.basename(f.path).startsWith(_backupPrefix))
-        .toList();
-
-    if (files.isEmpty) return null;
-
-    // Sort by modified date, ambil yang terbaru
-    files
-        .sort((a, b) => b.statSync().modified.compareTo(a.statSync().modified));
-    return p.basename(files.first.path);
-  }
 }

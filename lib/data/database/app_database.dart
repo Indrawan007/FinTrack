@@ -20,6 +20,14 @@ class AppDatabase {
   static final AppDatabase _instance = AppDatabase._internal();
   static Database? _database;
 
+  /// Proses buka yang sedang berjalan.
+  ///
+  /// Disimpan sebagai `Future` (bukan hasil) supaya dua pemanggil yang
+  /// datang bersamaan memakai **satu** proses buka: dulu keduanya lolos
+  /// pengecekan `_database == null`, membuka dua handle, dan handle
+  /// pertama bocor (tidak pernah ditutup).
+  static Future<Database>? _opening;
+
   /// Bump versi setiap kali schema berubah.
   static const int _currentVersion = 4;
 
@@ -41,9 +49,24 @@ class AppDatabase {
   factory AppDatabase() => _instance;
 
   Future<Database> get database async {
-    if (_database != null) return _database!;
-    _database = await _initDatabase();
-    return _database!;
+    final cached = _database;
+    if (cached != null) return cached;
+
+    final opening = _opening ??= _openAndCache();
+    try {
+      return await opening;
+    } finally {
+      // Kalau buka gagal, future yang gagal jangan disimpan — percobaan
+      // berikutnya harus membuka ulang.
+      if (identical(_opening, opening)) _opening = null;
+    }
+  }
+
+  /// Membuka database lalu menyimpannya di [_database].
+  Future<Database> _openAndCache() async {
+    final db = await _initDatabase();
+    _database = db;
+    return db;
   }
 
   /// Path lengkap file database yang sedang dipakai.
@@ -71,7 +94,7 @@ class AppDatabase {
       version: _currentVersion,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
-      // ✅ Enable foreign keys
+      onDowngrade: _onDowngrade,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -83,6 +106,23 @@ class AppDatabase {
   /// Semua tabel langsung dibuat dengan schema TERBARU (v4).
   Future<void> _onCreate(Database db, int version) =>
       DatabaseSchema.createAll(db);
+
+  /// Dipanggil bila file database ternyata **lebih baru** dari aplikasi.
+  ///
+  /// Misal user memasang APK versi lama di atas data versi baru. sqflite
+  /// secara default melempar error; di sini errornya dibuat eksplisit dan
+  /// **database tidak dihapus/dibuat ulang**, supaya data tidak hilang
+  /// hanya karena user salah memasang versi.
+  Future<void> _onDowngrade(
+    Database db,
+    int oldVersion,
+    int newVersion,
+  ) async {
+    throw StateError(
+      'Database v$oldVersion lebih baru dari aplikasi (v$newVersion). '
+      'Pasang kembali versi aplikasi terbaru agar data tidak rusak.',
+    );
+  }
 
   /// Handle upgrade dari versi lama ke versi baru.
   Future<void> _onUpgrade(
@@ -115,9 +155,10 @@ class AppDatabase {
   /// Aman dipanggil walau database belum pernah dibuka (tidak ikut membuka).
   Future<void> close() async {
     final db = _database;
+    _database = null;
+    _opening = null;
     if (db == null) return;
     await db.close();
-    _database = null;
   }
 
   /// Hapus database (untuk debugging).
@@ -126,6 +167,5 @@ class AppDatabase {
   Future<void> deleteDatabase() async {
     await close();
     await databaseFactory.deleteDatabase(await resolvePath());
-    _database = null;
   }
 }

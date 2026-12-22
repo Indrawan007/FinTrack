@@ -87,17 +87,6 @@ class BudgetEntity extends Equatable {
   /// Total durasi budget dalam hari.
   int get totalDays => endDate.difference(startDate).inDays + 1;
 
-  /// Progress waktu (0.0 - 1.0)
-  double get timeProgress {
-    final now = DateTime.now();
-    if (now.isBefore(startDate)) return 0;
-    if (now.isAfter(endDate)) return 1;
-
-    final elapsed = now.difference(startDate).inSeconds;
-    final total = endDate.difference(startDate).inSeconds;
-    return elapsed / total;
-  }
-
   @override
   List<Object?> get props => [
         id,

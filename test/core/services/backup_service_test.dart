@@ -208,29 +208,4 @@ void main() {
       expect(shm.existsSync(), isFalse, reason: '-shm lama harus dihapus');
     });
   });
-
-  group('getLastBackupInfo', () {
-    test('null bila belum pernah ada backup', () async {
-      expect(await buildService().getLastBackupInfo(), isNull);
-    });
-
-    test('mengembalikan nama backup terbaru', () async {
-      final lama =
-          File(p.join(tempDir.path, 'FinTrack_Backup_2026-01-01_0800.db'))
-            ..writeAsStringSync('a');
-      final baru =
-          File(p.join(tempDir.path, 'FinTrack_Backup_2026-12-21_1435.db'))
-            ..writeAsStringSync('b');
-      // Pastikan urutan mtime jelas.
-      lama.setLastModifiedSync(DateTime(2026, 1, 1));
-      baru.setLastModifiedSync(DateTime(2026, 12, 21, 14, 35));
-      // File lain di folder yang sama tidak boleh terhitung.
-      File(p.join(tempDir.path, 'catatan.txt')).writeAsStringSync('x');
-
-      expect(
-        await buildService().getLastBackupInfo(),
-        'FinTrack_Backup_2026-12-21_1435.db',
-      );
-    });
-  });
 }

@@ -268,8 +268,8 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       seluruh file diformat (165 file, 0 berubah). — 2026-12-21
 - [x] **Publikasikan coverage**: `flutter test --coverage` + ringkasan angka
       line coverage di halaman job + artifact `coverage-lcov` (7 hari).
-      Angka per 2026-12-21: **88,2% baris (3460/3924)** — naik dari 88,2%
-      (3440/3902), 87,9%
+      Angka per 2026-12-21: **88,3% baris (3440/3897)** — naik dari 88,2%
+      (3460/3924 & 3440/3902), 87,9%
       (3433/3906), 86,8%
       (3392/3906), 84,7%, 81,1%, 73,6%, 72,4%, 55,1%, dan 46,0% sebelumnya,
       setelah
@@ -280,7 +280,7 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       `TransactionEntity.copyWith` ditambahkan.
 - [x] **Ambang coverage minimum**: langkah `Gate coverage` di `ci.yml`
       memasang `MIN_COVERAGE` — 55% saat dipasang, lalu 70%, 80%, 83%, 85%,
-      dan kini **86%** (angka aktual 88,2%, sisa ruang ~2,2 poin).
+      dan kini **86%** (angka aktual 88,3%, sisa ruang ~2,3 poin).
       Build gagal bila `lcov.info` tidak dibuat atau line coverage di bawah
       ambang. Naikkan bertahap mengikuti bertambahnya test. — 2026-12-21
 - [x] **Celah coverage terbesar** ditutup: `category_repository_impl` dan
@@ -537,11 +537,19 @@ P2 kualitas, P3 polish, plus daftar bagian yang sudah baik). Ringkasnya:
       matematika preset tanggal memakai `addMonthsClamped` (31 Jan + 3 bulan =
       30 April). Test: `budget_notifier_service_test`, `extensions_test`,
       `budget_widgets_test`.
-- [ ] **P2 — sisa:** dead code (`LoadingOverlay`, `Validator`,
-      `getLastBackupInfo`, `timeProgress`), dependency tak terpakai
-      (`printing`, `cupertino_icons`, `integration_test`), teks di luar
-      `AppStrings`, DB belum memoize + tanpa `onDowngrade`, komentar `✅` sisa,
-      dokumen usang, iOS vs Android (orientasi).
+- [x] **P2 — selesai di Batch 3 (2026-12-21):** dead code dihapus
+      (`LoadingOverlay`, `Validator` + test-nya, `BudgetEntity.timeProgress`,
+      `BackupService.getLastBackupInfo` + 2 test-nya); dependency tak terpakai
+      dilepas (`printing`, `cupertino_icons`, `integration_test`);
+      `AppDatabase` memakai `Future` memo (`_opening`) agar dua pemanggil
+      bersamaan tidak membuka dua handle, dan `onDowngrade` menolak database
+      versi lebih baru tanpa menghapus data (2 test baru).
+      Catatan: `pubspec.lock` belum di-regenerate dari lingkungan ini —
+      jalankan `flutter pub get` sekali di mesin developer (CI sudah
+      melakukannya di setiap run) agar entri transitif ikut rapi.
+- [ ] **P2 — sisa:** teks di luar `AppStrings`, komentar `✅` sisa
+      (`app_database.dart` sudah bersih), dokumen usang, iOS vs Android
+      (orientasi), batas ukuran input nominal.
 
 Catatan: `.github/workflows/diag.yml` bisa dipakai untuk membaca hasil
 `flutter analyze`/`flutter test` sebagai komentar commit — buat commit dengan

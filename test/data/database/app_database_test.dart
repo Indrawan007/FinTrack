@@ -140,6 +140,58 @@ void main() {
     await AppDatabase().close();
   });
 
+  group('koneksi', () {
+    test('dua pemanggilan bersamaan berbagi satu instance', () async {
+      // Proses buka disimpan sebagai Future: pemanggil kedua menunggu
+      // proses yang sama, bukan membuka handle kedua.
+      final hasil = await Future.wait([
+        AppDatabase().database,
+        AppDatabase().database,
+      ]);
+
+      expect(identical(hasil[0], hasil[1]), isTrue);
+    });
+
+    test('database versi lebih baru ditolak tanpa menghapus data', () async {
+      final path = await AppDatabase.resolvePath();
+
+      // File dari aplikasi versi lebih baru (skema v5).
+      final newer = await databaseFactory.openDatabase(
+        path,
+        options: OpenDatabaseOptions(
+          version: 5,
+          onCreate: (db, _) async {
+            await db.execute('CREATE TABLE penanda (id TEXT PRIMARY KEY)');
+          },
+        ),
+      );
+      await newer.close();
+
+      // Aplikasi ini hanya mengenal v4 → harus menolak (bukan membuat
+      // ulang database kosong).
+      await expectLater(AppDatabase().database, throwsA(anything));
+
+      final cek = await databaseFactory.openDatabase(
+        path,
+        options: OpenDatabaseOptions(
+          readOnly: true,
+          singleInstance: false,
+        ),
+      );
+      final versi = await cek.rawQuery('PRAGMA user_version');
+      expect(versi.first.values.first, 5);
+      expect(
+        await cek.rawQuery(
+          "SELECT name FROM sqlite_master "
+          "WHERE type = 'table' AND name = 'penanda'",
+        ),
+        hasLength(1),
+        reason: 'isi database lama tidak boleh dihapus',
+      );
+      await cek.close();
+    });
+  });
+
   group('fresh install', () {
     test('membuat semua tabel dan index versi 4', () async {
       final db = await AppDatabase().database;
