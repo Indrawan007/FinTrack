@@ -53,7 +53,9 @@ Channel yang dipakai sekarang **hanya satu**: `fintrack_budget` (nama dari
 | 2.3 | Tolak izin, lalu buat anggaran kedua | Tidak ada crash, aplikasi tetap menyimpan anggaran | Crash / `SecurityException` |
 | 2.4 | Isi pengeluaran sampai melewati limit anggaran | Notifikasi peringatan tampil di shade, judul/isi Bahasa Indonesia, tap membuka aplikasi | Notifikasi tidak muncul / muncul berkali-kali untuk transaksi yang sama |
 | 2.5 | Matikan device 2 menit lalu nyalakan | Tidak ada notifikasi "tertunda" bertumpuk saat boot (izin `RECEIVE_BOOT_COMPLETED` sengaja dilepas) | Notifikasi lama muncul menumpuk |
-| 2.6 | **iOS**: instal baru, buat anggaran pertama, isi pengeluaran sampai 85% | Dialog izin notifikasi muncul dan, setelah diizinkan, peringatan anggaran terlihat | **Tidak ada dialog izin sama sekali** (bug yang dicatat: `requestPermission()` hanya menangani Android, audit E3) |
+| 2.6 | **iOS**: instal baru, buat anggaran pertama, isi pengeluaran sampai 85% | Dialog izin notifikasi muncul dan, setelah diizinkan, peringatan anggaran terlihat | Tidak ada dialog izin sama sekali (bug lama: `requestPermission()` hanya menangani Android — sudah diperbaiki, audit E3) |
+| 2.7 | Buka tab **Riwayat**, lalu keluar dari aplikasi; isi pengeluaran sampai melewati limit (atau tunggu notifikasi anggaran), lalu ketuk notifikasinya | Aplikasi terbuka langsung di tab **Anggaran**, bukan di tab yang terakhir dibuka; tab lain tidak kehilangan posisi scroll | Tetap di tab terakhir (payload `navigate:budget` tidak terbaca — bug lama audit E4) |
+| 2.8 | Ulangi 2.7 saat aplikasi **sudah terbuka** di tab Ringkasan | Pindah ke tab Anggaran tanpa animasi penuh (tab lain tetap hidup, tidak memuat ulang data) | Tab tidak berpindah, atau seluruh halaman dibangun ulang dari awal |
 
 ## 3. Backup → restore (risiko kehilangan data, prioritas tertinggi)
 
