@@ -2,12 +2,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// Service untuk menyimpan preferensi user secara persisten.
 ///
-/// Menggunakan [SharedPreferences] untuk menyimpan:
-/// - Mode tema (light/dark/system)
-/// - Preferensi lainnya di masa depan
+/// Saat ini hanya menyimpan mode tema (system/light/dark).
 class PreferenceService {
   static const String _themeKey = 'theme_mode';
-  static const String _firstLaunchKey = 'first_launch';
 
   final SharedPreferences _prefs;
 
@@ -27,17 +24,5 @@ class PreferenceService {
   /// Default: 0 (system)
   int getThemeMode() {
     return _prefs.getInt(_themeKey) ?? 0;
-  }
-
-  // ===== FIRST LAUNCH =====
-
-  /// Mengecek apakah ini pertama kali aplikasi dibuka.
-  bool isFirstLaunch() {
-    return _prefs.getBool(_firstLaunchKey) ?? true;
-  }
-
-  /// Menandai bahwa aplikasi sudah pernah dibuka.
-  Future<void> markLaunched() async {
-    await _prefs.setBool(_firstLaunchKey, false);
   }
 }

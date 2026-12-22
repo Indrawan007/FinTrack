@@ -5,10 +5,10 @@ import 'package:fintrack/core/utils/currency_formatter.dart';
 import 'package:fintrack/core/utils/date_formatter.dart';
 import 'package:fintrack/presentation/cubits/summary/summary_cubit.dart';
 import 'package:fintrack/presentation/cubits/summary/summary_state.dart';
+import 'package:fintrack/presentation/widgets/charts/expense_pie_chart.dart';
 import 'package:fintrack/presentation/widgets/empty_state.dart';
-import 'package:fl_chart/fl_chart.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Halaman ringkasan/laporan keuangan.
 ///
@@ -34,6 +34,7 @@ class _SummaryPageState extends State<SummaryPage> {
 
   @override
   void dispose() {
+    _cubit.close();
     super.dispose();
   }
 
@@ -54,7 +55,7 @@ class _SummaryPageState extends State<SummaryPage> {
             if (state is SummaryError) {
               return EmptyState(
                 icon: Icons.error_outline_rounded,
-                title: 'Terjadi Kesalahan',
+                title: AppStrings.errorTitle,
                 subtitle: state.message,
               );
             }
@@ -66,8 +67,8 @@ class _SummaryPageState extends State<SummaryPage> {
                   summary.totalIncome == 0) {
                 return const EmptyState(
                   icon: Icons.pie_chart_rounded,
-                  title: 'Belum Ada Data',
-                  subtitle: 'Mulai catat transaksi untuk melihat ringkasan',
+                  title: AppStrings.noSummaryYet,
+                  subtitle: AppStrings.noSummaryYetSub,
                 );
               }
 
@@ -112,19 +113,24 @@ class _SummaryPageState extends State<SummaryPage> {
                     // === Pie Chart ===
                     if (summary.expenseByCategory.isNotEmpty) ...[
                       Text(
-                        'Distribusi Pengeluaran',
+                        AppStrings.distributionTitle,
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       const SizedBox(height: 16),
-                      SizedBox(
-                        height: 220,
-                        child: _buildPieChart(summary.expenseByCategory),
+                      Semantics(
+                        label: AppStrings.a11yExpenseChart,
+                        child: ExpensePieChart(
+                          data: summary.expenseByCategory,
+                          totalExpense: summary.totalExpense,
+                          // Rincian di bawah sudah berperan sebagai legend.
+                          showLegend: false,
+                        ),
                       ),
                       const SizedBox(height: 24),
 
                       // === Breakdown List ===
                       Text(
-                        'Detail per Kategori',
+                        AppStrings.summaryDetailTitle,
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       const SizedBox(height: 12),
@@ -145,43 +151,17 @@ class _SummaryPageState extends State<SummaryPage> {
     );
   }
 
-  /// Membangun Pie Chart dari data pengeluaran per kategori.
-  Widget _buildPieChart(Map<String, double> data) {
-    final entries = data.entries.toList();
-
-    return PieChart(
-      PieChartData(
-        sections: entries.asMap().entries.map((entry) {
-          final index = entry.key;
-          final item = entry.value;
-          final color =
-              AppColors.chartPalette[index % AppColors.chartPalette.length];
-
-          return PieChartSectionData(
-            value: item.value,
-            color: color,
-            radius: 80,
-            title: '',
-            titleStyle: const TextStyle(fontSize: 0),
-          );
-        }).toList(),
-        sectionsSpace: 2,
-        centerSpaceRadius: 30,
-      ),
-    );
-  }
-
   /// Membangun daftar breakdown per kategori.
   List<Widget> _buildCategoryBreakdown(
-    Map<String, double> data,
-    double total,
+    Map<String, int> data,
+    int total,
   ) {
     final entries = data.entries.toList();
 
     return entries.asMap().entries.map((entry) {
       final index = entry.key;
       final item = entry.value;
-      final percentage = total > 0 ? (item.value / total * 100) : 0;
+      final percentage = total > 0 ? (item.value / total * 100) : 0.0;
       final color =
           AppColors.chartPalette[index % AppColors.chartPalette.length];
 
@@ -238,7 +218,7 @@ class _SummaryPageState extends State<SummaryPage> {
 /// Card kecil untuk overview pemasukan/pengeluaran.
 class _OverviewCard extends StatelessWidget {
   final String label;
-  final double amount;
+  final int amount;
   final Color color;
   final IconData icon;
 

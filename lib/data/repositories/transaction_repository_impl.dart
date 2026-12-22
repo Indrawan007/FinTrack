@@ -3,7 +3,8 @@ import 'package:fintrack/data/database/daos/transaction_dao.dart';
 import 'package:fintrack/data/models/transaction_model.dart';
 import 'package:fintrack/domain/repositories/transaction_repository.dart';
 
-import '../../domain/entites/transaction_entity.dart';
+import '../../domain/entities/transaction_entity.dart';
+import '../../domain/entities/transaction_totals.dart';
 
 /// Implementasi konkret dari [TransactionRepository].
 ///
@@ -23,6 +24,8 @@ class TransactionRepositoryImpl implements TransactionRepository {
     DateTime? startDate,
     DateTime? endDate,
     TransactionType? type,
+    int? limit,
+    int? offset,
   }) async {
     // Konversi TransactionType enum ke String untuk query DB
     final typeStr = _typeToString(type);
@@ -31,15 +34,11 @@ class TransactionRepositoryImpl implements TransactionRepository {
       startDate: startDate?.toIso8601String(),
       endDate: endDate?.toIso8601String(),
       type: typeStr,
+      limit: limit,
+      offset: offset,
     );
 
     return models.map((model) => model.toEntity()).toList();
-  }
-
-  @override
-  Future<TransactionEntity?> getTransactionById(String id) async {
-    final model = await _dao.getById(id);
-    return model?.toEntity();
   }
 
   @override
@@ -60,7 +59,7 @@ class TransactionRepositoryImpl implements TransactionRepository {
   }
 
   @override
-  Future<double> getTotalIncome({
+  Future<int> getTotalIncome({
     required DateTime startDate,
     required DateTime endDate,
   }) {
@@ -72,7 +71,18 @@ class TransactionRepositoryImpl implements TransactionRepository {
   }
 
   @override
-  Future<double> getTotalExpense({
+  Future<TransactionTotals> getTotals({
+    required DateTime startDate,
+    required DateTime endDate,
+  }) {
+    return _dao.getTotals(
+      startDate: startDate.toIso8601String(),
+      endDate: endDate.toIso8601String(),
+    );
+  }
+
+  @override
+  Future<int> getTotalExpense({
     required DateTime startDate,
     required DateTime endDate,
   }) {
@@ -84,11 +94,59 @@ class TransactionRepositoryImpl implements TransactionRepository {
   }
 
   @override
-  Future<Map<String, double>> getExpenseByCategory({
+  Future<Map<String, TransactionTotals>> getTotalsByCategory({
     required DateTime startDate,
     required DateTime endDate,
   }) {
-    return _dao.getExpenseByCategory(
+    return _dao.getTotalsByCategory(
+      startDate: startDate.toIso8601String(),
+      endDate: endDate.toIso8601String(),
+    );
+  }
+
+  @override
+  Future<Map<DateTime, TransactionTotals>> getTotalsByDay({
+    required DateTime startDate,
+    required DateTime endDate,
+  }) async {
+    final raw = await _dao.getTotalsByDay(
+      startDate: startDate.toIso8601String(),
+      endDate: endDate.toIso8601String(),
+    );
+
+    final result = <DateTime, TransactionTotals>{};
+    raw.forEach((bucket, totals) {
+      final day = DateTime.tryParse(bucket);
+      if (day != null) result[day] = totals;
+    });
+    return result;
+  }
+
+  @override
+  Future<Map<DateTime, TransactionTotals>> getTotalsByMonth({
+    required DateTime startDate,
+    required DateTime endDate,
+  }) async {
+    final raw = await _dao.getTotalsByMonth(
+      startDate: startDate.toIso8601String(),
+      endDate: endDate.toIso8601String(),
+    );
+
+    final result = <DateTime, TransactionTotals>{};
+    raw.forEach((bucket, totals) {
+      // Bucket berformat `YYYY-MM` → jadikan tanggal 1 bulan tersebut.
+      final month = DateTime.tryParse('$bucket-01');
+      if (month != null) result[month] = totals;
+    });
+    return result;
+  }
+
+  @override
+  Future<List<CategoryDailyExpense>> getExpenseByCategoryPerDay({
+    required DateTime startDate,
+    required DateTime endDate,
+  }) {
+    return _dao.getExpenseByCategoryPerDay(
       startDate: startDate.toIso8601String(),
       endDate: endDate.toIso8601String(),
     );

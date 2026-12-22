@@ -2,7 +2,7 @@ import 'dart:math';
 
 import 'package:fintrack/core/utils/currency_formatter.dart';
 
-import '../../domain/entites/budget_entity.dart';
+import '../../domain/entities/budget_entity.dart';
 
 /// Data class untuk hasil summary budget.
 class BudgetSummaryMessage {

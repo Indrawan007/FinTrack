@@ -1,16 +1,20 @@
 import 'package:fintrack/core/constants/app_colors.dart';
+import 'package:fintrack/core/constants/app_strings.dart';
 import 'package:fintrack/core/di/injection.dart';
 import 'package:fintrack/core/services/backup_service.dart';
 import 'package:fintrack/core/services/export_service.dart';
+import 'package:fintrack/core/utils/app_logger.dart';
 import 'package:fintrack/core/utils/date_formatter.dart';
 import 'package:fintrack/core/utils/extensions.dart';
 import 'package:fintrack/domain/usecases/get_summary.dart';
 import 'package:fintrack/presentation/widgets/confirm_dialog.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/usecases/get_transaction.dart';
-import '../../theme/theme_cubit.dart';
+import 'widgets/export_period_dialog.dart';
+import 'widgets/setting_card.dart';
+import 'widgets/settings_section_header.dart';
+import 'widgets/theme_toggle_card.dart';
 
 /// Halaman pengaturan aplikasi.
 ///
@@ -20,72 +24,84 @@ import '../../theme/theme_cubit.dart';
 /// - 📊 Export ke Excel
 /// - 💾 Backup Database
 /// - 📂 Restore Database
-class SettingsPage extends StatelessWidget {
+///
+/// Ekspor/backup/restore berjalan lama, jadi halaman menyimpan status sibuk
+/// ([_isBusy]) dan mengabaikan ketukan berikutnya selama proses berjalan —
+/// dulu tap ganda bisa membuat dua file PDF atau dua backup sekaligus.
+class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
+
+  @override
+  State<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends State<SettingsPage> {
+  /// `true` selama ekspor/backup/restore berjalan.
+  bool _isBusy = false;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Pengaturan'),
+        title: const Text(AppStrings.titleSettings),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           // === Section: Tampilan ===
-          const _SectionHeader(title: 'Tampilan'),
+          const SettingsSectionHeader(title: AppStrings.settingsAppearance),
           const SizedBox(height: 8),
-          _ThemeToggleCard(),
+          const ThemeToggleCard(),
           const SizedBox(height: 24),
 
           // === Section: Ekspor Laporan ===
-          const _SectionHeader(title: 'Ekspor Laporan'),
+          const SettingsSectionHeader(title: AppStrings.settingsExport),
           const SizedBox(height: 8),
-          _SettingCard(
+          SettingCard(
             icon: Icons.picture_as_pdf_rounded,
             iconColor: AppColors.expense,
-            title: 'Export ke PDF',
-            subtitle: 'Laporan keuangan bulan ini dalam format PDF',
-            onTap: () => _exportToPdf(context),
+            title: AppStrings.exportPdf,
+            subtitle: AppStrings.exportPdfSub,
+            onTap: _exportToPdf,
           ),
           const SizedBox(height: 8),
-          _SettingCard(
+          SettingCard(
             icon: Icons.table_chart_rounded,
             iconColor: AppColors.income,
-            title: 'Export ke Excel',
-            subtitle: 'Data transaksi dalam format spreadsheet (.xlsx)',
-            onTap: () => _exportToExcel(context),
+            title: AppStrings.exportExcel,
+            subtitle: AppStrings.exportExcelSub,
+            onTap: _exportToExcel,
           ),
           const SizedBox(height: 24),
 
           // === Section: Data & Backup ===
-          const _SectionHeader(title: 'Data & Backup'),
+          const SettingsSectionHeader(title: AppStrings.settingsData),
           const SizedBox(height: 8),
-          _SettingCard(
+          SettingCard(
             icon: Icons.cloud_upload_rounded,
             iconColor: AppColors.primary,
-            title: 'Backup Data',
-            subtitle: 'Simpan backup database ke perangkat',
-            onTap: () => _createBackup(context),
+            title: AppStrings.backupData,
+            subtitle: AppStrings.backupDataSub,
+            onTap: _createBackup,
           ),
           const SizedBox(height: 8),
-          _SettingCard(
+          SettingCard(
             icon: Icons.cloud_download_rounded,
             iconColor: AppColors.warning,
-            title: 'Restore Data',
-            subtitle: 'Pulihkan data dari file backup (.db)',
-            onTap: () => _restoreBackup(context),
+            title: AppStrings.restoreData,
+            subtitle: AppStrings.restoreDataSub,
+            onTap: _restoreBackup,
           ),
           const SizedBox(height: 24),
 
           // === Section: Tentang ===
-          const _SectionHeader(title: 'Tentang Aplikasi'),
+          const SettingsSectionHeader(title: AppStrings.settingsAbout),
           const SizedBox(height: 8),
-          _SettingCard(
+          SettingCard(
             icon: Icons.info_rounded,
             iconColor: AppColors.darkTextSecondary,
-            title: 'FinTrack',
-            subtitle: 'Versi 1.0.0 • Aplikasi Pencatatan Keuangan Offline',
+            title: AppStrings.appName,
+            subtitle: AppStrings.aboutSub,
             onTap: () {},
           ),
         ],
@@ -93,109 +109,152 @@ class SettingsPage extends StatelessWidget {
     );
   }
 
-  /// Export laporan ke PDF.
-  Future<void> _exportToPdf(BuildContext context) async {
-    _showLoadingSnackbar(context, 'Menyiapkan laporan PDF...');
+  /// Jalankan [action] sekali saja sambil menampilkan snackbar proses.
+  ///
+  /// Selama [action] berjalan, [_isBusy] `true` sehingga ketukan berikutnya
+  /// (dari kartu mana pun) diabaikan.
+  Future<void> _runExclusive({
+    required String loadingMessage,
+    required Future<void> Function() action,
+  }) async {
+    if (_isBusy) return;
+
+    setState(() => _isBusy = true);
+    _showLoadingSnackbar(loadingMessage);
 
     try {
-      final now = DateTime.now();
-      final start = now.startOfMonth;
-      final end = now.endOfMonth;
-
-      final transactions = await sl<GetTransactions>()(
-        startDate: start,
-        endDate: end,
-      );
-
-      final summary = await sl<GetSummary>()(
-        startDate: start,
-        endDate: end,
-      );
-
-      await sl<ExportService>().exportToPdf(
-        transactions: transactions,
-        summary: summary,
-        period: DateFormatter.formatMonthYear(now),
-      );
-    } catch (e) {
-      if (context.mounted) {
-        _showErrorSnackbar(context, 'Export gagal: ${e.toString()}');
-      }
+      await action();
+    } finally {
+      if (mounted) setState(() => _isBusy = false);
     }
   }
 
+  /// Export laporan ke PDF.
+  Future<void> _exportToPdf() => _export(_ExportFormat.pdf);
+
   /// Export data ke Excel.
-  Future<void> _exportToExcel(BuildContext context) async {
-    _showLoadingSnackbar(context, 'Menyiapkan file Excel...');
+  Future<void> _exportToExcel() => _export(_ExportFormat.excel);
 
-    try {
-      final now = DateTime.now();
-      final start = now.startOfMonth;
-      final end = now.endOfMonth;
+  /// Ekspor untuk bulan yang dipilih user.
+  ///
+  /// Dulu periode dipaku ke bulan berjalan tanpa memberi tahu user (audit E9),
+  /// sehingga transaksi bulan lain tidak bisa diekspor. Jumlah baris juga
+  /// dibatasi [ExportService.maxTransactions]: laporan dibangun di main
+  /// isolate, jadi ribuan baris sekaligus berisiko membuat UI berhenti
+  /// merespons.
+  Future<void> _export(_ExportFormat format) async {
+    final month = await ExportPeriodDialog.show(context);
+    if (month == null || !mounted) return;
 
-      final transactions = await sl<GetTransactions>()(
-        startDate: start,
-        endDate: end,
-      );
+    final start = month.startOfMonth;
+    final end = month.endOfMonth;
+    final period = DateFormatter.formatMonthYear(month);
 
-      final summary = await sl<GetSummary>()(
-        startDate: start,
-        endDate: end,
-      );
+    return _runExclusive(
+      loadingMessage: format == _ExportFormat.pdf
+          ? AppStrings.preparingPdf
+          : AppStrings.preparingExcel,
+      action: () async {
+        try {
+          // `GetTransactions` mengembalikan halaman + total rentang; untuk
+          // ekspor kita pakai seluruh transaksi pada rentang ini.
+          final page = await sl<GetTransactions>()(
+            startDate: start,
+            endDate: end,
+          );
 
-      await sl<ExportService>().exportToExcel(
-        transactions: transactions,
-        summary: summary,
-        period: DateFormatter.formatMonthYear(now),
-      );
-    } catch (e) {
-      if (context.mounted) {
-        _showErrorSnackbar(context, 'Export gagal: ${e.toString()}');
-      }
-    }
+          if (page.transactions.length > ExportService.maxTransactions) {
+            if (!mounted) return;
+            _showErrorSnackbar(
+              AppStrings.exportTooManyRows(
+                page.transactions.length,
+                ExportService.maxTransactions,
+              ),
+            );
+            return;
+          }
+
+          final summary = await sl<GetSummary>()(
+            startDate: start,
+            endDate: end,
+          );
+
+          final exportService = sl<ExportService>();
+          if (format == _ExportFormat.pdf) {
+            await exportService.exportToPdf(
+              transactions: page.transactions,
+              summary: summary,
+              period: period,
+            );
+          } else {
+            await exportService.exportToExcel(
+              transactions: page.transactions,
+              summary: summary,
+              period: period,
+            );
+          }
+        } catch (e, stackTrace) {
+          AppLogger.error(
+            format == _ExportFormat.pdf
+                ? AppStrings.exportPdfFailed
+                : AppStrings.exportExcelFailed,
+            error: e,
+            stackTrace: stackTrace,
+            name: 'SettingsPage',
+          );
+          // Detail teknis sudah masuk AppLogger; user cukup pesan yang ramah.
+          if (!mounted) return;
+          _showErrorSnackbar(AppStrings.exportFailed);
+        }
+      },
+    );
   }
 
   /// Membuat backup database.
-  Future<void> _createBackup(BuildContext context) async {
-    _showLoadingSnackbar(context, 'Membuat backup...');
+  Future<void> _createBackup() {
+    return _runExclusive(
+      loadingMessage: AppStrings.creatingBackup,
+      action: () async {
+        final result = await sl<BackupService>().createBackup();
 
-    final result = await sl<BackupService>().createBackup();
-
-    if (context.mounted) {
-      _showResultSnackbar(context, result.message, result.success);
-    }
+        if (!mounted) return;
+        _showResultSnackbar(result.message, result.success);
+      },
+    );
   }
 
   /// Restore database dari backup.
-  Future<void> _restoreBackup(BuildContext context) async {
+  Future<void> _restoreBackup() async {
+    if (_isBusy) return;
+
     // Konfirmasi sebelum restore
     final confirmed = await ConfirmDialog.show(
       context,
-      title: 'Restore Data',
-      message: 'Semua data saat ini akan diganti dengan data backup. '
-          'Yakin ingin melanjutkan?',
-      confirmText: 'Restore',
-      cancelText: 'Batal',
+      title: AppStrings.restoreData,
+      message: AppStrings.restoreConfirmMessage,
+      confirmText: AppStrings.restore,
+      cancelText: AppStrings.cancel,
     );
 
-    if (!confirmed) return;
-    if (!context.mounted) return;
+    if (!confirmed || !mounted) return;
 
-    _showLoadingSnackbar(context, 'Memulihkan data...');
+    await _runExclusive(
+      loadingMessage: AppStrings.restoringData,
+      action: () async {
+        final result = await sl<BackupService>().restoreBackup();
 
-    final result = await sl<BackupService>().restoreBackup();
+        if (!mounted) return;
+        _showResultSnackbar(result.message, result.success);
 
-    if (context.mounted) {
-      _showResultSnackbar(context, result.message, result.success);
-
-      // Jika berhasil, minta user restart
-      if (result.success) {
-        _showRestartDialog(context);
-      }
-    }
+        // Jika berhasil, minta user restart
+        if (result.success) {
+          _showRestartDialog();
+        }
+      },
+    );
   }
 
-  void _showLoadingSnackbar(BuildContext context, String message) {
+  void _showLoadingSnackbar(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Row(
@@ -213,13 +272,17 @@ class SettingsPage extends StatelessWidget {
           ],
         ),
         behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 2),
+        // Proses bisa lebih lama dari snackbar biasa; snackbar ini ditutup
+        // sendiri saat hasilnya tampil (`hideCurrentSnackBar`).
+        duration: const Duration(minutes: 1),
       ),
     );
   }
 
-  void _showResultSnackbar(BuildContext context, String message, bool success) {
-    ScaffoldMessenger.of(context).showSnackBar(
+  void _showResultSnackbar(String message, bool success) {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
       SnackBar(
         content: Text(message),
         backgroundColor: success ? AppColors.income : AppColors.expense,
@@ -228,8 +291,10 @@ class SettingsPage extends StatelessWidget {
     );
   }
 
-  void _showErrorSnackbar(BuildContext context, String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
+  void _showErrorSnackbar(String message) {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
       SnackBar(
         content: Text(message),
         backgroundColor: AppColors.expense,
@@ -238,20 +303,17 @@ class SettingsPage extends StatelessWidget {
     );
   }
 
-  void _showRestartDialog(BuildContext context) {
+  void _showRestartDialog() {
     showDialog(
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
-        title: const Text('Restart Diperlukan'),
-        content: const Text(
-          'Restore berhasil! Silakan tutup dan buka kembali '
-          'aplikasi untuk memuat data yang dipulihkan.',
-        ),
+        title: const Text(AppStrings.restartRequired),
+        content: const Text(AppStrings.restoreSuccessMessage),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('OK'),
+            child: const Text(AppStrings.ok),
           ),
         ],
       ),
@@ -259,212 +321,5 @@ class SettingsPage extends StatelessWidget {
   }
 }
 
-// ============================================================
-// INTERNAL WIDGETS
-// ============================================================
-
-class _SectionHeader extends StatelessWidget {
-  final String title;
-  const _SectionHeader({required this.title});
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      title.toUpperCase(),
-      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 1.2,
-          ),
-    );
-  }
-}
-
-class _SettingCard extends StatelessWidget {
-  final IconData icon;
-  final Color iconColor;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-  final Widget? trailing;
-
-  const _SettingCard({
-    required this.icon,
-    required this.iconColor,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  }) : trailing = null;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Theme.of(context).cardTheme.color,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: Theme.of(context).brightness == Brightness.dark
-                ? AppColors.darkBorder
-                : AppColors.lightBorder,
-          ),
-        ),
-        child: Row(
-          children: [
-            // Icon
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: iconColor.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon, color: iconColor, size: 22),
-            ),
-            const SizedBox(width: 12),
-
-            // Text
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontSize: 15,
-                        ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          fontSize: 12,
-                        ),
-                  ),
-                ],
-              ),
-            ),
-
-            // Trailing
-            trailing ??
-                Icon(
-                  Icons.chevron_right_rounded,
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? AppColors.darkTextSecondary
-                      : AppColors.lightTextSecondary,
-                ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Card khusus untuk toggle dark mode.
-class _ThemeToggleCard extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return BlocBuilder<ThemeCubit, ThemeState>(
-      builder: (context, state) {
-        return Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: Theme.of(context).cardTheme.color,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: Theme.of(context).brightness == Brightness.dark
-                  ? AppColors.darkBorder
-                  : AppColors.lightBorder,
-            ),
-          ),
-          child: Column(
-            children: [
-              // === Opsi: System ===
-              _ThemeOption(
-                icon: Icons.brightness_auto_rounded,
-                label: 'Ikuti Sistem',
-                isSelected: state.themeMode == ThemeMode.system,
-                onTap: () =>
-                    context.read<ThemeCubit>().setThemeMode(ThemeMode.system),
-              ),
-              const Divider(height: 1),
-
-              // === Opsi: Light ===
-              _ThemeOption(
-                icon: Icons.wb_sunny_rounded,
-                label: 'Mode Terang',
-                isSelected: state.themeMode == ThemeMode.light,
-                onTap: () =>
-                    context.read<ThemeCubit>().setThemeMode(ThemeMode.light),
-              ),
-              const Divider(height: 1),
-
-              // === Opsi: Dark ===
-              _ThemeOption(
-                icon: Icons.nightlight_round,
-                label: 'Mode Gelap',
-                isSelected: state.themeMode == ThemeMode.dark,
-                onTap: () =>
-                    context.read<ThemeCubit>().setThemeMode(ThemeMode.dark),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _ThemeOption extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  const _ThemeOption({
-    required this.icon,
-    required this.label,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        child: Row(
-          children: [
-            Icon(
-              icon,
-              size: 22,
-              color: isSelected
-                  ? AppColors.primary
-                  : Theme.of(context).brightness == Brightness.dark
-                      ? AppColors.darkTextSecondary
-                      : AppColors.lightTextSecondary,
-            ),
-            const SizedBox(width: 12),
-            Text(
-              label,
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: isSelected ? AppColors.primary : null,
-                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-                  ),
-            ),
-            const Spacer(),
-            if (isSelected)
-              const Icon(
-                Icons.check_circle_rounded,
-                color: AppColors.primary,
-                size: 20,
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
+/// Format laporan yang bisa diekspor.
+enum _ExportFormat { pdf, excel }

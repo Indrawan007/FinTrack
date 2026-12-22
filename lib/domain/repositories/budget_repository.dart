@@ -1,14 +1,8 @@
-import '../entites/budget_entity.dart';
+import '../entities/budget_entity.dart';
 
 abstract class BudgetRepository {
   /// Ambil semua budget yang belum diarsipkan.
   Future<List<BudgetEntity>> getActiveBudgets();
-
-  /// Ambil budget yang aktif pada periode tertentu.
-  Future<List<BudgetEntity>> getBudgetsInRange({
-    required DateTime startDate,
-    required DateTime endDate,
-  });
 
   /// Ambil budget yang sudah lewat endDate.
   Future<List<BudgetEntity>> getExpiredBudgets();

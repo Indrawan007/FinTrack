@@ -2,7 +2,8 @@ import 'package:fintrack/core/constants/app_enums.dart';
 import 'package:fintrack/core/utils/extensions.dart';
 import 'package:fintrack/domain/repositories/transaction_repository.dart';
 
-import '../entites/trend_entity.dart';
+import '../entities/transaction_totals.dart';
+import '../entities/trend_entity.dart';
 
 /// Use case untuk mendapatkan data trend keuangan.
 ///
@@ -12,6 +13,11 @@ import '../entites/trend_entity.dart';
 /// - Yearly  → Bulan-bulan dari Januari sampai bulan ini
 ///
 /// Tidak lagi menampilkan periode masa depan yang kosong.
+///
+/// **PERFORMA:** sebelumnya setiap titik trend butuh 2 query
+/// (`getTotalIncome` + `getTotalExpense`), sehingga trend tahunan = 24 query.
+/// Sekarang cukup **satu** query agregasi per pemanggilan, lalu bucket-nya
+/// dijumlahkan di memori.
 class GetTrend {
   final TransactionRepository _repository;
 
@@ -26,7 +32,8 @@ class GetTrend {
         return _getMonthlyTrend();
       case DateRange.yearly:
         return _getYearlyTrend();
-      default:
+      case DateRange.daily:
+        // Belum ada tampilan harian; pakai bulanan seperti sebelumnya.
         return _getMonthlyTrend();
     }
   }
@@ -37,114 +44,87 @@ class GetTrend {
   /// - 29 Jul, 30 Jul, 31 Jul, 1 Agu, 2 Agu, 3 Agu, 4 Agu
   Future<List<TrendPoint>> _getWeeklyTrend() async {
     final now = DateTime.now();
-    final points = <TrendPoint>[];
+    final firstDay = DateTime(now.year, now.month, now.day - 6);
 
-    for (int i = 6; i >= 0; i--) {
-      final day = now.subtract(Duration(days: i));
-      final start = day.startOfDay;
-      final end = day.endOfDay;
+    final totals = await _repository.getTotalsByDay(
+      startDate: firstDay,
+      endDate: now.endOfDay,
+    );
 
-      final results = await Future.wait([
-        _repository.getTotalIncome(startDate: start, endDate: end),
-        _repository.getTotalExpense(startDate: start, endDate: end),
-      ]);
+    return List<TrendPoint>.generate(7, (index) {
+      final day = DateTime(firstDay.year, firstDay.month, firstDay.day + index);
+      final total = totals[day] ?? TransactionTotals.zero;
 
-      points.add(TrendPoint(
-        date: start,
-        income: results[0],
-        expense: results[1],
-      ));
-    }
-
-    return points;
+      return TrendPoint(
+        date: day,
+        income: total.income,
+        expense: total.expense,
+      );
+    });
   }
 
-  /// **Monthly**: Minggu-minggu dari awal bulan ini sampai hari ini.
+  /// **Monthly**: minggu ke-1 sampai minggu berjalan di bulan ini.
   ///
-  /// Contoh (hari ini 4 Agustus):
-  /// - Hanya Minggu 1 Agustus (karena baru minggu pertama)
-  ///
-  /// Contoh (hari ini 20 Agustus):
-  /// - Minggu 1, Minggu 2, Minggu 3 (Minggu 4 belum sampai)
+  /// Pembagian minggu: tanggal 1-7, 8-14, 15-21, 22-... (dipotong hari ini).
   Future<List<TrendPoint>> _getMonthlyTrend() async {
     final now = DateTime.now();
-    final points = <TrendPoint>[];
-
-    // Tentukan awal bulan
     final firstDayOfMonth = DateTime(now.year, now.month, 1);
 
-    // Hitung berapa minggu yang sudah berlalu di bulan ini
-    // Minggu ke-1 = tanggal 1-7
-    // Minggu ke-2 = tanggal 8-14
-    // Minggu ke-3 = tanggal 15-21
-    // Minggu ke-4 = tanggal 22-akhir bulan
+    final totals = await _repository.getTotalsByDay(
+      startDate: firstDayOfMonth,
+      endDate: now.endOfDay,
+    );
+
+    // Minggu ke berapa hari ini di bulan berjalan.
     final currentWeekOfMonth = ((now.day - 1) / 7).floor() + 1;
+    final points = <TrendPoint>[];
 
-    for (int weekNum = 1; weekNum <= currentWeekOfMonth; weekNum++) {
-      // Hitung tanggal awal & akhir minggu ini
+    for (var weekNum = 1; weekNum <= currentWeekOfMonth; weekNum++) {
       final weekStartDay = (weekNum - 1) * 7 + 1;
-      var weekEndDay = weekNum * 7;
+      final weekEndDay = weekNum * 7;
 
-      // Batasi akhir minggu terakhir di hari ini (jangan masa depan)
       final start = DateTime(now.year, now.month, weekStartDay);
-      var end = DateTime(now.year, now.month, weekEndDay, 23, 59, 59);
 
-      // Jika minggu terakhir dan belum sampai hari ke-7,
-      // batasi end di hari ini
-      if (end.isAfter(now)) {
-        end = now.endOfDay;
+      // Batasi akhir minggu di hari ini (jangan masa depan).
+      final rawEnd = DateTime(now.year, now.month, weekEndDay);
+      final endDay = rawEnd.isAfter(now) ? now.day : weekEndDay;
+
+      var total = TransactionTotals.zero;
+      for (var day = weekStartDay; day <= endDay; day++) {
+        total += totals[DateTime(now.year, now.month, day)] ??
+            TransactionTotals.zero;
       }
-
-      final results = await Future.wait([
-        _repository.getTotalIncome(startDate: start, endDate: end),
-        _repository.getTotalExpense(startDate: start, endDate: end),
-      ]);
 
       points.add(TrendPoint(
         date: start,
-        income: results[0],
-        expense: results[1],
+        income: total.income,
+        expense: total.expense,
       ));
     }
 
     return points;
   }
 
-  /// **Yearly**: Bulan-bulan dari Januari sampai bulan ini.
-  ///
-  /// Contoh (sekarang Agustus 2025):
-  /// - Jan, Feb, Mar, Apr, Mei, Jun, Jul, Agu (8 bulan)
-  ///
-  /// Bulan-bulan yang akan datang (Sep-Des) tidak ditampilkan.
+  /// **Yearly**: Januari sampai bulan berjalan.
   Future<List<TrendPoint>> _getYearlyTrend() async {
     final now = DateTime.now();
-    final points = <TrendPoint>[];
+    final startOfYear = DateTime(now.year, 1, 1);
 
-    // Loop dari Januari sampai bulan ini
-    for (int month = 1; month <= now.month; month++) {
-      final start = DateTime(now.year, month, 1);
+    final totals = await _repository.getTotalsByMonth(
+      startDate: startOfYear,
+      endDate: now.endOfDay,
+    );
 
-      // Untuk bulan berjalan: end = hari ini
-      // Untuk bulan lampau: end = akhir bulan
-      DateTime end;
-      if (month == now.month) {
-        end = now.endOfDay;
-      } else {
-        end = DateTime(now.year, month + 1, 0, 23, 59, 59);
-      }
+    return List<TrendPoint>.generate(now.month, (index) {
+      final month = index + 1;
+      final key = DateTime(now.year, month, 1);
+      final total = totals[key] ?? TransactionTotals.zero;
 
-      final results = await Future.wait([
-        _repository.getTotalIncome(startDate: start, endDate: end),
-        _repository.getTotalExpense(startDate: start, endDate: end),
-      ]);
-
-      points.add(TrendPoint(
-        date: start,
-        income: results[0],
-        expense: results[1],
-      ));
-    }
-
-    return points;
+      return TrendPoint(
+        date: key,
+        income: total.income,
+        expense: total.expense,
+      );
+    });
   }
 }

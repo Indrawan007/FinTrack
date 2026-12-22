@@ -1,6 +1,7 @@
 import 'package:fintrack/core/constants/app_colors.dart';
+import 'package:fintrack/core/constants/app_strings.dart';
 import 'package:fintrack/core/utils/currency_formatter.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Widget card untuk menampilkan ringkasan saldo.
 ///
@@ -9,9 +10,9 @@ import 'package:flutter/material.dart';
 /// - Total pemasukan
 /// - Total pengeluaran
 class SummaryCard extends StatelessWidget {
-  final double balance;
-  final double totalIncome;
-  final double totalExpense;
+  final int balance;
+  final int totalIncome;
+  final int totalExpense;
 
   const SummaryCard({
     super.key,
@@ -45,7 +46,7 @@ class SummaryCard extends StatelessWidget {
         children: [
           // === Label Saldo ===
           Text(
-            'Saldo Bulan Ini',
+            AppStrings.summaryBalanceThisMonth,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: Colors.white70,
                 ),
@@ -69,7 +70,7 @@ class SummaryCard extends StatelessWidget {
               Expanded(
                 child: _IncomeExpenseItem(
                   icon: Icons.arrow_downward_rounded,
-                  label: 'Pemasukan',
+                  label: AppStrings.income,
                   amount: totalIncome,
                   color: AppColors.income,
                 ),
@@ -84,7 +85,7 @@ class SummaryCard extends StatelessWidget {
               Expanded(
                 child: _IncomeExpenseItem(
                   icon: Icons.arrow_upward_rounded,
-                  label: 'Pengeluaran',
+                  label: AppStrings.expense,
                   amount: totalExpense,
                   color: AppColors.expense,
                 ),
@@ -101,7 +102,7 @@ class SummaryCard extends StatelessWidget {
 class _IncomeExpenseItem extends StatelessWidget {
   final IconData icon;
   final String label;
-  final double amount;
+  final int amount;
   final Color color;
 
   const _IncomeExpenseItem({

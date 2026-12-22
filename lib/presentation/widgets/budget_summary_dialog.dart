@@ -1,9 +1,10 @@
 import 'package:fintrack/core/constants/app_colors.dart';
+import 'package:fintrack/core/constants/app_strings.dart';
 import 'package:fintrack/core/utils/budget_message_generator.dart';
 import 'package:fintrack/core/utils/date_formatter.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../../domain/entites/budget_entity.dart';
+import '../../domain/entities/budget_entity.dart';
 
 /// Dialog motivasi setelah budget expired.
 ///
@@ -86,14 +87,14 @@ class BudgetSummaryDialog extends StatelessWidget {
           const Text('🎊', style: TextStyle(fontSize: 40)),
           const SizedBox(height: 8),
           Text(
-            'Anggaran Berakhir',
+            AppStrings.budgetExpiredTitle,
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
           ),
           const SizedBox(height: 4),
           Text(
-            '${expiredBudgets.length} anggaran telah selesai',
+            AppStrings.budgetExpiredCount(expiredBudgets.length),
             style: Theme.of(context).textTheme.bodyMedium,
           ),
         ],
@@ -114,7 +115,7 @@ class BudgetSummaryDialog extends StatelessWidget {
           style: ElevatedButton.styleFrom(
             padding: const EdgeInsets.symmetric(vertical: 12),
           ),
-          child: const Text('Mengerti, Terima Kasih!'),
+          child: const Text(AppStrings.understoodThanks),
         ),
       ),
     );
@@ -138,9 +139,9 @@ class _BudgetResultCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: accentColor.withOpacity(0.08),
+        color: accentColor.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: accentColor.withOpacity(0.3)),
+        border: Border.all(color: accentColor.withValues(alpha: 0.3)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -184,8 +185,8 @@ class _BudgetResultCard extends StatelessWidget {
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
               color: isDark
-                  ? AppColors.darkSurface.withOpacity(0.5)
-                  : Colors.white.withOpacity(0.7),
+                  ? AppColors.darkSurface.withValues(alpha: 0.5)
+                  : Colors.white.withValues(alpha: 0.7),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Text(

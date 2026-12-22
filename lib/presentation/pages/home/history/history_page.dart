@@ -6,10 +6,11 @@ import 'package:fintrack/presentation/cubits/transaction/transaction_state.dart'
 import 'package:fintrack/presentation/widgets/confirm_dialog.dart';
 import 'package:fintrack/presentation/widgets/empty_state.dart';
 import 'package:fintrack/presentation/widgets/transaction_card.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../../../../domain/entites/transaction_entity.dart';
+import '../../../../domain/entities/transaction_entity.dart';
+import '../add_transaction/add_transaction_page.dart';
 
 /// Halaman riwayat semua transaksi.
 ///
@@ -24,16 +25,33 @@ class HistoryPage extends StatefulWidget {
 
 class _HistoryPageState extends State<HistoryPage> {
   late final TransactionCubit _cubit;
+  final _scrollController = ScrollController();
 
   @override
   void initState() {
     super.initState();
     _cubit = sl<TransactionCubit>();
     _cubit.loadTransactions();
+    _scrollController.addListener(_onScroll);
+  }
+
+  /// Muat halaman berikutnya saat scroll mendekati bawah.
+  ///
+  /// [TransactionCubit.loadMore] sudah menolak permintaan berulang saat
+  /// masih memuat atau tidak ada halaman lagi, jadi listener ini aman.
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+
+    final position = _scrollController.position;
+    if (position.pixels >= position.maxScrollExtent - 240) {
+      _cubit.loadMore();
+    }
   }
 
   @override
   void dispose() {
+    _scrollController.dispose();
+    _cubit.close();
     super.dispose();
   }
 
@@ -54,7 +72,7 @@ class _HistoryPageState extends State<HistoryPage> {
             if (state is TransactionError) {
               return EmptyState(
                 icon: Icons.error_outline_rounded,
-                title: 'Terjadi Kesalahan',
+                title: AppStrings.errorTitle,
                 subtitle: state.message,
               );
             }
@@ -68,13 +86,30 @@ class _HistoryPageState extends State<HistoryPage> {
               }
 
               // Kelompokkan transaksi berdasarkan tanggal
-              final grouped = _groupByDate(state.transactions);
+              final grouped = _groupByDate(state.transactions).entries.toList();
+
+              // Footer loader saat masih ada halaman berikutnya.
+              final showFooter = state.hasMore || state.isLoadingMore;
 
               return ListView.builder(
+                controller: _scrollController,
                 padding: const EdgeInsets.all(16),
-                itemCount: grouped.length,
+                itemCount: grouped.length + (showFooter ? 1 : 0),
                 itemBuilder: (context, index) {
-                  final entry = grouped.entries.elementAt(index);
+                  if (index >= grouped.length) {
+                    return const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 20),
+                      child: Center(
+                        child: SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      ),
+                    );
+                  }
+
+                  final entry = grouped[index];
                   return _buildDateGroup(context, entry.key, entry.value);
                 },
               );
@@ -128,6 +163,7 @@ class _HistoryPageState extends State<HistoryPage> {
             padding: const EdgeInsets.only(bottom: 8),
             child: TransactionCard(
               transaction: tx,
+              onTap: () => openTransactionEditor(context, initial: tx),
               onDelete: () => _confirmDelete(context, tx.id),
             ),
           ),

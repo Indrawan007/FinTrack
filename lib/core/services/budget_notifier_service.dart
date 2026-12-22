@@ -1,11 +1,13 @@
 import 'dart:async';
 
+import 'package:fintrack/core/constants/app_strings.dart';
 import 'package:fintrack/core/services/data_change_notifier.dart';
 import 'package:fintrack/core/services/notification_service.dart';
+import 'package:fintrack/core/utils/app_logger.dart';
 import 'package:fintrack/domain/usecases/manage_budget.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../domain/entites/budget_entity.dart';
+import '../../domain/entities/budget_entity.dart';
 
 /// Service yang otomatis memonitor budget dan mengirim notifikasi.
 ///
@@ -31,6 +33,10 @@ class BudgetNotifierService {
 
   StreamSubscription<DataChangeType>? _subscription;
   bool _isInitialized = false;
+
+  /// Penunda pengecekan: beberapa perubahan transaksi beruntun (mis. import
+  /// atau edit cepat) cukup memicu satu pengecekan anggaran.
+  Timer? _pendingCheck;
 
   // ── Anti-spam Config ──────────────────────────────────────
   static const String _prefKeyPrefix = 'budget_notif_';
@@ -62,6 +68,7 @@ class BudgetNotifierService {
   }
 
   void dispose() {
+    _pendingCheck?.cancel();
     _subscription?.cancel();
   }
 
@@ -70,15 +77,23 @@ class BudgetNotifierService {
   // ============================================================
 
   void _onDataChange(DataChangeType type) {
-    if (type == DataChangeType.transactionAdded ||
-        type == DataChangeType.transactionUpdated) {
-      // Delay agar database sudah update penuh
-      Future.delayed(
-        const Duration(milliseconds: 300),
-        checkAllBudgets,
-      );
+    if (type != DataChangeType.transactionAdded &&
+        type != DataChangeType.transactionUpdated) {
+      return;
     }
+
+    // Debounce: beri jeda singkat agar database selesai menulis, lalu
+    // batalkan pengecekan sebelumnya bila masih menunggu. Sebelumnya tiap
+    // perubahan menjadwalkan pengecekan sendiri, sehingga 5 transaksi yang
+    // diubah beruntun = 5 kali hitung ulang semua anggaran.
+    _pendingCheck?.cancel();
+    _pendingCheck = Timer(_checkDelay, () {
+      unawaited(checkAllBudgets());
+    });
   }
+
+  /// Jeda sebelum pengecekan, cukup untuk memastikan insert/update selesai.
+  static const Duration _checkDelay = Duration(milliseconds: 300);
 
   // ============================================================
   // MAIN LOGIC
@@ -89,7 +104,7 @@ class BudgetNotifierService {
     if (!_isInitialized) return;
 
     try {
-      // ✅ FIX: Gunakan getActiveBudgetsWithUsage() sesuai API baru
+      // getActiveBudgetsWithUsage() sudah menyaring anggaran aktif.
       // Method ini otomatis:
       // - Ambil budget yang masih aktif (belum expired/archived)
       // - Hitung spentAmount aktual dari transaksi dalam periodenya
@@ -102,16 +117,20 @@ class BudgetNotifierService {
 
         await _checkSingleBudget(budget);
       }
-    } catch (e) {
-      // Silent fail - jangan sampai crash app
-      // ignore: avoid_print
-      print('[BudgetNotifier] Error: $e');
+    } catch (e, stackTrace) {
+      // Silent fail - jangan sampai crash app, tapi tetap ada jejak log.
+      AppLogger.error(
+        'Gagal memeriksa anggaran',
+        error: e,
+        stackTrace: stackTrace,
+        name: 'BudgetNotifier',
+      );
     }
   }
 
   /// Cek satu budget dan kirim notifikasi jika perlu.
   Future<void> _checkSingleBudget(BudgetEntity budget) async {
-    final categoryName = budget.categoryName ?? 'Unknown';
+    final categoryName = budget.categoryName ?? AppStrings.unknownCategory;
     final percentage = budget.usagePercentage * 100;
 
     // ═══ CASE 1: Melebihi limit (> 100%) ═══
@@ -124,6 +143,7 @@ class BudgetNotifierService {
       if (!_shouldNotify(key)) return;
 
       await _notificationService.showBudgetWarning(
+        categoryId: budget.categoryId,
         categoryName: categoryName,
         percentage: percentage,
         isOverBudget: true,
@@ -143,6 +163,7 @@ class BudgetNotifierService {
       if (!_shouldNotify(key)) return;
 
       await _notificationService.showBudgetWarning(
+        categoryId: budget.categoryId,
         categoryName: categoryName,
         percentage: percentage,
         isOverBudget: false,
@@ -163,6 +184,12 @@ class BudgetNotifierService {
   // ANTI-SPAM HELPERS
   // ============================================================
 
+  /// Tanggal hari ini dalam format key: `yyyy-m-d` (tanpa padding).
+  String get _todayKey {
+    final today = DateTime.now();
+    return '${today.year}-${today.month}-${today.day}';
+  }
+
   /// Build key unik untuk notifikasi.
   ///
   /// Format: `budget_notif_{category}_{threshold}_{yyyy-mm-dd}`
@@ -172,9 +199,7 @@ class BudgetNotifierService {
     required String categoryName,
     required String threshold,
   }) {
-    final today = DateTime.now();
-    final dateStr = '${today.year}-${today.month}-${today.day}';
-    return '$_prefKeyPrefix${categoryName}_${threshold}_$dateStr';
+    return '$_prefKeyPrefix${categoryName}_${threshold}_$_todayKey';
   }
 
   /// Cek apakah boleh notifikasi (belum notif hari ini).
@@ -182,9 +207,24 @@ class BudgetNotifierService {
     return !(_prefs.getBool(key) ?? false);
   }
 
-  /// Tandai bahwa sudah notifikasi.
+  /// Tandai bahwa sudah notifikasi, lalu buang flag hari-hari sebelumnya.
   Future<void> _markNotified(String key) async {
     await _prefs.setBool(key, true);
+    await _pruneOldKeys();
+  }
+
+  /// Hapus flag notifikasi yang bukan milik hari ini.
+  ///
+  /// Key memuat tanggal, jadi tanpa pruning preferensi tumbuh satu entri per
+  /// kategori per ambang **per hari** dan tidak pernah menyusut. Flag hari
+  /// lain sudah tidak dipakai: notifikasi memang boleh muncul lagi besok.
+  Future<void> _pruneOldKeys() async {
+    final suffix = '_$_todayKey';
+    for (final key in _prefs.getKeys().toList()) {
+      if (!key.startsWith(_prefKeyPrefix)) continue;
+      if (key.endsWith(suffix)) continue;
+      await _prefs.remove(key);
+    }
   }
 
   /// Reset flag notifikasi untuk kategori tertentu.

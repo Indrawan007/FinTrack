@@ -1,6 +1,6 @@
 import 'package:fintrack/core/constants/app_enums.dart';
 
-import '../../domain/entites/category_entity.dart';
+import '../../domain/entities/category_entity.dart';
 
 /// Model data untuk kategori yang digunakan di data layer.
 ///

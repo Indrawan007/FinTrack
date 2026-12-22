@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-import '../../../domain/entites/category_entity.dart';
+import '../../../domain/entities/category_entity.dart';
 
 /// State untuk CategoryCubit.
 sealed class CategoryState extends Equatable {

@@ -1,6 +1,6 @@
 import 'package:fintrack/core/constants/app_enums.dart';
 
-import '../entites/category_entity.dart';
+import '../entities/category_entity.dart';
 
 /// Kontrak repository untuk operasi kategori.
 abstract class CategoryRepository {

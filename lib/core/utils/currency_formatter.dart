@@ -22,20 +22,23 @@ abstract class CurrencyFormatter {
 
   /// Format angka menjadi format Rupiah penuh.
   /// [amount] = 1500000 → "Rp 1.500.000"
-  static String format(double amount) {
+  ///
+  /// Menerima [num] agar nominal `int` (rupiah utuh) bisa langsung
+  /// diformat tanpa konversi.
+  static String format(num amount) {
     return _formatter.format(amount);
   }
 
   /// Format angka menjadi format Rupiah ringkas.
   /// [amount] = 1500000 → "Rp 1,5 jt"
-  static String formatCompact(double amount) {
+  static String formatCompact(num amount) {
     return _compactFormatter.format(amount);
   }
 
-  /// Parse string format Rupiah kembali ke double.
-  /// "1.500.000" → 1500000.0
-  static double parse(String formatted) {
+  /// Parse string format Rupiah kembali ke nominal rupiah utuh.
+  /// "1.500.000" → 1500000
+  static int parse(String formatted) {
     final cleaned = formatted.replaceAll(RegExp(r'[^0-9]'), '');
-    return double.tryParse(cleaned) ?? 0;
+    return int.tryParse(cleaned) ?? 0;
   }
 }

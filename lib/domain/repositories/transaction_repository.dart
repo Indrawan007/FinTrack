@@ -1,6 +1,7 @@
 import 'package:fintrack/core/constants/app_enums.dart';
 
-import '../entites/transaction_entity.dart';
+import '../entities/transaction_entity.dart';
+import '../entities/transaction_totals.dart';
 
 /// Kontrak repository untuk operasi transaksi keuangan.
 ///
@@ -21,12 +22,9 @@ abstract class TransactionRepository {
     DateTime? startDate,
     DateTime? endDate,
     TransactionType? type,
+    int? limit,
+    int? offset,
   });
-
-  /// Mengambil satu transaksi berdasarkan [id].
-  ///
-  /// Return `null` jika tidak ditemukan.
-  Future<TransactionEntity?> getTransactionById(String id);
 
   /// Menyimpan transaksi baru ke database.
   ///
@@ -43,29 +41,70 @@ abstract class TransactionRepository {
 
   /// Menghitung total pemasukan dalam rentang waktu.
   ///
-  /// Return 0.0 jika tidak ada data.
-  Future<double> getTotalIncome({
+  /// Return 0 jika tidak ada data.
+  Future<int> getTotalIncome({
     required DateTime startDate,
     required DateTime endDate,
   });
 
   /// Menghitung total pengeluaran dalam rentang waktu.
   ///
-  /// Return 0.0 jika tidak ada data.
-  Future<double> getTotalExpense({
+  /// Return 0 jika tidak ada data.
+  Future<int> getTotalExpense({
     required DateTime startDate,
     required DateTime endDate,
   });
 
-  /// Mendapatkan agregasi pengeluaran per kategori.
+  /// Total pemasukan **dan** pengeluaran dalam rentang, satu query.
   ///
-  /// Return: Map dengan key = nama kategori, value = total amount.
-  /// Diurutkan dari nominal terbesar.
+  /// Implementasi bawaan menjalankan dua query yang sudah ada, sehingga kelas
+  /// yang tidak bisa SQL (fake/mock di test) tetap bekerja. Implementasi
+  /// sungguhan menimpanya dengan satu query agregat.
+  Future<TransactionTotals> getTotals({
+    required DateTime startDate,
+    required DateTime endDate,
+  }) async {
+    final totals = await Future.wait([
+      getTotalIncome(startDate: startDate, endDate: endDate),
+      getTotalExpense(startDate: startDate, endDate: endDate),
+    ]);
+    return TransactionTotals(income: totals[0], expense: totals[1]);
+  }
+
+  /// Total pemasukan & pengeluaran **per kategori** dalam rentang.
   ///
-  /// Digunakan untuk:
-  /// - Pie chart distribusi pengeluaran
-  /// - Hitung usage budget per kategori
-  Future<Map<String, double>> getExpenseByCategory({
+  /// Key = nama kategori, diurutkan dari pengeluaran terbesar.
+  ///
+  /// Satu query sudah cukup untuk seluruh ringkasan (total pemasukan,
+  /// total pengeluaran, dan distribusi per kategori), sehingga
+  /// `GetSummary` tidak menjalankan tiga query terpisah.
+  Future<Map<String, TransactionTotals>> getTotalsByCategory({
+    required DateTime startDate,
+    required DateTime endDate,
+  });
+
+  /// Total pemasukan & pengeluaran **per hari** dalam rentang.
+  ///
+  /// Key = tanggal (jam 00:00). Satu query agregasi untuk seluruh rentang,
+  /// sehingga membangun trend mingguan/bulanan tidak lagi N+1.
+  Future<Map<DateTime, TransactionTotals>> getTotalsByDay({
+    required DateTime startDate,
+    required DateTime endDate,
+  });
+
+  /// Total pemasukan & pengeluaran **per bulan** dalam rentang.
+  ///
+  /// Key = tanggal 1 pada bulan tersebut.
+  Future<Map<DateTime, TransactionTotals>> getTotalsByMonth({
+    required DateTime startDate,
+    required DateTime endDate,
+  });
+
+  /// Pengeluaran per kategori **per hari** dalam rentang.
+  ///
+  /// Satu query untuk banyak budget: rentang tanggal tiap budget difilter
+  /// di memori oleh pemanggil.
+  Future<List<CategoryDailyExpense>> getExpenseByCategoryPerDay({
     required DateTime startDate,
     required DateTime endDate,
   });

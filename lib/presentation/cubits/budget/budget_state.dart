@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-import '../../../domain/entites/budget_entity.dart';
+import '../../../domain/entities/budget_entity.dart';
 
 sealed class BudgetState extends Equatable {
   const BudgetState();

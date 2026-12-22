@@ -44,9 +44,4 @@ class DataChangeNotifier {
       _controller.add(type);
     }
   }
-
-  /// Tutup stream (jika app di-terminate).
-  void dispose() {
-    _controller.close();
-  }
 }

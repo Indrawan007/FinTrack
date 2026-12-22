@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:fintrack/core/constants/error_strings.dart';
 import 'package:fintrack/core/services/data_change_notifier.dart';
+import 'package:fintrack/core/utils/app_logger.dart';
 import 'package:fintrack/core/utils/extensions.dart';
 import 'package:fintrack/domain/usecases/get_summary.dart';
 import 'package:fintrack/presentation/cubits/summary/summary_state.dart';
@@ -22,12 +24,13 @@ class SummaryCubit extends Cubit<SummaryState> {
   SummaryCubit({required GetSummary getSummary})
       : _getSummary = getSummary,
         super(const SummaryInitial()) {
-    // ✅ Listen perubahan data
+    // Dengarkan perubahan data dari halaman lain
     _dataChangeSubscription = DataChangeNotifier().stream.listen(_onDataChange);
   }
 
   /// Handler saat ada broadcast perubahan data.
   void _onDataChange(DataChangeType type) {
+    if (isClosed) return;
     // Reload jika perubahan terkait transaksi/budget
     if (type == DataChangeType.transactionAdded ||
         type == DataChangeType.transactionDeleted ||
@@ -41,6 +44,7 @@ class SummaryCubit extends Cubit<SummaryState> {
     DateTime? startDate,
     DateTime? endDate,
   }) async {
+    if (isClosed) return;
     emit(const SummaryLoading());
 
     try {
@@ -52,9 +56,17 @@ class SummaryCubit extends Cubit<SummaryState> {
       _lastEndDate = end;
 
       final summary = await _getSummary(startDate: start, endDate: end);
+      if (isClosed) return;
       emit(SummaryLoaded(summary));
-    } catch (e) {
-      emit(SummaryError('Gagal memuat ringkasan: ${e.toString()}'));
+    } catch (e, stackTrace) {
+      AppLogger.error(
+        ErrorStrings.loadSummary,
+        error: e,
+        stackTrace: stackTrace,
+        name: 'SummaryCubit',
+      );
+      if (isClosed) return;
+      emit(const SummaryError(ErrorStrings.loadSummary));
     }
   }
 

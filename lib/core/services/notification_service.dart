@@ -1,11 +1,22 @@
-import 'package:flutter/material.dart' show Color, debugPrint;
+import 'dart:async';
+import 'dart:ui' show Color;
+
+import 'package:fintrack/core/constants/notification_strings.dart';
+import 'package:fintrack/core/utils/app_logger.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:timezone/data/latest.dart' as tz;
-import 'package:timezone/timezone.dart' as tz;
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Service notifikasi lokal FinTrack.
 ///
 /// Menggunakan **named parameters** sesuai API versi ^22.x
+///
+/// **Ruang lingkup:** hanya peringatan anggaran (mendekati/melewati batas)
+/// yang dipakai. Pengingat harian terjadwal dulu disiapkan setengah jalan
+/// (channel `fintrack_reminder`, izin `RECEIVE_BOOT_COMPLETED`) tanpa pernah
+/// dipanggil; semuanya dilepas supaya tidak ada izin/channel menganggur.
+/// Kalau fitur pengingat mau dibuat, tambahkan `zonedSchedule` + channel
+/// sendiri beserta izinnya di sini dan di `AndroidManifest.xml`.
 class NotificationService {
   // ── Singleton ─────────────────────────────────────────────
   static final NotificationService _instance = NotificationService._internal();
@@ -17,16 +28,35 @@ class NotificationService {
 
   bool _isInitialized = false;
 
+  /// Aliran payload notifikasi yang diketuk user.
+  ///
+  /// `NotificationService` tidak tahu apa-apa soal navigasi; pemetaan payload
+  /// ke halaman dilakukan pemanggil (lihat `main.dart`). Sebelumnya payload
+  /// `navigate:budget` dipasang di notifikasi tetapi tidak pernah dibaca,
+  /// sehingga mengetuk notifikasi tidak membuka halaman Anggaran.
+  final StreamController<String> _payloadController =
+      StreamController<String>.broadcast();
+
+  /// Payload `navigate:budget` — dipakai notifikasi anggaran.
+  static const String payloadNavigateBudget = 'navigate:budget';
+
+  /// Aliran payload dari notifikasi yang diketuk.
+  Stream<String> get payloads => _payloadController.stream;
+
+  /// Mengembalikan status inisialisasi ke kondisi awal.
+  ///
+  /// Hanya untuk test: instance ini singleton, jadi tanpa reset kasus kedua
+  /// akan melewati `initialize()` dan channel tidak tercatat lagi.
+  @visibleForTesting
+  void resetForTesting() => _isInitialized = false;
+
   // ── IDs ───────────────────────────────────────────────────
   static const int _budgetWarningBaseId = 1000;
   static const int _budgetOverBaseId = 2000;
-  static const int _dailyReminderId = 9000;
 
   // ── Channels ──────────────────────────────────────────────
   static const String _budgetChannelId = 'fintrack_budget';
-  static const String _budgetChannelName = 'Peringatan Anggaran';
-  static const String _reminderChannelId = 'fintrack_reminder';
-  static const String _reminderChannelName = 'Pengingat Harian';
+  static const String _budgetChannelName = NotificationStrings.channelBudget;
 
   // ============================================================
   // INITIALIZATION
@@ -35,16 +65,17 @@ class NotificationService {
   Future<void> initialize() async {
     if (_isInitialized) return;
 
-    tz.initializeTimeZones();
-
     const androidSettings = AndroidInitializationSettings(
       '@mipmap/ic_launcher',
     );
 
+    // Izin TIDAK diminta saat inisialisasi: dialog izin di awal aplikasi
+    // tanpa konteks mudah ditolak. Permintaan dilakukan saat user benar-benar
+    // butuh notifikasi (lihat [requestPermissionOnce]).
     const darwinSettings = DarwinInitializationSettings(
-      requestAlertPermission: true,
-      requestBadgePermission: true,
-      requestSoundPermission: true,
+      requestAlertPermission: false,
+      requestBadgePermission: false,
+      requestSoundPermission: false,
     );
 
     const initSettings = InitializationSettings(
@@ -53,7 +84,7 @@ class NotificationService {
       macOS: darwinSettings,
     );
 
-    // ✅ FIX: 'settings' sebagai named parameter
+    // API v22 memakai named parameter `settings`.
     await _plugin.initialize(
       settings: initSettings,
       onDidReceiveNotificationResponse: _onNotificationResponse,
@@ -65,15 +96,70 @@ class NotificationService {
     _isInitialized = true;
   }
 
-  Future<bool> requestPermission() async {
-    final androidImpl = _plugin.resolvePlatformSpecificImplementation<
-        AndroidFlutterLocalNotificationsPlugin>();
+  /// Kunci preferensi: dialog izin sudah pernah ditampilkan.
+  static const String _permissionAskedKey = 'notif_permission_asked';
 
-    if (androidImpl != null) {
-      final granted = await androidImpl.requestNotificationsPermission();
-      return granted ?? false;
+  /// Minta izin notifikasi **saat dibutuhkan**, dan hanya sekali.
+  ///
+  /// Dipanggil ketika user membuat anggaran pertama (di situlah notifikasi
+  /// mulai relevan). Setelah ditolak, tidak ditanyakan lagi — user bisa
+  /// mengaktifkannya lewat pengaturan sistem.
+  ///
+  /// Flag "sudah ditanya" hanya diset bila dialog izin **benar-benar**
+  /// ditampilkan. Sebelum diperbaiki, flag tetap diset walau platform tidak
+  /// punya jalur permintaan (iOS/macOS), sehingga user tidak akan pernah
+  /// ditanya lagi padahal belum pernah melihat dialognya.
+  Future<bool> requestPermissionOnce() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getBool(_permissionAskedKey) ?? false) return false;
+
+    final outcome = await _requestPermission();
+    if (outcome.asked) {
+      await prefs.setBool(_permissionAskedKey, true);
     }
-    return true;
+    return outcome.granted;
+  }
+
+  /// Minta izin notifikasi sesuai platform.
+  Future<bool> requestPermission() async =>
+      (await _requestPermission()).granted;
+
+  Future<_PermissionOutcome> _requestPermission() async {
+    final android = _plugin.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
+    if (android != null) {
+      final granted = await android.requestNotificationsPermission();
+      return _PermissionOutcome(asked: true, granted: granted ?? false);
+    }
+
+    // iOS/macOS memakai API berbeda: `requestNotificationsPermission()` hanya
+    // ada di Android. Tanpa cabang ini, dialog izin tidak pernah muncul di
+    // iPhone dan peringatan anggaran tidak akan terlihat sama sekali.
+    final ios = _plugin.resolvePlatformSpecificImplementation<
+        IOSFlutterLocalNotificationsPlugin>();
+    if (ios != null) {
+      final granted = await ios.requestPermissions(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+      return _PermissionOutcome(asked: true, granted: granted ?? false);
+    }
+
+    final macos = _plugin.resolvePlatformSpecificImplementation<
+        MacOSFlutterLocalNotificationsPlugin>();
+    if (macos != null) {
+      final granted = await macos.requestPermissions(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+      return _PermissionOutcome(asked: true, granted: granted ?? false);
+    }
+
+    // Platform tanpa dialog izin (mis. desktop/Web): notifikasi dianggap
+    // diizinkan dan tidak ada yang perlu ditandai "sudah ditanya".
+    return const _PermissionOutcome(asked: false, granted: true);
   }
 
   // ============================================================
@@ -81,29 +167,36 @@ class NotificationService {
   // ============================================================
 
   /// Tampilkan notifikasi peringatan anggaran.
+  ///
+  /// [categoryId] dipakai untuk ID notifikasi, bukan nama: dua kategori yang
+  /// kebetulan bernama sama dulu berbagi ID sehingga notifikasi yang satu
+  /// menimpa yang lain. Kunci berupa ID juga membuat ID tidak berubah antar
+  /// proses (hash FNV-1a di bawah deterministik, `String.hashCode` tidak
+  /// dijamin begitu).
   Future<void> showBudgetWarning({
+    required String categoryId,
     required String categoryName,
     required double percentage,
     required bool isOverBudget,
   }) async {
     if (!_isInitialized) await initialize();
 
-    final idSuffix = categoryName.hashCode.abs() % 1000;
+    final idSuffix = _stableHash(categoryId) % 1000;
     final notifId = isOverBudget
         ? _budgetOverBaseId + idSuffix
         : _budgetWarningBaseId + idSuffix;
 
-    final title =
-        isOverBudget ? '🔴 Anggaran Terlampaui!' : '🟡 Anggaran Hampir Habis';
+    final percent = percentage.toStringAsFixed(1);
+    final title = isOverBudget
+        ? NotificationStrings.budgetOverTitle
+        : NotificationStrings.budgetNearTitle;
 
     final body = isOverBudget
-        ? 'Kategori "$categoryName" melebihi batas anggaran '
-            '(${percentage.toStringAsFixed(1)}% terpakai).'
-        : 'Kategori "$categoryName" sudah '
-            '${percentage.toStringAsFixed(1)}% dari batas anggaran.';
+        ? NotificationStrings.budgetOverBody(categoryName, percent)
+        : NotificationStrings.budgetNearBody(categoryName, percent);
 
-    // ✅ Payload untuk deep link ke Budget page
-    const payload = 'navigate:budget';
+    // Payload untuk deep link ke Budget page (dibaca `payloads`).
+    const payload = payloadNavigateBudget;
 
     await _plugin.show(
       id: notifId,
@@ -121,108 +214,9 @@ class NotificationService {
     );
   }
 
-  Future<void> checkAndNotifyBudgets({
-    required List<Map<String, dynamic>> budgetData,
-  }) async {
-    for (final item in budgetData) {
-      final name = item['name'] as String;
-      final percentage = item['percentage'] as double;
-      final isOver = item['isOver'] as bool;
-
-      if (isOver || percentage >= 80.0) {
-        await showBudgetWarning(
-          categoryName: name,
-          percentage: percentage,
-          isOverBudget: isOver,
-        );
-      }
-    }
-  }
-
-  // ============================================================
-  // DAILY REMINDER
-  // ============================================================
-
-  Future<void> scheduleDailyReminder({
-    int hour = 20,
-    int minute = 0,
-  }) async {
-    if (!_isInitialized) await initialize();
-
-    await cancelDailyReminder();
-
-    final now = tz.TZDateTime.now(tz.local);
-    var scheduled = tz.TZDateTime(
-      tz.local,
-      now.year,
-      now.month,
-      now.day,
-      hour,
-      minute,
-    );
-
-    if (scheduled.isBefore(now)) {
-      scheduled = scheduled.add(const Duration(days: 1));
-    }
-
-    // ✅ FIX: semua named parameters
-    await _plugin.zonedSchedule(
-      id: _dailyReminderId,
-      title: '📝 Jangan Lupa Catat!',
-      body: 'Sudahkah kamu mencatat transaksi hari ini? '
-          'Tap untuk membuka FinTrack.',
-      scheduledDate: scheduled,
-      notificationDetails: _buildDetails(
-        channelId: _reminderChannelId,
-        channelName: _reminderChannelName,
-        importance: Importance.defaultImportance,
-        priority: Priority.defaultPriority,
-      ),
-      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-      matchDateTimeComponents: DateTimeComponents.time,
-    );
-  }
-
-  Future<void> cancelDailyReminder() async {
-    // ✅ FIX: named parameter
-    await _plugin.cancel(id: _dailyReminderId);
-  }
-
-  Future<void> cancel(int id) async {
-    // ✅ FIX: named parameter
-    await _plugin.cancel(id: id);
-  }
-
-  Future<void> cancelAll() async => _plugin.cancelAll();
-
   // ============================================================
   // PRIVATE HELPERS
   // ============================================================
-
-  Future<void> _showInstant({
-    required int id,
-    required String title,
-    required String body,
-    required String channelId,
-    required String channelName,
-    required Importance importance,
-    required Priority priority,
-    Color? color,
-  }) async {
-    // ✅ FIX: show() dengan named parameters
-    await _plugin.show(
-      id: id,
-      title: title,
-      body: body,
-      notificationDetails: _buildDetails(
-        channelId: channelId,
-        channelName: channelName,
-        importance: importance,
-        priority: priority,
-        color: color,
-      ),
-    );
-  }
 
   NotificationDetails _buildDetails({
     required String channelId,
@@ -238,7 +232,6 @@ class NotificationService {
         importance: importance,
         priority: priority,
         color: color,
-        styleInformation: const BigTextStyleInformation(''),
         icon: '@mipmap/ic_launcher',
         autoCancel: true,
       ),
@@ -260,7 +253,7 @@ class NotificationService {
       const AndroidNotificationChannel(
         _budgetChannelId,
         _budgetChannelName,
-        description: 'Peringatan anggaran mendekati atau melebihi batas',
+        description: NotificationStrings.channelBudgetDescription,
         importance: Importance.high,
         playSound: true,
         enableVibration: true,
@@ -268,29 +261,54 @@ class NotificationService {
         ledColor: Color(0xFFEF4444),
       ),
     );
-
-    await androidImpl.createNotificationChannel(
-      const AndroidNotificationChannel(
-        _reminderChannelId,
-        _reminderChannelName,
-        description: 'Pengingat harian untuk mencatat transaksi',
-        importance: Importance.defaultImportance,
-        playSound: true,
-        enableVibration: false,
-      ),
-    );
   }
 
   // ── Static Callbacks ──────────────────────────────────────
 
   static void _onNotificationResponse(NotificationResponse response) {
-    debugPrint('[FinTrack Notif] id=${response.id}');
+    AppLogger.debug('Notifikasi disentuh: id=${response.id}', name: 'Notif');
+    _instance.handlePayload(response.payload);
+  }
+
+  /// Hash FNV-1a 32-bit — stabil antar proses & versi Dart.
+  ///
+  /// `String.hashCode` di Dart hanya stabil dalam satu proses, jadi ID
+  /// notifikasi bisa berubah setelah aplikasi di-restart.
+  static int _stableHash(String value) {
+    var hash = 0x811c9dc5;
+    for (final unit in value.codeUnits) {
+      hash ^= unit;
+      hash = (hash * 0x01000193) & 0xFFFFFFFF;
+    }
+    return hash;
+  }
+
+  /// Teruskan payload ke pendengar (kalau ada).
+  @visibleForTesting
+  void handlePayload(String? payload) {
+    if (payload == null || payload.isEmpty) return;
+    if (_payloadController.isClosed) return;
+    _payloadController.add(payload);
   }
 
   @pragma('vm:entry-point')
   static void _onBackgroundNotificationResponse(
     NotificationResponse response,
   ) {
-    debugPrint('[FinTrack Notif BG] id=${response.id}');
+    AppLogger.debug(
+      'Notifikasi disentuh di background: id=${response.id}',
+      name: 'Notif',
+    );
   }
+}
+
+/// Hasil permintaan izin notifikasi.
+///
+/// [asked] menandai apakah dialog izin benar-benar ditampilkan platform —
+/// hanya saat itulah preferensi "sudah ditanya" boleh disimpan.
+class _PermissionOutcome {
+  const _PermissionOutcome({required this.asked, required this.granted});
+
+  final bool asked;
+  final bool granted;
 }

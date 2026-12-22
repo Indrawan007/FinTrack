@@ -1,24 +1,32 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Storage Permissions -->
-    <uses-permission
-        android:name="android.permission.READ_EXTERNAL_STORAGE"
-        android:maxSdkVersion="32"/>
-    <uses-permission
-        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
-        android:maxSdkVersion="32"/>
+    <!--
+      Izin penyimpanan sengaja TIDAK dideklarasikan: backup/restore memakai
+      Storage Access Framework (file picker) dan share memakai FileProvider,
+      keduanya tidak butuh READ/WRITE_EXTERNAL_STORAGE maupun READ_MEDIA_*.
+    -->
 
-    <!-- Android 13+ Media Permission -->
-    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
-    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO"/>
-    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO"/>
+    <!-- Notifikasi lokal (flutter_local_notifications).
+         POST_NOTIFICATIONS wajib untuk Android 13+; tanpa deklarasi ini
+         dialog izin tidak muncul dan notifikasi tidak pernah tampil. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
 
+    <!--
+      Data keuangan tidak boleh ikut backup/transfer otomatis Android:
+      `allowBackup="false"` + `data_extraction_rules.xml` (API 31+) menutup
+      cloud backup dan device-to-device transfer. Backup dilakukan lewat menu
+      Pengaturan (file .db yang divalidasi) supaya user memegang kendali.
+      `RECEIVE_BOOT_COMPLETED` sudah dilepas: fitur pengingat terjadwal tidak
+      dipakai, jadi tidak butuh reschedule setelah reboot.
+    -->
     <application
         android:label="FinTrack"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:enableOnBackInvokedCallback="true"
-        android:requestLegacyExternalStorage="true">
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="false">
 
         <activity
             android:name=".MainActivity"
@@ -26,6 +34,7 @@
             android:launchMode="singleTop"
             android:taskAffinity=""
             android:theme="@style/LaunchTheme"
+            android:screenOrientation="portrait"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
             android:hardwareAccelerated="true"
             android:windowSoftInputMode="adjustResize">
@@ -44,6 +53,14 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+
+        <!-- Receiver notifikasi terjadwal TIDAK didaftarkan: aplikasi hanya
+             memakai notifikasi langsung (anggaran), jadi tidak ada jadwal yang
+             perlu dipulihkan setelah reboot. Sebelumnya
+             `ScheduledNotificationReceiver` dan
+             `ScheduledNotificationBootReceiver` masih ada padahal izin
+             RECEIVE_BOOT_COMPLETED sudah dilepas — konfigurasi mati yang
+             tertinggal dari fitur pengingat. -->
 
         <!-- FileProvider untuk share & file picker -->
         <provider

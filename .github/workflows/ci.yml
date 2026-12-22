@@ -1,0 +1,182 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - 'arena/**'
+  pull_request:
+
+permissions:
+  contents: write
+
+jobs:
+  analyze-and-test:
+    name: Analyze & Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # Ketat: error, warning, dan info semuanya menggagalkan build
+      # (codebase bersih per 2026-12-21 — 0 error / 0 warning / 0 info).
+      # Bila Flutter stable baru memunculkan lint baru, perbaiki atau
+      # turunkan levelnya di analysis_options.yaml.
+      - name: Analyze
+        run: flutter analyze
+
+      # Format wajib konsisten. Jalankan `dart format .` secara lokal
+      # bila langkah ini gagal.
+      #
+      # Saat gagal, diff hasil formatter disimpan supaya bisa ditempel sebagai
+      # komentar commit di langkah berikutnya (log Actions tidak selalu bisa
+      # dibaca dari CLI).
+      - name: Format
+        id: format
+        run: |
+          set +e
+          dart format --output=none --set-exit-if-changed . > /tmp/format.log 2>&1
+          status=$?
+          cat /tmp/format.log
+          if [ $status -ne 0 ]; then
+            dart format . > /dev/null 2>&1
+            git --no-pager diff > /tmp/format.diff
+          fi
+          exit $status
+
+      - name: Tempel diff format ke komentar commit bila gagal
+        if: failure() && steps.format.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -s /tmp/format.diff ]; then
+            body=$(printf '### Format tidak bersih\n```diff\n%s\n```' \
+              "$(head -c 40000 /tmp/format.diff)")
+            gh api -X POST \
+              "repos/${{ github.repository }}/commits/$(git rev-parse HEAD)/comments" \
+              -f body="$body" || true
+          fi
+
+      # `always()`: test tetap jalan walau Analyze/Format gagal, supaya
+      # kegagalan format tidak menyembunyikan hasil test & angka coverage.
+      - name: Test & coverage
+        if: always()
+        run: flutter test --coverage
+
+      # Ringkasan coverage ditulis ke halaman job sekaligus menjadi gate:
+      # build gagal bila line coverage turun di bawah MIN_COVERAGE.
+      #
+      # Ambang ini dinaikkan bertahap mengikuti bertambahnya test — lihat
+      # docs/TODO.md. Turunkan hanya kalau ada alasan yang ditulis di PR.
+      - name: Gate coverage
+        if: always()
+        env:
+          MIN_COVERAGE: '95'
+        run: |
+          set -o pipefail
+          if [ ! -f coverage/lcov.info ]; then
+            echo "coverage/lcov.info tidak dibuat — test gagal?" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          awk -F: -v min="$MIN_COVERAGE" '
+            /^LF:/ { lf += $2 }
+            /^LH:/ { lh += $2 }
+            END {
+              pct = (lf > 0) ? lh * 100 / lf : 0
+              printf "Line coverage: %.1f%% (%d/%d baris), minimum %s%%\n", pct, lh, lf, min
+              exit (pct >= min) ? 0 : 1
+            }
+          ' coverage/lcov.info | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload lcov
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-lcov
+          path: coverage/lcov.info
+          retention-days: 7
+          if-no-files-found: warn
+
+  # Build rilis diverifikasi di setiap push/PR. APK hasilnya ditandatangani
+  # dengan kunci debug (tidak ada keystore di CI), jadi hanya untuk uji lokal —
+  # bukan untuk diunggah ke Play Store.
+  build-apk:
+    name: Build APK (release)
+    runs-on: ubuntu-latest
+    needs: analyze-and-test
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      # Gradle 9.5 (dipakai project ini) belum mendukung Java 25 yang menjadi
+      # default runner GitHub, jadi pakai JDK 21. Dipasang **setelah** Flutter
+      # karena `JAVA_HOME` yang di-set belakanganlah yang dipakai Gradle.
+      - name: Setup JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # Log lengkap disimpan sebagai artifact bila build gagal (log Actions
+      # tidak selalu bisa dibaca dari CLI), lalu 60 baris terakhir ditampilkan.
+      - name: Build APK release
+        run: |
+          set +e
+          flutter build apk --release > /tmp/build.log 2>&1
+          status=$?
+          if [ $status -ne 0 ]; then
+            cp /tmp/build.log build-failure.log
+          fi
+          tail -60 /tmp/build.log
+          exit $status
+
+      - name: Upload log build bila gagal
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk-build-log
+          path: build-failure.log
+          retention-days: 7
+          if-no-files-found: warn
+
+      # Log Actions tidak selalu bisa dibuka dari CLI, jadi ekor log build juga
+      # ditempel sebagai komentar commit saat build gagal.
+      - name: Tempel log build ke komentar commit bila gagal
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -f build-failure.log ]; then
+            body=$(printf '### Build APK gagal\n```\n%s\n```' \
+              "$(tail -c 20000 build-failure.log)")
+            gh api -X POST \
+              "repos/${{ github.repository }}/commits/$(git rev-parse HEAD)/comments" \
+              -f body="$body" || true
+          fi
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: fintrack-release-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 7

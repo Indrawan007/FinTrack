@@ -1,14 +1,15 @@
 import java.io.FileInputStream
 import java.util.Properties
 
-val localProperties = Properties()
-val localPropertiesFile = rootProject.file("local.properties")
-if (localPropertiesFile.exists()) {
-    localPropertiesFile.inputStream().use { localProperties.load(it) }
+// Sertifikat rilis dimuat dari `android/key.properties` (tidak di-commit;
+// lihat `android/key.properties.example`). Bila file itu belum ada, build
+// rilis memakai signing debug supaya `flutter build apk --release` tetap bisa
+// dijalankan di mesin developer/CI — **APK-nya tidak boleh diunggah ke store**.
+val keystoreProperties = Properties()
+val keystorePropertiesFile = rootProject.file("key.properties")
+if (keystorePropertiesFile.exists()) {
+    FileInputStream(keystorePropertiesFile).use { keystoreProperties.load(it) }
 }
-
-val flutterVersionCode = localProperties.getProperty("flutter.versionCode") ?: "1"
-val flutterVersionName = localProperties.getProperty("flutter.versionName") ?: "1.0"
 
 plugins {
     id("com.android.application")
@@ -17,7 +18,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.fintrack"
+    namespace = "app.fintrack"
     compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
@@ -28,16 +29,37 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.fintrack"
+        applicationId = "app.fintrack"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
-        versionCode = flutterVersionCode.toInt()
-        versionName = flutterVersionName
+        // Nilai resmi dari Flutter Gradle plugin (`pubspec.yaml`, bisa
+        // ditimpa `--build-name`/`--build-number`). Sebelumnya dibaca dari
+        // `local.properties` yang tidak di-commit, sehingga rilis dari CI
+        // selalu memakai versionCode 1.
+        versionCode = flutter.versionCode
+        versionName = flutter.versionName
+    }
+
+    signingConfigs {
+        if (keystorePropertiesFile.exists()) {
+            create("release") {
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+                storeFile = file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+            }
+        }
     }
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("debug")
+            // Pakai sertifikat rilis bila `key.properties` ada; kalau tidak,
+            // jatuh ke signing debug agar build tetap jalan.
+            signingConfig = if (keystorePropertiesFile.exists()) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
             isMinifyEnabled = false
             isShrinkResources = false
         }
@@ -55,7 +77,7 @@ flutter {
 }
 
 dependencies {
-    // ✅ KTS: implementation(...) bukan implementation "..."
+    // Sintaks KTS: implementation(...) bukan implementation "..."
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
-    implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.9.24")
+
 }

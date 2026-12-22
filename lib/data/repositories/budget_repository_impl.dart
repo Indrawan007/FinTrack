@@ -2,7 +2,7 @@ import 'package:fintrack/data/database/daos/budget_dao.dart';
 import 'package:fintrack/data/models/budget_model.dart';
 import 'package:fintrack/domain/repositories/budget_repository.dart';
 
-import '../../domain/entites/budget_entity.dart';
+import '../../domain/entities/budget_entity.dart';
 
 /// Implementasi konkret dari [BudgetRepository].
 ///
@@ -15,20 +15,8 @@ class BudgetRepositoryImpl implements BudgetRepository {
 
   @override
   Future<List<BudgetEntity>> getActiveBudgets() async {
-    // ✅ FIX: Panggil getActiveAll() bukan getByPeriod()
+    // getActiveAll() mengembalikan semua anggaran yang belum berakhir.
     final models = await _dao.getActiveAll();
-    return models.map((m) => m.toEntity()).toList();
-  }
-
-  @override
-  Future<List<BudgetEntity>> getBudgetsInRange({
-    required DateTime startDate,
-    required DateTime endDate,
-  }) async {
-    final models = await _dao.getByDateRange(
-      startDate: startDate,
-      endDate: endDate,
-    );
     return models.map((m) => m.toEntity()).toList();
   }
 

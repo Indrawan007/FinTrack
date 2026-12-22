@@ -1,0 +1,155 @@
+name: Diag
+# Workflow diagnostik: menuliskan hasil `flutter analyze` / `flutter test` ke
+# commit comment, supaya hasilnya bisa dibaca tanpa membuka halaman Actions.
+#
+# Cara pakai: buat commit yang pesannya mengandung `[diag]`, mis.
+#   git commit -m "chore: cek analyze [diag]"
+# Lalu baca komentar pada commit tersebut:
+#   gh api repos/{owner}/{repo}/commits/<sha>/comments --jq '.[0].body'
+# Hapus komentarnya lagi setelah dibaca.
+
+on:
+  push:
+    branches:
+      - 'arena/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  diag:
+    if: contains(github.event.head_commit.message, '[diag]') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Setup
+        run: |
+          set +e
+          flutter pub get > /tmp/pubget.txt 2>&1
+          echo "EXIT:$?" >> /tmp/pubget.txt
+          {
+            echo "### flutter pub get"
+            echo '```'
+            tail -25 /tmp/pubget.txt
+            echo '```'
+          } > /tmp/report.md
+
+      - name: Analyze
+        run: |
+          set +e
+          flutter analyze > /tmp/analyze.txt 2>&1
+          echo "EXIT:$?" >> /tmp/analyze.txt
+          {
+            echo "### flutter analyze"
+            grep -E "^EXIT:" /tmp/analyze.txt
+            echo "error: $(grep -c 'error •' /tmp/analyze.txt), warning: $(grep -c 'warning •' /tmp/analyze.txt), info: $(grep -c 'info •' /tmp/analyze.txt)"
+            echo
+            echo "**Error & warning**"
+            echo '```'
+            grep -E "error •|warning •" /tmp/analyze.txt
+            echo '```'
+            echo "**Sebaran kode lint (info)**"
+            echo '```'
+            grep 'info •' /tmp/analyze.txt | grep -oE '• [a-z_]+$' | sort | uniq -c | sort -rn
+            echo '```'
+            echo "**Daftar info (dipakai untuk perbaikan)**"
+            echo '```'
+            grep 'info •' /tmp/analyze.txt \
+              | sed -E 's/^ +//' \
+              | sed -E 's/^info • .* • (lib[^ ]+) • ([a-z_]+)$/\1 • \2/'
+            echo '```'
+          } >> /tmp/report.md
+
+      - name: Format
+        run: |
+          set +e
+          dart format --output=none --set-exit-if-changed . \
+            > /tmp/format.txt 2>&1
+          CODE=$?
+          echo "EXIT:$CODE"
+          {
+            echo
+            echo "### dart format"
+            echo "EXIT:$CODE"
+            echo '```'
+            tail -20 /tmp/format.txt
+            echo '```'
+          } >> /tmp/report.md
+
+      - name: Test
+        run: |
+          set +e
+          flutter test --coverage > /tmp/test.txt 2>&1
+          echo "EXIT:$?" >> /tmp/test.txt
+          {
+            echo
+            echo "### flutter test"
+            echo '```'
+            grep -E "^EXIT:|Some tests failed|All tests passed|Failed to load|timed out|tests passed" /tmp/test.txt
+            echo '--- test gagal ---'
+            grep -E "❌" /tmp/test.txt | head -5
+            echo '--- detail kegagalan ---'
+            grep -E -A10 "Expected:|The following .* was thrown" /tmp/test.txt \
+              | head -80
+            echo '--- ekor output ---'
+            tail -10 /tmp/test.txt
+            echo '```'
+            if [ -f coverage/lcov.info ]; then
+              echo
+              echo "### coverage (line)"
+              echo '```'
+              awk -F: '
+                /^LF:/ { lf += $2 }
+                /^LH:/ { lh += $2 }
+                END { if (lf > 0) printf "total: %.1f%% (%d/%d)\n", lh * 100 / lf, lh, lf }
+              ' coverage/lcov.info
+              echo '--- cakupan terendah (file >20 baris) ---'
+              awk -F: '
+                /^SF:/ { f = substr($0, 4) }
+                /^LF:/ { lf = $2 }
+                /^LH:/ {
+                  lh = $2
+                  if (lf > 20) printf "%5.1f%%  %s\n", lh * 100 / lf, f
+                }
+              ' coverage/lcov.info | sort -n | head -5
+              echo '```'
+            fi
+          } >> /tmp/report.md
+
+      # Runner GitHub memakai Java 25; Gradle 9.5 + AGP 9.3 diuji dengan JDK 21.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Build APK release (verifikasi konfigurasi Android)
+        run: |
+          set +e
+          flutter build apk --release > /tmp/build.txt 2>&1
+          echo "EXIT:$?" >> /tmp/build.txt
+          {
+            echo
+            echo "### flutter build apk --release"
+            echo '```'
+            grep -oE ":[a-z_0-9]+ is currently compiled against android-[0-9]+" /tmp/build.txt | sort -u
+            echo '--- ringkas ---'
+            grep -cE "^ +[0-9]+\.  Dependency" /tmp/build.txt
+            tail -12 /tmp/build.txt
+            echo '```'
+          } >> /tmp/report.md
+
+      - name: Post report as commit comment
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          body=$(head -c 60000 /tmp/report.md)
+          gh api -X POST "repos/${{ github.repository }}/commits/$(git rev-parse HEAD)/comments" \
+            -f body="$body"

@@ -1,12 +1,13 @@
 import 'package:fintrack/core/constants/app_colors.dart';
 import 'package:fintrack/core/constants/app_enums.dart';
+import 'package:fintrack/core/constants/app_strings.dart';
 import 'package:fintrack/core/utils/currency_formatter.dart';
 import 'package:fintrack/core/utils/extensions.dart';
 import 'package:fintrack/presentation/widgets/icon_mapper.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../../domain/entites/transaction_entity.dart';
+import '../../domain/entities/transaction_entity.dart';
 
 /// Widget card untuk menampilkan satu item transaksi.
 ///
@@ -35,7 +36,7 @@ class TransactionCard extends StatelessWidget {
     final amountColor = isIncome ? AppColors.income : AppColors.expense;
     final prefix = transaction.type.prefix;
 
-    // ✅ FIX: Warna teks eksplisit sesuai theme
+    // Warna teks eksplisit agar tetap terbaca di light & dark.
     final primaryTextColor =
         isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
 
@@ -57,7 +58,7 @@ class TransactionCard extends StatelessWidget {
             backgroundColor: AppColors.expense,
             foregroundColor: Colors.white,
             icon: Icons.delete_rounded,
-            label: 'Hapus',
+            label: AppStrings.delete,
             borderRadius: const BorderRadius.horizontal(
               right: Radius.circular(16),
             ),
@@ -88,7 +89,7 @@ class TransactionCard extends StatelessWidget {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: amountColor.withOpacity(0.12),
+                    color: amountColor.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(
@@ -105,9 +106,9 @@ class TransactionCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      // ✅ FIX: Warna eksplisit + font weight tegas
+                      // Warna eksplisit + font weight tegas.
                       Text(
-                        transaction.categoryName ?? 'Kategori',
+                        transaction.categoryName ?? AppStrings.category,
                         style: TextStyle(
                           color: primaryTextColor,
                           fontSize: 14,

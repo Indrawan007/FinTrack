@@ -1,7 +1,8 @@
 import 'package:fintrack/core/constants/app_colors.dart';
+import 'package:fintrack/core/constants/app_strings.dart';
 import 'package:fintrack/core/utils/currency_formatter.dart';
 import 'package:fl_chart/fl_chart.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Widget Pie Chart interaktif untuk distribusi pengeluaran.
 ///
@@ -10,13 +11,19 @@ import 'package:flutter/material.dart';
 /// - Tooltip menampilkan nama & jumlah kategori
 /// - Legend di bawah chart
 class ExpensePieChart extends StatefulWidget {
-  final Map<String, double> data;
-  final double totalExpense;
+  /// Nominal per kategori (rupiah utuh dari domain).
+  final Map<String, num> data;
+  final num totalExpense;
+
+  /// Tampilkan legend di bawah chart. Set `false` bila halaman sudah punya
+  /// daftar rincian sendiri (mis. kartu ringkasan di Beranda).
+  final bool showLegend;
 
   const ExpensePieChart({
     super.key,
     required this.data,
     required this.totalExpense,
+    this.showLegend = true,
   });
 
   @override
@@ -30,7 +37,7 @@ class _ExpensePieChartState extends State<ExpensePieChart> {
   Widget build(BuildContext context) {
     if (widget.data.isEmpty) {
       return const Center(
-        child: Text('Belum ada data pengeluaran'),
+        child: Text(AppStrings.chartNoExpenseData),
       );
     }
 
@@ -70,7 +77,7 @@ class _ExpensePieChartState extends State<ExpensePieChart> {
                     : 0.0;
 
                 return PieChartSectionData(
-                  value: item.value,
+                  value: item.value.toDouble(),
                   color: color,
                   // Slice yang di-touch membesar
                   radius: isTouched ? 95 : 80,
@@ -94,10 +101,12 @@ class _ExpensePieChartState extends State<ExpensePieChart> {
           ),
         ),
 
-        const SizedBox(height: 20),
+        if (widget.showLegend) ...[
+          const SizedBox(height: 20),
 
-        // ── Legend ──
-        _buildLegend(context, entries),
+          // ── Legend ──
+          _buildLegend(context, entries),
+        ],
       ],
     );
   }
@@ -105,7 +114,7 @@ class _ExpensePieChartState extends State<ExpensePieChart> {
   /// Membangun legend di bawah pie chart.
   Widget _buildLegend(
     BuildContext context,
-    List<MapEntry<String, double>> entries,
+    List<MapEntry<String, num>> entries,
   ) {
     return Wrap(
       spacing: 16,
@@ -132,10 +141,12 @@ class _ExpensePieChartState extends State<ExpensePieChart> {
               vertical: 6,
             ),
             decoration: BoxDecoration(
-              color: isTouched ? color.withOpacity(0.1) : Colors.transparent,
+              color:
+                  isTouched ? color.withValues(alpha: 0.1) : Colors.transparent,
               borderRadius: BorderRadius.circular(8),
-              border:
-                  isTouched ? Border.all(color: color.withOpacity(0.4)) : null,
+              border: isTouched
+                  ? Border.all(color: color.withValues(alpha: 0.4))
+                  : null,
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -171,7 +182,7 @@ class _ExpensePieChartState extends State<ExpensePieChart> {
 /// Tooltip badge yang muncul saat slice di-touch.
 class _TooltipBadge extends StatelessWidget {
   final String name;
-  final double amount;
+  final num amount;
   final Color color;
 
   const _TooltipBadge({
@@ -189,7 +200,7 @@ class _TooltipBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
         boxShadow: [
           BoxShadow(
-            color: color.withOpacity(0.3),
+            color: color.withValues(alpha: 0.3),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),

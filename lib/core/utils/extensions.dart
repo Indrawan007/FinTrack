@@ -1,6 +1,6 @@
 import 'package:fintrack/core/constants/app_colors.dart';
 import 'package:fintrack/core/constants/app_enums.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Extension pada [TransactionType] untuk mendapatkan
 /// properti visual (warna, ikon) sesuai jenis transaksi.
@@ -55,12 +55,32 @@ extension DateTimeExtension on DateTime {
     final daysToSubtract = weekday - 1;
     return subtract(Duration(days: daysToSubtract)).startOfDay;
   }
+
+  /// Menambah [months] bulan dengan hari di-clamp ke akhir bulan tujuan.
+  ///
+  /// Konstruktor `DateTime` menggeser hari yang tidak ada ke bulan
+  /// berikutnya: 31 Januari + 3 bulan menjadi 3 Mei, padahal maksudnya
+  /// 30 April. Helper ini menjaga hasilnya tetap di bulan tujuan
+  /// (29 Feb + 12 bulan menjadi 28 Feb, bukan 1 Mar).
+  DateTime addMonthsClamped(int months) {
+    final monthIndex = year * 12 + (month - 1) + months;
+    final targetYear = monthIndex ~/ 12;
+    final targetMonth = monthIndex % 12 + 1;
+    final lastDayOfMonth = DateTime(targetYear, targetMonth + 1, 0).day;
+    final targetDay = day <= lastDayOfMonth ? day : lastDayOfMonth;
+    return DateTime(targetYear, targetMonth, targetDay);
+  }
 }
 
 /// Extension pada [String] untuk validasi input.
 extension StringValidation on String {
+  /// Apakah string berisi nominal uang yang valid (> 0).
+  ///
+  /// Mendukung pemisah ribuan, mis. `"1.500.000"` atau `"1500000"`.
+  /// Versi sebelumnya mempertahankan titik sehingga `"1.500.000"`
+  /// dianggap tidak valid.
   bool get isValidAmount {
-    final cleaned = replaceAll(RegExp(r'[^0-9.]'), '');
+    final cleaned = replaceAll('.', '').replaceAll(',', '').trim();
     final parsed = double.tryParse(cleaned);
     return parsed != null && parsed > 0;
   }

@@ -1,6 +1,6 @@
 import 'package:fintrack/core/constants/app_colors.dart';
-import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Konfigurasi tema lengkap aplikasi FinTrack.
 ///
@@ -57,6 +57,21 @@ abstract class AppTheme {
   // THEME BUILDER (shared logic)
   // ============================================================
 
+  /// Gaya teks keluarga Inter. Font dibundel di `assets/fonts/` (lihat
+  /// `pubspec.yaml`), jadi tidak ada pengambilan font dari jaringan.
+  static TextStyle _inter({
+    double? fontSize,
+    FontWeight? fontWeight,
+    Color? color,
+  }) {
+    return TextStyle(
+      fontFamily: 'Inter',
+      fontSize: fontSize,
+      fontWeight: fontWeight,
+      color: color,
+    );
+  }
+
   static ThemeData _buildTheme({
     required Brightness brightness,
     required Color background,
@@ -91,38 +106,41 @@ abstract class AppTheme {
         scaffoldBackgroundColor: background,
 
         // === Typography ===
-        textTheme: GoogleFonts.interTextTheme().copyWith(
-          headlineLarge: GoogleFonts.inter(
+        // `fontFamily` membuat seluruh gaya teks bawaan memakai Inter;
+        // `textTheme` di bawah hanya menimpa ukuran/bobot yang dipakai app.
+        fontFamily: 'Inter',
+        textTheme: TextTheme(
+          headlineLarge: _inter(
             fontSize: 28,
             fontWeight: FontWeight.w700,
             color: textPrimary,
           ),
-          headlineMedium: GoogleFonts.inter(
+          headlineMedium: _inter(
             fontSize: 24,
             fontWeight: FontWeight.w600,
             color: textPrimary,
           ),
-          titleLarge: GoogleFonts.inter(
+          titleLarge: _inter(
             fontSize: 20,
             fontWeight: FontWeight.w600,
             color: textPrimary,
           ),
-          titleMedium: GoogleFonts.inter(
+          titleMedium: _inter(
             fontSize: 16,
             fontWeight: FontWeight.w600,
             color: textPrimary,
           ),
-          bodyLarge: GoogleFonts.inter(
+          bodyLarge: _inter(
             fontSize: 16,
             fontWeight: FontWeight.w400,
             color: textPrimary,
           ),
-          bodyMedium: GoogleFonts.inter(
+          bodyMedium: _inter(
             fontSize: 14,
             fontWeight: FontWeight.w400,
             color: textSecondary,
           ),
-          labelLarge: GoogleFonts.inter(
+          labelLarge: _inter(
             fontSize: 14,
             fontWeight: FontWeight.w600,
             color: Colors.white,
@@ -136,7 +154,16 @@ abstract class AppTheme {
           backgroundColor: appBarBg,
           foregroundColor: textPrimary,
           surfaceTintColor: Colors.transparent,
-          titleTextStyle: GoogleFonts.inter(
+          // Ikon status bar harus kontras dengan AppBar (dulu dipaku gelap
+          // sehingga tak terbaca di dark mode).
+          systemOverlayStyle: SystemUiOverlayStyle(
+            statusBarColor: Colors.transparent,
+            statusBarIconBrightness: brightness == Brightness.dark
+                ? Brightness.light
+                : Brightness.dark,
+            statusBarBrightness: brightness, // iOS
+          ),
+          titleTextStyle: _inter(
             fontSize: 18,
             fontWeight: FontWeight.w600,
             color: textPrimary,
@@ -178,11 +205,11 @@ abstract class AppTheme {
             borderRadius: BorderRadius.circular(12),
             borderSide: const BorderSide(color: AppColors.expense),
           ),
-          hintStyle: GoogleFonts.inter(
+          hintStyle: _inter(
             color: textSecondary,
             fontSize: 14,
           ),
-          labelStyle: GoogleFonts.inter(
+          labelStyle: _inter(
             color: textSecondary,
             fontSize: 14,
           ),
@@ -198,7 +225,7 @@ abstract class AppTheme {
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
             ),
-            textStyle: GoogleFonts.inter(
+            textStyle: _inter(
               fontSize: 16,
               fontWeight: FontWeight.w600,
             ),
@@ -259,7 +286,7 @@ abstract class AppTheme {
           headerBackgroundColor: AppColors.primary,
           headerForegroundColor: Colors.white,
           todayBackgroundColor: WidgetStateProperty.all(
-            AppColors.primary.withOpacity(0.15),
+            AppColors.primary.withValues(alpha: 0.15),
           ),
           todayForegroundColor: WidgetStateProperty.all(AppColors.primary),
           dayStyle: const TextStyle(fontSize: 13),
