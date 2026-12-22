@@ -59,14 +59,20 @@ void main() {
     Future<void> Function()? closeDatabase,
     Future<void> Function()? checkpointDatabase,
     void Function(String path, String? subject, String? text)? onShare,
+    bool pickerThrows = false,
+    bool shareThrows = false,
   }) {
     return BackupService(
       closeDatabase: closeDatabase,
       checkpointDatabase: checkpointDatabase,
       databasesPath: () async => dbDir.path,
       temporaryDirectory: () async => tempDir,
-      pickBackupFile: () async => pickedFile,
+      pickBackupFile: () async {
+        if (pickerThrows) throw Exception('picker rusak');
+        return pickedFile;
+      },
       shareFile: (path, {subject, text}) async {
+        if (shareThrows) throw Exception('share sheet gagal');
         onShare?.call(path, subject, text);
       },
     );
@@ -148,6 +154,15 @@ void main() {
       );
     });
 
+    test('share sheet gagal → hasil gagal, bukan exception', () async {
+      await createDatabaseFile(dbDir);
+
+      final result = await buildService(shareThrows: true).createBackup();
+
+      expect(result.success, isFalse);
+      expect(result.message, BackupStrings.backupFailed);
+    });
+
     test('menolak bila salinan database tidak sehat', () async {
       // File < 100 byte: bukan SQLite valid, jadi `isHealthyFile` gagal.
       await File(p.join(dbDir.path, 'fintrack.db')).writeAsString('rusak');
@@ -207,6 +222,37 @@ void main() {
 
       final target = File(p.join(dbDir.path, 'fintrack.db'));
       expect(target.existsSync(), isTrue);
+      expect(await target.length(), await backup.length());
+    });
+
+    test('file picker rusak → hasil gagal tanpa menyentuh database', () async {
+      final target = await createDatabaseFile(dbDir);
+      final panjangAwal = await target.length();
+
+      final result = await buildService(pickerThrows: true).restoreBackup();
+
+      expect(result.success, isFalse);
+      expect(result.message, BackupStrings.restoreFailed);
+      expect(await target.length(), panjangAwal);
+    });
+
+    test('tanpa callback DI, database dibuka lalu ditutup sendiri', () async {
+      await createDatabaseFile(dbDir);
+
+      final backupDir = await Directory.systemTemp.createTemp('fintrack_src');
+      addTearDown(() async {
+        if (backupDir.existsSync()) await backupDir.delete(recursive: true);
+      });
+      final backup = await createDatabaseFile(backupDir, name: 'backup.db');
+
+      // closeDatabase sengaja tidak diisi: jalur fallback membuka handle
+      // lewat sqflite lalu menutupnya agar file tidak terkunci.
+      final service = buildService(pickedFile: backup.path);
+      final result = await service.restoreBackup();
+
+      expect(result.success, isTrue);
+
+      final target = File(p.join(dbDir.path, 'fintrack.db'));
       expect(await target.length(), await backup.length());
     });
 

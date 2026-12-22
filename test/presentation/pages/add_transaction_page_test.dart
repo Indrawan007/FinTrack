@@ -64,6 +64,9 @@ class _FakeAddTransaction implements AddTransaction {
   TransactionEntity? saved;
   int calls = 0;
 
+  /// Bila true, penyimpanan melempar — untuk menguji jalur gagal simpan.
+  bool fail = false;
+
   /// Bila diisi, penyimpanan ditahan sampai completer diselesaikan — dipakai
   /// untuk menguji ketukan ganda saat penyimpanan masih berjalan.
   Completer<void>? gate;
@@ -74,12 +77,19 @@ class _FakeAddTransaction implements AddTransaction {
     saved = transaction;
     final pending = gate;
     if (pending != null) await pending.future;
+    if (fail) throw Exception('database penuh');
   }
 }
 
 class _FakeUpdateTransaction implements UpdateTransaction {
+  TransactionEntity? saved;
+  int calls = 0;
+
   @override
-  Future<void> call(TransactionEntity transaction) async {}
+  Future<void> call(TransactionEntity transaction) async {
+    calls++;
+    saved = transaction;
+  }
 }
 
 class _FakeDeleteTransaction implements DeleteTransaction {
@@ -89,6 +99,7 @@ class _FakeDeleteTransaction implements DeleteTransaction {
 
 void main() {
   late _FakeAddTransaction addTransaction;
+  late _FakeUpdateTransaction updateTransaction;
 
   setUpAll(() async {
     await initializeDateFormatting('id_ID', null);
@@ -97,6 +108,7 @@ void main() {
   setUp(() async {
     await sl.reset();
     addTransaction = _FakeAddTransaction();
+    updateTransaction = _FakeUpdateTransaction();
 
     sl.registerFactory<CategoryCubit>(
       () => CategoryCubit(
@@ -115,21 +127,27 @@ void main() {
       () => TransactionCubit(
         getTransactions: _FakeGetTransactions(),
         addTransaction: addTransaction,
-        updateTransaction: _FakeUpdateTransaction(),
+        updateTransaction: updateTransaction,
         deleteTransaction: _FakeDeleteTransaction(),
       ),
     );
   });
 
   /// Buka halaman lewat `openTransactionEditor` supaya `Navigator.pop` valid.
-  Future<void> openEditor(WidgetTester tester) async {
+  Future<void> openEditor(
+    WidgetTester tester, {
+    TransactionEntity? initial,
+  }) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
           body: Builder(
             builder: (context) => Center(
               child: ElevatedButton(
-                onPressed: () => openTransactionEditor(context),
+                onPressed: () => openTransactionEditor(
+                  context,
+                  initial: initial,
+                ),
                 child: const Text('buka'),
               ),
             ),
@@ -221,5 +239,68 @@ void main() {
     addTransaction.gate!.complete();
     await tester.pumpAndSettle();
     expect(find.text(AppStrings.addTransaction), findsNothing);
+  });
+
+  testWidgets('tanpa memilih kategori memunculkan pesan pilih kategori',
+      (tester) async {
+    await openEditor(tester);
+
+    await tester.enterText(find.byType(TextFormField).first, '15000');
+    await tester.ensureVisible(find.text(AppStrings.save));
+    await tester.tap(find.text(AppStrings.save));
+    await tester.pumpAndSettle();
+
+    expect(find.text(AppStrings.selectCategoryFirst), findsOneWidget);
+    expect(addTransaction.calls, 0);
+  });
+
+  testWidgets('simpan gagal: pesan gagal tampil dan halaman tetap terbuka',
+      (tester) async {
+    addTransaction.fail = true;
+    await openEditor(tester);
+
+    await tester.enterText(find.byType(TextFormField).first, '25000');
+    await tester.ensureVisible(find.text('Makanan'));
+    await tester.tap(find.text('Makanan'));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text(AppStrings.save));
+    await tester.tap(find.text(AppStrings.save));
+    await tester.pumpAndSettle();
+
+    expect(find.text(AppStrings.transactionSaveFailed), findsOneWidget);
+    expect(find.text(AppStrings.addTransaction), findsOneWidget);
+  });
+
+  testWidgets('mode edit mengisi data lama dan memanggil update',
+      (tester) async {
+    final lama = TransactionEntity(
+      id: 'tx-lama',
+      amount: 250000,
+      type: TransactionType.expense,
+      categoryId: 'cat-1',
+      categoryName: 'Makanan',
+      note: 'makan siang',
+      date: DateTime(2026, 12, 5),
+      createdAt: DateTime(2026, 12, 1),
+    );
+
+    await openEditor(tester, initial: lama);
+
+    // Nominal & catatan lama sudah terisi.
+    expect(find.text('250.000'), findsOneWidget);
+    expect(find.text('makan siang'), findsOneWidget);
+
+    await tester.ensureVisible(find.text(AppStrings.save));
+    await tester.tap(find.text(AppStrings.save));
+    await tester.pumpAndSettle();
+
+    // Baris yang sama diperbarui, bukan digandakan.
+    expect(addTransaction.calls, 0);
+    expect(updateTransaction.calls, 1);
+    expect(updateTransaction.saved!.id, 'tx-lama');
+    expect(updateTransaction.saved!.createdAt, lama.createdAt);
+    expect(updateTransaction.saved!.categoryId, 'cat-1');
+    expect(updateTransaction.saved!.amount, 250000);
   });
 }

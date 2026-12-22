@@ -1,5 +1,6 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:fintrack/core/constants/app_enums.dart';
+import 'package:fintrack/core/constants/error_strings.dart';
 import 'package:fintrack/domain/entities/category_entity.dart';
 import 'package:fintrack/domain/usecases/manage_category.dart';
 import 'package:fintrack/presentation/cubits/category/category_cubit.dart';
@@ -22,10 +23,19 @@ CategoryEntity category({
 
 /// Fake usecase: tidak menyentuh database sama sekali.
 class FakeManageCategory implements ManageCategory {
-  FakeManageCategory({this.categories = const [], this.error});
+  FakeManageCategory({
+    this.categories = const [],
+    this.error,
+    this.addError,
+    this.deleteError,
+  });
 
   final List<CategoryEntity> categories;
   final Object? error;
+
+  /// Kegagalan yang hanya muncul di jalur tulis.
+  final Object? addError;
+  final Object? deleteError;
 
   int getAllCalls = 0;
   TransactionType? lastType;
@@ -42,10 +52,16 @@ class FakeManageCategory implements ManageCategory {
   }
 
   @override
-  Future<void> add(CategoryEntity category) async => added.add(category.id);
+  Future<void> add(CategoryEntity category) async {
+    if (addError != null) throw addError!;
+    added.add(category.id);
+  }
 
   @override
-  Future<void> delete(String id) async => deleted.add(id);
+  Future<void> delete(String id) async {
+    if (deleteError != null) throw deleteError!;
+    deleted.add(id);
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -161,6 +177,64 @@ void main() {
       expect(fake.added, ['c9']);
 
       await cubit.close();
+    });
+
+    test('gagal menambah kategori → CategoryError pesan tambah', () async {
+      final fake = FakeManageCategory(
+        addError: Exception('nama duplikat'),
+      );
+      final cubit = CategoryCubit(manageCategory: fake);
+
+      await cubit.addCategory(category(id: 'c9', name: 'Kopi'));
+
+      expect(fake.added, isEmpty);
+      expect(
+        cubit.state,
+        isA<CategoryError>().having(
+          (state) => state.message,
+          'pesan',
+          ErrorStrings.addCategory,
+        ),
+      );
+
+      await cubit.close();
+    });
+
+    test('gagal menghapus kategori → CategoryError pesan hapus', () async {
+      final fake = FakeManageCategory(
+        deleteError: Exception('kategori masih dipakai'),
+      );
+      final cubit = CategoryCubit(manageCategory: fake);
+
+      await cubit.deleteCategory('c1');
+
+      expect(fake.deleted, isEmpty);
+      expect(
+        cubit.state,
+        isA<CategoryError>().having(
+          (state) => state.message,
+          'pesan',
+          ErrorStrings.deleteCategory,
+        ),
+      );
+
+      await cubit.close();
+    });
+
+    test('cubit tertutup tidak melempar saat operasi tulis gagal', () async {
+      final fake = FakeManageCategory(
+        addError: Exception('gagal'),
+        deleteError: Exception('gagal'),
+      );
+      final cubit = CategoryCubit(manageCategory: fake);
+      await cubit.close();
+
+      // Tanpa penjagaan `isClosed`, `emit` setelah close akan melempar
+      // StateError.
+      await cubit.addCategory(category(id: 'c9', name: 'Kopi'));
+      await cubit.deleteCategory('c1');
+
+      expect(cubit.isClosed, isTrue);
     });
   });
 }

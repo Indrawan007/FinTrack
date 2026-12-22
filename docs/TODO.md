@@ -268,8 +268,8 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       seluruh file diformat (165 file, 0 berubah). — 2026-12-21
 - [x] **Publikasikan coverage**: `flutter test --coverage` + ringkasan angka
       line coverage di halaman job + artifact `coverage-lcov` (7 hari).
-      Angka per 2026-12-21: **94,0% baris (3707/3942)** — naik dari 93,2%
-      (3675/3942), 91,9%
+      Angka per 2026-12-21: **94,8% baris (3738/3942)** — naik dari 94,0%
+      (3707/3942), 93,2% (3675/3942), 91,9%
       (3622/3942), 90,9% (3584/3942), 88,3% (3481/3942), 88,3%
       (3483/3944), 88,3%
       (3445/3902), 88,3%
@@ -285,7 +285,7 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       `TransactionEntity.copyWith` ditambahkan.
 - [x] **Ambang coverage minimum**: langkah `Gate coverage` di `ci.yml`
       memasang `MIN_COVERAGE` — 55% saat dipasang, lalu 70%, 80%, 83%, 85%,
-      dan kini **93%** (angka aktual 94,0%, sisa ruang ~1,0 poin).
+      dan kini **94%** (angka aktual 94,8%, sisa ruang ~0,8 poin).
       Build gagal bila `lcov.info` tidak dibuat atau line coverage di bawah
       ambang. Naikkan bertahap mengikuti bertambahnya test. — 2026-12-21
 - [x] **Celah coverage terbesar** ditutup: `category_repository_impl` dan

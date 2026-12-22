@@ -49,6 +49,9 @@ class _FakeManageBudget implements ManageBudget {
   String? createdCategoryId;
   int createCalls = 0;
 
+  /// Bila true, pembuatan anggaran melempar — untuk menguji jalur gagal simpan.
+  bool failCreate = false;
+
   /// Bila diisi, pembuatan anggaran ditahan sampai completer diselesaikan.
   Completer<void>? gate;
 
@@ -69,6 +72,8 @@ class _FakeManageBudget implements ManageBudget {
     createCalls++;
     createdLimit = limitAmount;
     createdCategoryId = categoryId;
+
+    if (failCreate) throw Exception('database penuh');
 
     final pending = gate;
     if (pending != null) await pending.future;
@@ -230,5 +235,40 @@ void main() {
 
     manageBudget.gate!.complete();
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('simpan gagal: pesan gagal tampil dan sheet tetap terbuka',
+      (tester) async {
+    manageBudget.failCreate = true;
+    await openSheet(tester);
+
+    await tester.enterText(find.byType(TextFormField).first, '300000');
+    await tester.ensureVisible(find.text('Makanan'));
+    await tester.tap(find.text('Makanan'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text(AppStrings.save));
+    await tester.pumpAndSettle();
+
+    expect(find.text(AppStrings.budgetSaveFailed), findsOneWidget);
+    expect(find.text(AppStrings.addBudget), findsOneWidget);
+    // Izin notifikasi tidak diminta karena anggaran tidak tersimpan.
+    expect(notificationService.permissionRequests, 0);
+  });
+
+  testWidgets('nominal 0 ditolak validasi form dan tidak dikirim',
+      (tester) async {
+    await openSheet(tester);
+
+    await tester.enterText(find.byType(TextFormField).first, '0');
+    await tester.ensureVisible(find.text('Makanan'));
+    await tester.tap(find.text('Makanan'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text(AppStrings.save));
+    await tester.pumpAndSettle();
+
+    expect(find.text(AppStrings.amountMustBePositive), findsOneWidget);
+    expect(manageBudget.createCalls, 0);
   });
 }
