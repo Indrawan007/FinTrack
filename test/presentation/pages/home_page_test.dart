@@ -1,12 +1,15 @@
 import 'package:fintrack/core/constants/app_enums.dart';
 import 'package:fintrack/core/constants/app_strings.dart';
 import 'package:fintrack/core/di/injection.dart';
+import 'package:fintrack/domain/entities/category_entity.dart';
 import 'package:fintrack/domain/entities/transaction_entity.dart';
 import 'package:fintrack/domain/entities/transaction_page.dart';
 import 'package:fintrack/domain/usecases/add_transaction.dart';
 import 'package:fintrack/domain/usecases/delete_transaction.dart';
 import 'package:fintrack/domain/usecases/get_transaction.dart';
+import 'package:fintrack/domain/usecases/manage_category.dart';
 import 'package:fintrack/domain/usecases/update_transaction.dart';
+import 'package:fintrack/presentation/cubits/category/category_cubit.dart';
 import 'package:fintrack/presentation/cubits/transaction/transaction_cubit.dart';
 import 'package:fintrack/presentation/pages/home/home_page.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -52,6 +55,17 @@ class _FakeGetTransactions implements GetTransactions {
       totalExpense: transactions.fold(0, (sum, item) => sum + item.amount),
     );
   }
+}
+
+/// Kategori kosong: cukup untuk membuka form tambah transaksi.
+class _FakeManageCategory implements ManageCategory {
+  @override
+  Future<List<CategoryEntity>> getAll({TransactionType? type}) async {
+    return const [];
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _FakeAddTransaction implements AddTransaction {
@@ -135,5 +149,40 @@ void main() {
 
     expect(find.text(AppStrings.navHistory), findsWidgets);
     expect(find.byType(FloatingActionButton), findsNothing);
+  });
+
+  testWidgets('tombol + membuka form tambah transaksi', (tester) async {
+    registerCubit();
+    sl.registerFactory<CategoryCubit>(
+      () => CategoryCubit(manageCategory: _FakeManageCategory()),
+    );
+
+    await tester.pumpWidget(const MaterialApp(home: HomePage()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+
+    expect(find.text(AppStrings.addTransaction), findsOneWidget);
+  });
+
+  testWidgets('tombol Lihat Semua pindah ke tab Riwayat', (tester) async {
+    registerCubit(
+      transactions: List.generate(
+        6,
+        (index) => transaction(id: 't$index', note: 'Transaksi $index'),
+      ),
+    );
+
+    await tester.pumpWidget(const MaterialApp(home: HomePage()));
+    await tester.pumpAndSettle();
+
+    // Enam transaksi melebihi batas lima → tombol "Lihat Semua" tampil.
+    await tester.ensureVisible(find.text(AppStrings.seeAll));
+    await tester.tap(find.text(AppStrings.seeAll));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(FloatingActionButton), findsNothing);
+    expect(find.text(AppStrings.navHistory), findsWidgets);
   });
 }

@@ -4,6 +4,7 @@ import 'package:fintrack/core/constants/app_enums.dart';
 import 'package:fintrack/core/constants/app_strings.dart';
 import 'package:fintrack/core/di/injection.dart';
 import 'package:fintrack/core/services/notification_service.dart';
+import 'package:fintrack/core/utils/extensions.dart';
 import 'package:fintrack/domain/entities/budget_entity.dart';
 import 'package:fintrack/domain/entities/category_entity.dart';
 import 'package:fintrack/domain/usecases/manage_budget.dart';
@@ -11,6 +12,7 @@ import 'package:fintrack/domain/usecases/manage_category.dart';
 import 'package:fintrack/presentation/cubits/budget/budget_cubit.dart';
 import 'package:fintrack/presentation/cubits/category/category_cubit.dart';
 import 'package:fintrack/presentation/pages/budget/widgets/add_budget_sheet.dart';
+import 'package:fintrack/presentation/pages/budget/widgets/budget_preview.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -55,8 +57,32 @@ class _FakeManageBudget implements ManageBudget {
   /// Bila diisi, pembuatan anggaran ditahan sampai completer diselesaikan.
   Completer<void>? gate;
 
+  int updateCalls = 0;
+  int? updatedLimit;
+  DateTime? updatedStart;
+  DateTime? updatedEnd;
+
   @override
   Future<List<BudgetEntity>> cleanupExpiredBudgets() async => [];
+
+  @override
+  Future<BudgetEntity> updateBudget(
+    BudgetEntity existing, {
+    required int limitAmount,
+    required DateTime startDate,
+    required DateTime endDate,
+  }) async {
+    updateCalls++;
+    updatedLimit = limitAmount;
+    updatedStart = startDate;
+    updatedEnd = endDate;
+    if (failCreate) throw Exception('database penuh');
+    return existing.copyWith(
+      limitAmount: limitAmount,
+      startDate: startDate,
+      endDate: endDate,
+    );
+  }
 
   @override
   Future<List<BudgetEntity>> getActiveBudgetsWithUsage() async => [];
@@ -140,7 +166,10 @@ void main() {
   });
 
   /// Buka sheet lewat tombol, sama seperti `budget_page`.
-  Future<void> openSheet(WidgetTester tester) async {
+  Future<void> openSheet(
+    WidgetTester tester, {
+    BudgetEntity? existing,
+  }) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -152,7 +181,7 @@ void main() {
                   isScrollControlled: true,
                   builder: (_) => BlocProvider<BudgetCubit>.value(
                     value: budgetCubit,
-                    child: const AddBudgetSheet(),
+                    child: AddBudgetSheet(existingBudget: existing),
                   ),
                 ),
                 child: const Text('buka'),
@@ -270,5 +299,64 @@ void main() {
 
     expect(find.text(AppStrings.amountMustBePositive), findsOneWidget);
     expect(manageBudget.createCalls, 0);
+  });
+
+  testWidgets('mode edit: data lama terisi dan simpan memanggil update',
+      (tester) async {
+    final existing = BudgetEntity(
+      id: 'budget-lama',
+      categoryId: 'cat-1',
+      categoryName: 'Makanan',
+      limitAmount: 500000,
+      startDate: DateTime(2026, 12, 1),
+      endDate: DateTime(2026, 12, 31),
+      createdAt: DateTime(2026, 12, 1),
+    );
+
+    await openSheet(tester, existing: existing);
+
+    expect(find.text(AppStrings.editBudget), findsOneWidget);
+    // Nominal lama sudah terisi, kategori tampil sebagai kartu info
+    // (tidak bisa diganti lewat sheet edit).
+    expect(find.text('500.000'), findsOneWidget);
+    expect(find.text(AppStrings.budgetCategoryLabel), findsNothing);
+
+    await tester.tap(find.text(AppStrings.updateAction));
+    await tester.pumpAndSettle();
+
+    expect(manageBudget.updateCalls, 1);
+    expect(manageBudget.createCalls, 0);
+    expect(manageBudget.updatedLimit, 500000);
+    expect(manageBudget.updatedStart, existing.startDate);
+    expect(manageBudget.updatedEnd, existing.endDate);
+  });
+
+  testWidgets('pratinjau muncul setelah nominal diisi', (tester) async {
+    await openSheet(tester);
+
+    // Sebelum ada nominal, pratinjau harian/mingguan belum tampil.
+    expect(find.byType(BudgetPreview), findsNothing);
+
+    await tester.enterText(find.byType(TextFormField).first, '310000');
+    await tester.pumpAndSettle();
+
+    expect(find.byType(BudgetPreview), findsOneWidget);
+  });
+
+  testWidgets('preset rentang cepat mengubah durasi', (tester) async {
+    await openSheet(tester);
+
+    final now = DateTime.now();
+    final end = now.addMonthsClamped(3);
+    final expectedDays = end.difference(now).inDays + 1;
+
+    await tester.ensureVisible(find.text(AppStrings.threeMonths));
+    await tester.tap(find.text(AppStrings.threeMonths));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(AppStrings.durationDays(expectedDays)),
+      findsOneWidget,
+    );
   });
 }
