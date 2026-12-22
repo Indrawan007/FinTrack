@@ -627,6 +627,9 @@ Rincian: **[`docs/AUDIT-2026-12-22.md`](AUDIT-2026-12-22.md)** (19 temuan:
 - [x] **E11, E12, E14 (P3)** — `daysRemaining` per tanggal & inklusif,
       `getExpiredBudgets` berurut, `DateFormatter` memakai `static final`.
       — 2026-12-22
-- [ ] **E8, E9, E10, E13, E15–E19** — sengaja belum dikerjakan; alasan per
+- [x] **E18 (P3) — checklist perangkat** bagian 3 ditulis ulang untuk rollback
+      journal (bukan WAL), plus langkah menguji pembersihan `-journal` palsu.
+      — 2026-12-22
+- [ ] **E8, E9, E10, E13, E15–E17, E19** — sengaja belum dikerjakan; alasan per
       temuan ada di `docs/AUDIT-2026-12-22.md` bagian "Catatan temuan yang
       belum dikerjakan".
