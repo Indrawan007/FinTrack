@@ -1,5 +1,6 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:fintrack/core/constants/app_enums.dart';
+import 'package:fintrack/core/services/data_change_notifier.dart';
 import 'package:fintrack/domain/entities/trend_entity.dart';
 import 'package:fintrack/domain/usecases/get_trend.dart';
 import 'package:fintrack/presentation/cubits/trend/trend_cubit.dart';
@@ -97,6 +98,40 @@ void main() {
       expect((state as TrendLoaded).selectedRange, DateRange.weekly);
 
       await cubit.close();
+    });
+
+    test('event transaksi memicu reload dengan rentang terakhir', () async {
+      final fake = FakeGetTrend(
+        points: [point(date: DateTime(2026, 3, 1), income: 100, expense: 50)],
+      );
+      final cubit = TrendCubit(getTrend: fake);
+
+      await cubit.loadTrend(DateRange.weekly);
+      expect(fake.calls, 1);
+
+      DataChangeNotifier().notify(DataChangeType.transactionAdded);
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(fake.calls, 2);
+      expect(fake.lastRange, DateRange.weekly);
+
+      // Perubahan kategori/anggaran bukan urusan grafik trend.
+      DataChangeNotifier().notify(DataChangeType.budgetChanged);
+      await Future<void>.delayed(Duration.zero);
+      expect(fake.calls, 2);
+
+      await cubit.close();
+    });
+
+    test('cubit yang sudah ditutup tidak lagi memuat data', () async {
+      final fake = FakeGetTrend();
+      final cubit = TrendCubit(getTrend: fake);
+      await cubit.close();
+
+      await cubit.loadTrend(DateRange.weekly);
+
+      expect(fake.calls, 0);
     });
 
     test('TrendLoaded menghitung maxValue dari data', () async {

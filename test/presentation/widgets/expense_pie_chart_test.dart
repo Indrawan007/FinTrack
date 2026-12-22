@@ -33,6 +33,39 @@ void main() {
     expect(find.textContaining('Transportasi (25.0%)'), findsOneWidget);
   });
 
+  testWidgets('total 0 tidak memicu pembagian dengan nol', (tester) async {
+    await tester.pumpWidget(
+      wrap(const ExpensePieChart(data: data, totalExpense: 0)),
+    );
+
+    // Persentase dihitung 0%, bukan NaN/Infinity.
+    expect(find.textContaining('Makanan (0.0%)'), findsOneWidget);
+    expect(find.textContaining('Transportasi (0.0%)'), findsOneWidget);
+    expect(find.textContaining('NaN'), findsNothing);
+  });
+
+  testWidgets('menekan legend menyorot lalu melepas sorotan', (tester) async {
+    await tester.pumpWidget(
+      wrap(const ExpensePieChart(data: data, totalExpense: 200000)),
+    );
+
+    FontWeight? weightOfFood() => tester
+        .widget<Text>(find.textContaining('Makanan (75.0%)'))
+        .style
+        ?.fontWeight;
+
+    expect(weightOfFood(), FontWeight.w400);
+
+    await tester.tap(find.textContaining('Makanan (75.0%)'));
+    await tester.pumpAndSettle();
+    expect(weightOfFood(), FontWeight.w600);
+
+    // Ketukan kedua mengembalikan sorotan ke keadaan awal.
+    await tester.tap(find.textContaining('Makanan (75.0%)'));
+    await tester.pumpAndSettle();
+    expect(weightOfFood(), FontWeight.w400);
+  });
+
   testWidgets('legend disembunyikan saat showLegend: false', (tester) async {
     await tester.pumpWidget(
       wrap(
