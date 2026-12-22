@@ -244,12 +244,29 @@ dipakai (dead code).
 
 - `POST_NOTIFICATIONS` — wajib Android 13+; tanpa ini dialog izin tidak
   muncul dan notifikasi anggaran tidak pernah tampil.
-- `RECEIVE_BOOT_COMPLETED` + receiver `ScheduledNotificationReceiver` dan
-  `ScheduledNotificationBootReceiver` — agar notifikasi terjadwal dipulihkan
-  setelah reboot/update aplikasi.
 
 Izin penyimpanan **tidak** dideklarasikan: backup/restore memakai Storage
-Access Framework (`file_picker`) dan share memakai `FileProvider`.
+Access Framework (`file_picker`) dan share memakai `FileProvider` (dibatasi
+ke folder cache).
+
+`RECEIVE_BOOT_COMPLETED` sudah dilepas: tidak ada notifikasi terjadwal
+(pengingat harian dulu disiapkan setengah jalan lalu dilepas), jadi reschedule
+setelah reboot tidak dibutuhkan.
+
+**Backup otomatis Android dimatikan.** Database keuangan tidak boleh ikut
+cloud backup atau device-to-device transfer tanpa sepengetahuan user, jadi
+`android:allowBackup="false"` + `android:fullBackupContent="false"` dan
+`res/xml/data_extraction_rules.xml` (API 31+) mengecualikan semua domain.
+Backup dilakukan lewat menu Pengaturan: file `.db` yang divalidasi, disimpan
+di tempat yang user pilih.
+
+**Orientasi portrait** dipaku konsisten di tiga tempat: `main.dart`
+(`setPreferredOrientations`), `android:screenOrientation="portrait"`, dan
+`UISupportedInterfaceOrientations` di `ios/Runner/Info.plist` (plus
+`UIRequiresFullScreen` agar pembatasan di iPad sah). `ITSAppUsesNonExemptEncryption`
+diisi `false` supaya App Store Connect tidak menanyakan hal yang sama tiap
+rilis. Semuanya dijaga test `test/platform_config_test.dart` (berjalan di CI
+tanpa device).
 
 ## Build rilis (Android)
 
@@ -311,7 +328,7 @@ sendiri; bila suatu saat butuh diagnosa lapangan, tambahkan penulisan log ke
    --set-exit-if-changed .`, lalu `flutter test --coverage`. Setelah itu
    langkah **Gate coverage** menulis angka line coverage ke halaman job dan
    **menggagalkan build** bila turun di bawah `MIN_COVERAGE` (sekarang **86%**;
-   angka aktual **88,3%** — 3483/3944 baris). `coverage/lcov.info` diunggah
+   angka aktual **88,3%** — 3481/3942 baris). `coverage/lcov.info` diunggah
    sebagai artifact (disimpan 7 hari). Naikkan ambang bertahap mengikuti
    bertambahnya test, jangan diturunkan tanpa alasan di PR.
 2. **Build APK (release)** — hanya jalan bila job pertama hijau. Memakai JDK 21
@@ -320,7 +337,7 @@ sendiri; bila suatu saat butuh diagnosa lapangan, tambahkan penulisan log ke
    bertanda tangan **debug** (CI tidak punya keystore), jadi bukan untuk Play
    Store. Status saat
 ini: **0 error, 0 warning, 0 info**, seluruh file sudah `dart format`-clean,
-300 test hijau.
+306 test hijau.
 
 Tipografi memakai **Inter yang dibundel** di `assets/fonts/` (400/500/600/700
 + italic, lisensi SIL OFL) — `google_fonts` sudah dilepas, jadi tidak ada
@@ -352,6 +369,24 @@ dibuka langsung).
 
 Temuan audit yang paling berdampak sudah dikerjakan (rincian:
 [`docs/AUDIT-2026-12-21.md`](docs/AUDIT-2026-12-21.md)).
+
+**Batch 6 — sisa P1 & C10:**
+
+- [x] **B2 — backup otomatis Android dimatikan:**
+      `android:allowBackup="false"`, `android:fullBackupContent="false"`, dan
+      `res/xml/data_extraction_rules.xml` yang mengecualikan semua domain
+      (cloud backup & device transfer). — 2026-12-21
+- [x] **B7 — pengingat setengah jadi dilepas:** channel
+      `fintrack_reminder`, `NotificationStrings.channelReminder*`, izin
+      `RECEIVE_BOOT_COMPLETED`, dan `tz.initializeTimeZones()` dihapus.
+      Notifikasi peringatan anggaran tetap ada (satu channel). Fitur
+      pengingat harian secara sadar **tidak** dibuat — dicatat di
+      `notification_service.dart` apa yang perlu ditambahkan bila nanti
+      diinginkan. — 2026-12-21
+- [x] **C10 — iOS & Android diselaraskan:** iOS portrait-only (termasuk iPad,
+      dengan `UIRequiresFullScreen`), Android `screenOrientation="portrait"`,
+      dan `ITSAppUsesNonExemptEncryption=false`. Dijaga test konfigurasi
+      platform. — 2026-12-21
 
 **Batch 5 — polish & hutang kecil:**
 
@@ -465,7 +500,7 @@ Daftar lengkap (dengan prioritas dan lokasi file) ada di
   `PreferenceService`, `DataChangeNotifier`, `BudgetNotifierService`,
   `BackupService`, `ExportService` (PDF), `NotificationService`
   (lewat plugin Android palsu di `FlutterLocalNotificationsPlatform.instance`),
-  dan chart `ExpensePieChart` (300 test, line coverage 88,3%). Tiap file test
+  dan chart `ExpensePieChart` (306 test, line coverage 88,3%). Tiap file test
   database memakai file SQLite sendiri (`AppDatabase.overrideDatabasePath`)
   karena test berjalan paralel. `BudgetNotifierService` diuji lewat fake
   `NotificationService`. Repository `TransactionRepositoryImpl` dan

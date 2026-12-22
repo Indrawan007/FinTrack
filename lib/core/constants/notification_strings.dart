@@ -7,9 +7,6 @@ abstract class NotificationStrings {
   static const String channelBudget = 'Peringatan Anggaran';
   static const String channelBudgetDescription =
       'Peringatan anggaran mendekati atau melebihi batas';
-  static const String channelReminder = 'Pengingat Harian';
-  static const String channelReminderDescription =
-      'Pengingat harian untuk mencatat transaksi';
 
   // === Anggaran ===
   static const String budgetOverTitle = '🔴 Anggaran Terlampaui!';

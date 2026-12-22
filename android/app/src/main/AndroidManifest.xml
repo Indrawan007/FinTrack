@@ -11,14 +11,22 @@
          dialog izin tidak muncul dan notifikasi tidak pernah tampil. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
 
-    <!-- Notifikasi terjadwal dikirim ulang setelah device reboot -->
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
-
+    <!--
+      Data keuangan tidak boleh ikut backup/transfer otomatis Android:
+      `allowBackup="false"` + `data_extraction_rules.xml` (API 31+) menutup
+      cloud backup dan device-to-device transfer. Backup dilakukan lewat menu
+      Pengaturan (file .db yang divalidasi) supaya user memegang kendali.
+      `RECEIVE_BOOT_COMPLETED` sudah dilepas: fitur pengingat terjadwal tidak
+      dipakai, jadi tidak butuh reschedule setelah reboot.
+    -->
     <application
         android:label="FinTrack"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
-        android:enableOnBackInvokedCallback="true">
+        android:enableOnBackInvokedCallback="true"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="false">
 
         <activity
             android:name=".MainActivity"
@@ -26,6 +34,7 @@
             android:launchMode="singleTop"
             android:taskAffinity=""
             android:theme="@style/LaunchTheme"
+            android:screenOrientation="portrait"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
             android:hardwareAccelerated="true"
             android:windowSoftInputMode="adjustResize">

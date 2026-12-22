@@ -5,11 +5,17 @@ import 'package:fintrack/core/utils/app_logger.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:timezone/data/latest.dart' as tz;
 
 /// Service notifikasi lokal FinTrack.
 ///
 /// Menggunakan **named parameters** sesuai API versi ^22.x
+///
+/// **Ruang lingkup:** hanya peringatan anggaran (mendekati/melewati batas)
+/// yang dipakai. Pengingat harian terjadwal dulu disiapkan setengah jalan
+/// (channel `fintrack_reminder`, izin `RECEIVE_BOOT_COMPLETED`) tanpa pernah
+/// dipanggil; semuanya dilepas supaya tidak ada izin/channel menganggur.
+/// Kalau fitur pengingat mau dibuat, tambahkan `zonedSchedule` + channel
+/// sendiri beserta izinnya di sini dan di `AndroidManifest.xml`.
 class NotificationService {
   // ── Singleton ─────────────────────────────────────────────
   static final NotificationService _instance = NotificationService._internal();
@@ -35,9 +41,6 @@ class NotificationService {
   // ── Channels ──────────────────────────────────────────────
   static const String _budgetChannelId = 'fintrack_budget';
   static const String _budgetChannelName = NotificationStrings.channelBudget;
-  static const String _reminderChannelId = 'fintrack_reminder';
-  static const String _reminderChannelName =
-      NotificationStrings.channelReminder;
 
   // ============================================================
   // INITIALIZATION
@@ -45,8 +48,6 @@ class NotificationService {
 
   Future<void> initialize() async {
     if (_isInitialized) return;
-
-    tz.initializeTimeZones();
 
     const androidSettings = AndroidInitializationSettings(
       '@mipmap/ic_launcher',
@@ -204,17 +205,6 @@ class NotificationService {
         enableVibration: true,
         enableLights: true,
         ledColor: Color(0xFFEF4444),
-      ),
-    );
-
-    await androidImpl.createNotificationChannel(
-      const AndroidNotificationChannel(
-        _reminderChannelId,
-        _reminderChannelName,
-        description: NotificationStrings.channelReminderDescription,
-        importance: Importance.defaultImportance,
-        playSound: true,
-        enableVibration: false,
       ),
     );
   }

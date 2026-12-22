@@ -115,34 +115,27 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   });
 
-  test('initialize membuat dua channel Android sekali saja', () async {
+  test('initialize membuat satu channel Android sekali saja', () async {
     await service.initialize();
 
     expect(plugin.initializeCalls, 1);
+    // Channel pengingat harian sudah dilepas: fiturnya tidak pernah dipakai,
+    // jadi tidak perlu channel kosong di pengaturan notifikasi Android.
     expect(
       plugin.channels.map((channel) => channel.id),
-      ['fintrack_budget', 'fintrack_reminder'],
+      ['fintrack_budget'],
     );
 
-    final budget = plugin.channels[0];
+    final budget = plugin.channels.single;
     expect(budget.name, NotificationStrings.channelBudget);
     expect(budget.description, NotificationStrings.channelBudgetDescription);
     expect(budget.importance, Importance.high);
     expect(budget.enableVibration, isTrue);
 
-    final reminder = plugin.channels[1];
-    expect(reminder.name, NotificationStrings.channelReminder);
-    expect(
-      reminder.description,
-      NotificationStrings.channelReminderDescription,
-    );
-    expect(reminder.importance, Importance.defaultImportance);
-    expect(reminder.enableVibration, isFalse);
-
     // Panggilan kedua tidak mengulang inisialisasi maupun pembuatan channel.
     await service.initialize();
     expect(plugin.initializeCalls, 1);
-    expect(plugin.channels, hasLength(2));
+    expect(plugin.channels, hasLength(1));
   });
 
   test('showBudgetWarning mendekati batas memakai channel anggaran', () async {

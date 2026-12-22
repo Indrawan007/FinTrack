@@ -268,7 +268,8 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       seluruh file diformat (165 file, 0 berubah). — 2026-12-21
 - [x] **Publikasikan coverage**: `flutter test --coverage` + ringkasan angka
       line coverage di halaman job + artifact `coverage-lcov` (7 hari).
-      Angka per 2026-12-21: **88,3% baris (3483/3944)** — naik dari 88,3%
+      Angka per 2026-12-21: **88,3% baris (3481/3942)** — naik dari 88,3%
+      (3483/3944), 88,3%
       (3445/3902), 88,3%
       (3440/3897), 88,2%
       (3460/3924 & 3440/3902), 87,9%
@@ -532,8 +533,14 @@ P2 kualitas, P3 polish, plus daftar bagian yang sudah baik). Ringkasnya:
       `keepCurrentData` sehingga tidak ada spinner penuh tiap perubahan data;
       pemakaian anggaran dicocokkan lewat `category_id` (`CategoryDailyExpense
       .categoryId`), bukan nama kategori. Test: 2 cubit + 2 usecase.
-- [ ] **P1 — sisa:** `allowBackup` default `true` dan fitur pengingat
-      setengah jadi. Keduanya menunggu keputusan produk.
+- [x] **P1 — selesai di Batch 6 (2026-12-21):** `allowBackup` dimatikan
+      (`allowBackup="false"` + `fullBackupContent="false"` +
+      `res/xml/data_extraction_rules.xml`), dan fitur pengingat setengah jadi
+      **dilepas** (channel `fintrack_reminder`, string-nya, izin
+      `RECEIVE_BOOT_COMPLETED`, `tz.initializeTimeZones()`). Notifikasi
+      peringatan anggaran tetap jalan. Keputusan produk: pengingat harian
+      tidak dibuat sekarang; catatan cara menambahkannya ada di
+      `notification_service.dart`.
 - [x] **P2 — dua selesai di Batch 2 (2026-12-21):** key anti-spam notifikasi
       kini dipangkas tiap kali menandai notifikasi (`_pruneOldKeys`), dan
       matematika preset tanggal memakai `addMonthsClamped` (31 Jan + 3 bulan =
@@ -572,7 +579,11 @@ P2 kualitas, P3 polish, plus daftar bagian yang sudah baik). Ringkasnya:
       `flutter_native_splash` vs `excel` dicatat di README; D6 kursor
       `ThousandsSeparatorFormatter` dipertahankan. Test: 5 formatter +
       1 pruning backup + 1 tap ganda pengaturan.
-- [ ] **P2 — sisa:** iOS vs Android — orientasi (C10).
+- [x] **P2 — selesai di Batch 6 (2026-12-21):** orientasi diselaraskan —
+      iOS portrait-only (termasuk iPad + `UIRequiresFullScreen`), Android
+      `android:screenOrientation="portrait"`, dan
+      `ITSAppUsesNonExemptEncryption=false` ditambahkan. Semua dijaga
+      `test/platform_config_test.dart` (manifest, `file_paths.xml`, plist).
 
 Catatan: `.github/workflows/diag.yml` bisa dipakai untuk membaca hasil
 `flutter analyze`/`flutter test` sebagai komentar commit — buat commit dengan
