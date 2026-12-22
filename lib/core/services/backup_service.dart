@@ -103,7 +103,7 @@ class BackupService {
     final result = await FilePicker.platform.pickFiles(
       type: FileType.any,
       allowMultiple: false,
-      dialogTitle: 'Pilih File Backup FinTrack (.db)',
+      dialogTitle: BackupStrings.pickDialogTitle,
     );
 
     if (result == null || result.files.isEmpty) return null;

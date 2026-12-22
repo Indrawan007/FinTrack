@@ -1,6 +1,7 @@
 // Input nominal anggaran dengan pemisah ribuan otomatis.
 
 import 'package:fintrack/core/constants/app_colors.dart';
+import 'package:fintrack/core/constants/app_limits.dart';
 import 'package:fintrack/core/constants/app_strings.dart';
 import 'package:fintrack/core/utils/thousands_separator_formatter.dart';
 import 'package:flutter/services.dart';
@@ -24,6 +25,8 @@ class AmountInput extends StatelessWidget {
       keyboardType: TextInputType.number,
       inputFormatters: [
         FilteringTextInputFormatter.digitsOnly,
+        // Batasi digit sebelum pemisah ribuan ditambahkan.
+        LengthLimitingTextInputFormatter(AppLimits.maxAmountDigits),
         const ThousandsSeparatorFormatter(),
       ],
       style: theme.textTheme.headlineMedium?.copyWith(
@@ -57,6 +60,9 @@ class AmountInput extends StatelessWidget {
         final parsed = double.tryParse(cleaned);
         if (parsed == null || parsed <= 0) {
           return AppStrings.amountMustBePositive;
+        }
+        if (parsed > AppLimits.maxAmount) {
+          return AppStrings.amountTooLarge;
         }
         return null;
       },

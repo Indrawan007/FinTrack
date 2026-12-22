@@ -1,3 +1,4 @@
+import 'package:fintrack/core/constants/app_strings.dart';
 import 'package:intl/intl.dart';
 
 /// Utility class untuk format tanggal dalam Bahasa Indonesia.
@@ -51,8 +52,8 @@ abstract class DateFormatter {
 
   /// Format relatif: "Hari ini", "Kemarin", atau tanggal
   static String formatRelative(DateTime date) {
-    if (isToday(date)) return 'Hari ini';
-    if (isYesterday(date)) return 'Kemarin';
+    if (isToday(date)) return AppStrings.today;
+    if (isYesterday(date)) return AppStrings.yesterday;
     return formatShort(date);
   }
 }

@@ -108,7 +108,7 @@ class TransactionCard extends StatelessWidget {
                     children: [
                       // Warna eksplisit + font weight tegas.
                       Text(
-                        transaction.categoryName ?? 'Kategori',
+                        transaction.categoryName ?? AppStrings.category,
                         style: TextStyle(
                           color: primaryTextColor,
                           fontSize: 14,

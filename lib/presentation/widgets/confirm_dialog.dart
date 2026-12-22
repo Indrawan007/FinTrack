@@ -1,4 +1,5 @@
 import 'package:fintrack/core/constants/app_colors.dart';
+import 'package:fintrack/core/constants/app_strings.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Dialog konfirmasi yang reusable.
@@ -16,8 +17,8 @@ class ConfirmDialog extends StatelessWidget {
     super.key,
     required this.title,
     required this.message,
-    this.confirmText = 'Hapus',
-    this.cancelText = 'Batal',
+    this.confirmText = AppStrings.delete,
+    this.cancelText = AppStrings.cancel,
     this.confirmColor = AppColors.expense,
   });
 
@@ -26,8 +27,8 @@ class ConfirmDialog extends StatelessWidget {
     BuildContext context, {
     required String title,
     required String message,
-    String confirmText = 'Hapus',
-    String cancelText = 'Batal',
+    String confirmText = AppStrings.delete,
+    String cancelText = AppStrings.cancel,
   }) async {
     final result = await showDialog<bool>(
       context: context,

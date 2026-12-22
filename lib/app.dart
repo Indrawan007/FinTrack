@@ -43,7 +43,7 @@ class FinTrackApp extends StatelessWidget {
               Locale('en', 'US'), // English (fallback)
             ],
 
-            // ✅ Set locale default ke Indonesia
+            // Set locale default ke Indonesia
             locale: const Locale('id', 'ID'),
 
             // Status bar mengikuti tema: di dark mode ikon harus terang,

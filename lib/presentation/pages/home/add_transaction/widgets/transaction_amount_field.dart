@@ -1,3 +1,4 @@
+import 'package:fintrack/core/constants/app_limits.dart';
 import 'package:fintrack/core/constants/app_strings.dart';
 import 'package:fintrack/core/utils/currency_formatter.dart';
 import 'package:fintrack/core/utils/thousands_separator_formatter.dart';
@@ -23,6 +24,8 @@ class TransactionAmountField extends StatelessWidget {
       keyboardType: TextInputType.number,
       inputFormatters: [
         FilteringTextInputFormatter.digitsOnly,
+        // Batasi digit sebelum pemisah ribuan ditambahkan.
+        LengthLimitingTextInputFormatter(AppLimits.maxAmountDigits),
         const ThousandsSeparatorFormatter(),
       ],
       prefix: const Padding(
@@ -39,8 +42,12 @@ class TransactionAmountField extends StatelessWidget {
         if (value == null || value.isEmpty) {
           return AppStrings.requiredField;
         }
-        if (CurrencyFormatter.parse(value) <= 0) {
+        final amount = CurrencyFormatter.parse(value);
+        if (amount <= 0) {
           return AppStrings.amountMustBePositive;
+        }
+        if (amount > AppLimits.maxAmount) {
+          return AppStrings.amountTooLarge;
         }
         return null;
       },

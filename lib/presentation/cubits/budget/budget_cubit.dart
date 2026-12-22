@@ -37,7 +37,7 @@ class BudgetCubit extends Cubit<BudgetState> {
     emit(const BudgetLoading());
 
     try {
-      // ✅ Cleanup budget expired dulu & dapatkan summary
+      // Cleanup budget expired dulu & dapatkan summary
       final expiredBudgets = await _manageBudget.cleanupExpiredBudgets();
 
       // Muat budget aktif yang tersisa

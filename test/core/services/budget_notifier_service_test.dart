@@ -1,3 +1,4 @@
+import 'package:fintrack/core/constants/app_strings.dart';
 import 'package:fintrack/core/services/budget_notifier_service.dart';
 import 'package:fintrack/core/services/notification_service.dart';
 import 'package:fintrack/domain/entities/budget_entity.dart';
@@ -41,7 +42,7 @@ class _FakeNotificationService implements NotificationService {
 /// Anggaran aktif hari ini dengan pemakaian [spent] dari [limit].
 BudgetEntity budget({
   String id = 'b-1',
-  String categoryName = 'Makanan',
+  String? categoryName = 'Makanan',
   int limit = 100000,
   int spent = 0,
   DateTime? startDate,
@@ -159,6 +160,18 @@ void main() {
       reason: 'flag lama tidak boleh menumpuk di preferensi',
     );
     expect(notificationService.warnings, hasLength(1));
+  });
+
+  test('anggaran tanpa nama kategori memakai label "Tanpa kategori"', () async {
+    manageBudget.budgets = [budget(spent: 120000, categoryName: null)];
+
+    await BudgetNotifierService().checkAllBudgets();
+
+    expect(notificationService.warnings, hasLength(1));
+    expect(
+      notificationService.warnings.single.categoryName,
+      AppStrings.unknownCategory,
+    );
   });
 
   test('dua kategori berbeda dinotifikasi masing-masing', () async {

@@ -44,6 +44,11 @@ abstract class AppStrings {
   static const String cancel = 'Batal';
   static const String delete = 'Hapus';
 
+  // === Label umum ===
+  static const String today = 'Hari ini';
+  static const String yesterday = 'Kemarin';
+  static const String unknownCategory = 'Tanpa kategori';
+
   // === Labels ===
   static const String amount = 'Jumlah';
   static const String category = 'Kategori';

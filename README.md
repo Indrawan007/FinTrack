@@ -303,7 +303,7 @@ AppLogger.error('gagal simpan', error: e);      // tetap tercatat di release
    --set-exit-if-changed .`, lalu `flutter test --coverage`. Setelah itu
    langkah **Gate coverage** menulis angka line coverage ke halaman job dan
    **menggagalkan build** bila turun di bawah `MIN_COVERAGE` (sekarang **86%**;
-   angka aktual **88,3%** — 3440/3897 baris). `coverage/lcov.info` diunggah
+   angka aktual **88,3%** — 3445/3902 baris). `coverage/lcov.info` diunggah
    sebagai artifact (disimpan 7 hari). Naikkan ambang bertahap mengikuti
    bertambahnya test, jangan diturunkan tanpa alasan di PR.
 2. **Build APK (release)** — hanya jalan bila job pertama hijau. Memakai JDK 21
@@ -312,7 +312,7 @@ AppLogger.error('gagal simpan', error: e);      // tetap tercatat di release
    bertanda tangan **debug** (CI tidak punya keystore), jadi bukan untuk Play
    Store. Status saat
 ini: **0 error, 0 warning, 0 info**, seluruh file sudah `dart format`-clean,
-282 test hijau.
+293 test hijau.
 
 Tipografi memakai **Inter yang dibundel** di `assets/fonts/` (400/500/600/700
 + italic, lisensi SIL OFL) — `google_fonts` sudah dilepas, jadi tidak ada
@@ -344,6 +344,23 @@ dibuka langsung).
 
 Temuan audit yang paling berdampak sudah dikerjakan (rincian:
 [`docs/AUDIT-2026-12-21.md`](docs/AUDIT-2026-12-21.md)).
+
+**Batch 4 — konsistensi teks & batas input:**
+
+- [x] **Teks UI masuk konstanta (C3):** label default `ConfirmDialog`
+      (`AppStrings.delete`/`cancel`), `DateFormatter.formatRelative`
+      (`AppStrings.today`/`yesterday`), fallback nama kategori notifikasi
+      (`AppStrings.unknownCategory`), judul dialog file backup
+      (`BackupStrings.pickDialogTitle`), `'Kategori'` di kartu transaksi, dan
+      label hari/bulan chart yang tadinya disalin di dua file kini satu sumber:
+      `core/constants/chart_labels.dart`. — 2026-12-21
+- [x] **Komentar `✅` sisa dibersihkan (C7)** di 7 tempat (kata-kata di
+      belakangnya dipertahankan, hanya penandanya yang dibuang). — 2026-12-21
+- [x] **Batas input nominal (C9):** `AppLimits.maxAmount` (Rp 999.999.999.999)
+      + `LengthLimitingTextInputFormatter(12 digit)` di field nominal transaksi
+      dan anggaran; validator menolak nilai di atas batas dengan
+      `AppStrings.amountTooLarge` (menangkap data lama yang lebih besar).
+      — 2026-12-21
 
 **Batch 3 — kualitas & ketahanan:**
 
@@ -418,7 +435,7 @@ Daftar lengkap (dengan prioritas dan lokasi file) ada di
   `PreferenceService`, `DataChangeNotifier`, `BudgetNotifierService`,
   `BackupService`, `ExportService` (PDF), `NotificationService`
   (lewat plugin Android palsu di `FlutterLocalNotificationsPlatform.instance`),
-  dan chart `ExpensePieChart` (282 test, line coverage 88,3%). Tiap file test
+  dan chart `ExpensePieChart` (293 test, line coverage 88,3%). Tiap file test
   database memakai file SQLite sendiri (`AppDatabase.overrideDatabasePath`)
   karena test berjalan paralel. `BudgetNotifierService` diuji lewat fake
   `NotificationService`. Repository `TransactionRepositoryImpl` dan

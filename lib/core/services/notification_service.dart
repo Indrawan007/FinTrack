@@ -133,7 +133,7 @@ class NotificationService {
         ? NotificationStrings.budgetOverBody(categoryName, percent)
         : NotificationStrings.budgetNearBody(categoryName, percent);
 
-    // ✅ Payload untuk deep link ke Budget page
+    // Payload untuk deep link ke Budget page
     const payload = 'navigate:budget';
 
     await _plugin.show(

@@ -268,7 +268,8 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       seluruh file diformat (165 file, 0 berubah). — 2026-12-21
 - [x] **Publikasikan coverage**: `flutter test --coverage` + ringkasan angka
       line coverage di halaman job + artifact `coverage-lcov` (7 hari).
-      Angka per 2026-12-21: **88,3% baris (3440/3897)** — naik dari 88,2%
+      Angka per 2026-12-21: **88,3% baris (3445/3902)** — naik dari 88,3%
+      (3440/3897), 88,2%
       (3460/3924 & 3440/3902), 87,9%
       (3433/3906), 86,8%
       (3392/3906), 84,7%, 81,1%, 73,6%, 72,4%, 55,1%, dan 46,0% sebelumnya,
@@ -547,9 +548,16 @@ P2 kualitas, P3 polish, plus daftar bagian yang sudah baik). Ringkasnya:
       Catatan: `pubspec.lock` belum di-regenerate dari lingkungan ini —
       jalankan `flutter pub get` sekali di mesin developer (CI sudah
       melakukannya di setiap run) agar entri transitif ikut rapi.
-- [ ] **P2 — sisa:** teks di luar `AppStrings`, komentar `✅` sisa
-      (`app_database.dart` sudah bersih), dokumen usang, iOS vs Android
-      (orientasi), batas ukuran input nominal.
+- [x] **P2 — selesai di Batch 4 (2026-12-21):** teks UI dipindah ke konstanta
+      (`ConfirmDialog`, `DateFormatter.formatRelative`, fallback kategori
+      notifikasi, judul dialog backup, label kartu transaksi) dan label
+      hari/bulan chart didedup ke `ChartLabels`; komentar `✅` sisa dihapus
+      (kata-kata penjelasnya dipertahankan); input nominal dibatasi 12 digit
+      lewat `AppLimits` + validator `amountTooLarge`. Test: 11 kasus baru
+      (`transaction_amount_field_test`, `confirm_dialog_test`,
+      `date_formatter_test`, `app_limits_test`, notifier & sheet anggaran).
+- [ ] **P2 — sisa:** dokumen usang (C8), iOS vs Android — orientasi (C10),
+      Gradle wrapper tidak di-commit (C11).
 
 Catatan: `.github/workflows/diag.yml` bisa dipakai untuk membaca hasil
 `flutter analyze`/`flutter test` sebagai komentar commit — buat commit dengan

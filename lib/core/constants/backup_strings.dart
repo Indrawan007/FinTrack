@@ -8,6 +8,10 @@ abstract class BackupStrings {
   static const String databaseNotFound = 'Database tidak ditemukan';
   static const String copyUnhealthy =
       'Backup gagal: file hasil copy tidak lolos integrity check';
+
+  /// Judul dialog pemilih file saat restore.
+  static const String pickDialogTitle = 'Pilih File Backup FinTrack (.db)';
+
   static const String shareText =
       'Simpan file backup ini di tempat yang aman.\n'
       'Gunakan fitur "Restore" untuk memulihkan data.';

@@ -1,4 +1,5 @@
 import 'package:fintrack/core/constants/app_enums.dart';
+import 'package:fintrack/core/constants/chart_labels.dart';
 import 'package:fintrack/core/utils/currency_formatter.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
@@ -78,8 +79,7 @@ abstract class TrendAxisTitles {
     switch (dateRange) {
       case DateRange.weekly:
         // "Sen", "Sel", "Rab", dst.
-        const days = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
-        label = days[(date.weekday - 1) % 7];
+        label = ChartLabels.weekdaysShort[(date.weekday - 1) % 7];
         break;
 
       case DateRange.monthly:
@@ -89,21 +89,7 @@ abstract class TrendAxisTitles {
         break;
 
       case DateRange.yearly:
-        const months = [
-          'Jan',
-          'Feb',
-          'Mar',
-          'Apr',
-          'Mei',
-          'Jun',
-          'Jul',
-          'Agu',
-          'Sep',
-          'Okt',
-          'Nov',
-          'Des',
-        ];
-        label = months[(date.month - 1) % 12];
+        label = ChartLabels.monthsShort[(date.month - 1) % 12];
         break;
 
       default:

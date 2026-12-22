@@ -197,6 +197,20 @@ void main() {
     expect(notificationService.permissionRequests, 1);
   });
 
+  testWidgets('nominal anggaran dibatasi 12 digit', (tester) async {
+    await openSheet(tester);
+
+    await tester.enterText(find.byType(TextFormField).first, '123456789012345');
+    await tester.ensureVisible(find.text('Makanan'));
+    await tester.tap(find.text('Makanan'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text(AppStrings.save));
+    await tester.pumpAndSettle();
+
+    expect(manageBudget.createdLimit, 123456789012);
+  });
+
   testWidgets('dua ketukan cepat hanya membuat satu anggaran', (tester) async {
     await openSheet(tester);
 

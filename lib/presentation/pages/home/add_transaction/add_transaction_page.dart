@@ -73,7 +73,7 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
   void initState() {
     super.initState();
 
-    // ✅ Buat cubit lokal untuk halaman ini
+    // Buat cubit lokal untuk halaman ini
     _categoryCubit = sl<CategoryCubit>();
     _transactionCubit = sl<TransactionCubit>();
 
@@ -138,10 +138,10 @@ class _AddTransactionPageState extends State<AddTransactionPage> {
 
     setState(() {
       _selectedType = newType;
-      _selectedCategory = null; // ✅ Reset kategori
+      _selectedCategory = null; // Reset kategori saat tipe berubah
     });
 
-    // ✅ Force reload kategori dengan tipe baru
+    // Muat ulang kategori sesuai tipe baru
     _categoryCubit.loadCategories(type: newType);
   }
 

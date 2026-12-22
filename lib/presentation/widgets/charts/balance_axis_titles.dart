@@ -1,3 +1,4 @@
+import 'package:fintrack/core/constants/chart_labels.dart';
 import 'package:fintrack/core/utils/currency_formatter.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
@@ -82,27 +83,12 @@ abstract class BalanceAxisTitles {
     final diffDays = lastDate.difference(firstDate).inDays;
 
     if (diffDays <= 8) {
-      const days = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
-      return days[(date.weekday - 1) % 7];
+      return ChartLabels.weekdaysShort[(date.weekday - 1) % 7];
     } else if (diffDays <= 35) {
       final weekNum = ((date.day - 1) / 7).floor() + 1;
       return 'M$weekNum';
     } else {
-      const months = [
-        'Jan',
-        'Feb',
-        'Mar',
-        'Apr',
-        'Mei',
-        'Jun',
-        'Jul',
-        'Agu',
-        'Sep',
-        'Okt',
-        'Nov',
-        'Des',
-      ];
-      return months[(date.month - 1) % 12];
+      return ChartLabels.monthsShort[(date.month - 1) % 12];
     }
   }
 }

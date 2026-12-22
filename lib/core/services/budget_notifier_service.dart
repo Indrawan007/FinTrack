@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fintrack/core/constants/app_strings.dart';
 import 'package:fintrack/core/services/data_change_notifier.dart';
 import 'package:fintrack/core/services/notification_service.dart';
 import 'package:fintrack/core/utils/app_logger.dart';
@@ -129,7 +130,7 @@ class BudgetNotifierService {
 
   /// Cek satu budget dan kirim notifikasi jika perlu.
   Future<void> _checkSingleBudget(BudgetEntity budget) async {
-    final categoryName = budget.categoryName ?? 'Unknown';
+    final categoryName = budget.categoryName ?? AppStrings.unknownCategory;
     final percentage = budget.usagePercentage * 100;
 
     // ═══ CASE 1: Melebihi limit (> 100%) ═══

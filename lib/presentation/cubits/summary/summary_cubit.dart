@@ -24,7 +24,7 @@ class SummaryCubit extends Cubit<SummaryState> {
   SummaryCubit({required GetSummary getSummary})
       : _getSummary = getSummary,
         super(const SummaryInitial()) {
-    // ✅ Listen perubahan data
+    // Dengarkan perubahan data dari halaman lain
     _dataChangeSubscription = DataChangeNotifier().stream.listen(_onDataChange);
   }
 
