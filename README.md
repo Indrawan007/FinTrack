@@ -327,8 +327,8 @@ sendiri; bila suatu saat butuh diagnosa lapangan, tambahkan penulisan log ke
    `--no-fatal-infos`/`--no-fatal-warnings`), `dart format
    --set-exit-if-changed .`, lalu `flutter test --coverage`. Setelah itu
    langkah **Gate coverage** menulis angka line coverage ke halaman job dan
-   **menggagalkan build** bila turun di bawah `MIN_COVERAGE` (sekarang **92%**;
-   angka aktual **93,2%** — 3675/3942 baris). `coverage/lcov.info` diunggah
+   **menggagalkan build** bila turun di bawah `MIN_COVERAGE` (sekarang **93%**;
+   angka aktual **94,0%** — 3707/3942 baris). `coverage/lcov.info` diunggah
    sebagai artifact (disimpan 7 hari). Naikkan ambang bertahap mengikuti
    bertambahnya test, jangan diturunkan tanpa alasan di PR.
 2. **Build APK (release)** — hanya jalan bila job pertama hijau. Memakai JDK 21
@@ -337,7 +337,7 @@ sendiri; bila suatu saat butuh diagnosa lapangan, tambahkan penulisan log ke
    bertanda tangan **debug** (CI tidak punya keystore), jadi bukan untuk Play
    Store. Status saat
 ini: **0 error, 0 warning, 0 info**, seluruh file sudah `dart format`-clean,
-355 test hijau.
+377 test hijau.
 
 Tipografi memakai **Inter yang dibundel** di `assets/fonts/` (400/500/600/700
 + italic, lisensi SIL OFL) — `google_fonts` sudah dilepas, jadi tidak ada
@@ -500,7 +500,7 @@ Daftar lengkap (dengan prioritas dan lokasi file) ada di
   `PreferenceService`, `DataChangeNotifier`, `BudgetNotifierService`,
   `BackupService`, `ExportService` (PDF), `NotificationService`
   (lewat plugin Android palsu di `FlutterLocalNotificationsPlatform.instance`),
-  dan chart `ExpensePieChart` (355 test, line coverage 93,2%). Tiap file test
+  dan chart `ExpensePieChart` (377 test, line coverage 94,0%). Tiap file test
   database memakai file SQLite sendiri (`AppDatabase.overrideDatabasePath`)
   karena test berjalan paralel. `BudgetNotifierService` diuji lewat fake
   `NotificationService`. Repository `TransactionRepositoryImpl` dan

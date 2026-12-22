@@ -1,7 +1,24 @@
+import 'package:fintrack/core/constants/app_colors.dart';
+import 'package:fintrack/core/constants/app_enums.dart';
 import 'package:fintrack/core/utils/extensions.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
+  group('TransactionTypeExtension', () {
+    test('income memakai warna, ikon, dan prefix masuk', () {
+      expect(TransactionType.income.color, AppColors.income);
+      expect(TransactionType.income.icon, Icons.arrow_downward_rounded);
+      expect(TransactionType.income.prefix, '+');
+    });
+
+    test('expense memakai warna, ikon, dan prefix keluar', () {
+      expect(TransactionType.expense.color, AppColors.expense);
+      expect(TransactionType.expense.icon, Icons.arrow_upward_rounded);
+      expect(TransactionType.expense.prefix, '-');
+    });
+  });
+
   group('DateTimeExtension', () {
     final date = DateTime(2026, 3, 15, 14, 30, 45);
 
