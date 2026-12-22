@@ -32,6 +32,13 @@ typedef ExportFileSharer = Future<void> Function(
 /// Folder sementara dan share sheet bisa diganti lewat konstruktor supaya
 /// alur ekspor bisa diuji tanpa device.
 class ExportService {
+  /// Batas jumlah transaksi dalam satu file ekspor.
+  ///
+  /// Bukan batas format: dokumen dibangun di main isolate, jadi ribuan baris
+  /// sekaligus berisiko membuat UI berhenti merespons atau kehabisan memori di
+  /// perangkat kelas bawah (audit E9).
+  static const int maxTransactions = 5000;
+
   final PdfReportBuilder _pdfBuilder = PdfReportBuilder();
   final ExcelReportBuilder _excelBuilder = ExcelReportBuilder();
 

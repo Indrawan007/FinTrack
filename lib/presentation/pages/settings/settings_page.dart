@@ -11,6 +11,7 @@ import 'package:fintrack/presentation/widgets/confirm_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/usecases/get_transaction.dart';
+import 'widgets/export_period_dialog.dart';
 import 'widgets/setting_card.dart';
 import 'widgets/settings_section_header.dart';
 import 'widgets/theme_toggle_card.dart';
@@ -129,15 +130,32 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   /// Export laporan ke PDF.
-  Future<void> _exportToPdf() {
+  Future<void> _exportToPdf() => _export(_ExportFormat.pdf);
+
+  /// Export data ke Excel.
+  Future<void> _exportToExcel() => _export(_ExportFormat.excel);
+
+  /// Ekspor untuk bulan yang dipilih user.
+  ///
+  /// Dulu periode dipaku ke bulan berjalan tanpa memberi tahu user (audit E9),
+  /// sehingga transaksi bulan lain tidak bisa diekspor. Jumlah baris juga
+  /// dibatasi [ExportService.maxTransactions]: laporan dibangun di main
+  /// isolate, jadi ribuan baris sekaligus berisiko membuat UI berhenti
+  /// merespons.
+  Future<void> _export(_ExportFormat format) async {
+    final month = await ExportPeriodDialog.show(context);
+    if (month == null || !mounted) return;
+
+    final start = month.startOfMonth;
+    final end = month.endOfMonth;
+    final period = DateFormatter.formatMonthYear(month);
+
     return _runExclusive(
-      loadingMessage: AppStrings.preparingPdf,
+      loadingMessage: format == _ExportFormat.pdf
+          ? AppStrings.preparingPdf
+          : AppStrings.preparingExcel,
       action: () async {
         try {
-          final now = DateTime.now();
-          final start = now.startOfMonth;
-          final end = now.endOfMonth;
-
           // `GetTransactions` mengembalikan halaman + total rentang; untuk
           // ekspor kita pakai seluruh transaksi pada rentang ini.
           final page = await sl<GetTransactions>()(
@@ -145,63 +163,46 @@ class _SettingsPageState extends State<SettingsPage> {
             endDate: end,
           );
 
+          if (page.transactions.length > ExportService.maxTransactions) {
+            if (!mounted) return;
+            _showErrorSnackbar(
+              AppStrings.exportTooManyRows(
+                page.transactions.length,
+                ExportService.maxTransactions,
+              ),
+            );
+            return;
+          }
+
           final summary = await sl<GetSummary>()(
             startDate: start,
             endDate: end,
           );
 
-          await sl<ExportService>().exportToPdf(
-            transactions: page.transactions,
-            summary: summary,
-            period: DateFormatter.formatMonthYear(now),
-          );
+          final exportService = sl<ExportService>();
+          if (format == _ExportFormat.pdf) {
+            await exportService.exportToPdf(
+              transactions: page.transactions,
+              summary: summary,
+              period: period,
+            );
+          } else {
+            await exportService.exportToExcel(
+              transactions: page.transactions,
+              summary: summary,
+              period: period,
+            );
+          }
         } catch (e, stackTrace) {
           AppLogger.error(
-            AppStrings.exportPdfFailed,
+            format == _ExportFormat.pdf
+                ? AppStrings.exportPdfFailed
+                : AppStrings.exportExcelFailed,
             error: e,
             stackTrace: stackTrace,
             name: 'SettingsPage',
           );
           // Detail teknis sudah masuk AppLogger; user cukup pesan yang ramah.
-          if (!mounted) return;
-          _showErrorSnackbar(AppStrings.exportFailed);
-        }
-      },
-    );
-  }
-
-  /// Export data ke Excel.
-  Future<void> _exportToExcel() {
-    return _runExclusive(
-      loadingMessage: AppStrings.preparingExcel,
-      action: () async {
-        try {
-          final now = DateTime.now();
-          final start = now.startOfMonth;
-          final end = now.endOfMonth;
-
-          final page = await sl<GetTransactions>()(
-            startDate: start,
-            endDate: end,
-          );
-
-          final summary = await sl<GetSummary>()(
-            startDate: start,
-            endDate: end,
-          );
-
-          await sl<ExportService>().exportToExcel(
-            transactions: page.transactions,
-            summary: summary,
-            period: DateFormatter.formatMonthYear(now),
-          );
-        } catch (e, stackTrace) {
-          AppLogger.error(
-            AppStrings.exportExcelFailed,
-            error: e,
-            stackTrace: stackTrace,
-            name: 'SettingsPage',
-          );
           if (!mounted) return;
           _showErrorSnackbar(AppStrings.exportFailed);
         }
@@ -319,3 +320,6 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 }
+
+/// Format laporan yang bisa diekspor.
+enum _ExportFormat { pdf, excel }

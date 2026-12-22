@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:fintrack/core/di/injection.dart';
 import 'package:fintrack/core/services/backup_service.dart';
 import 'package:fintrack/core/services/budget_notifier_service.dart';
+import 'package:fintrack/core/services/data_change_notifier.dart';
 import 'package:fintrack/core/services/export_service.dart';
 import 'package:fintrack/core/services/preference_service.dart';
 import 'package:fintrack/data/database/app_database.dart';
@@ -92,11 +93,47 @@ void main() {
     expect(sl<TabNavigationController>(), isNotNull);
   });
 
-  test('data kategori bawaan langsung terisi saat inisialisasi', () async {
+  test('kategori bawaan TIDAK ditulis sebelum UI tampil', () async {
+    // Mulai dari database kosong: file DB dipakai bersama oleh test di berkas
+    // ini, dan test seed di bawah mengisinya.
+    await AppDatabase().close();
+    await AppDatabase().deleteDatabase();
+
     await initDependencies();
 
-    final categories = await sl<ManageCategory>().getAll();
-    expect(categories, hasLength(13));
+    // Menulis 13 baris di jalur startup berarti splash menunggu I/O di setiap
+    // cold start (audit E19); seed dipindah ke seedDefaultCategories().
+    expect(await sl<ManageCategory>().getAll(), isEmpty);
+  });
+
+  test('seedDefaultCategories mengisi 13 kategori bawaan', () async {
+    await initDependencies();
+
+    await seedDefaultCategories();
+
+    expect(await sl<ManageCategory>().getAll(), hasLength(13));
+  });
+
+  test('seedDefaultCategories memberi tahu cubit kategori', () async {
+    await initDependencies();
+    final events = <DataChangeType>[];
+    final subscription = DataChangeNotifier().stream.listen(events.add);
+    addTearDown(subscription.cancel);
+
+    await seedDefaultCategories();
+    // `notify` menyampaikan event secara asinkron ke listener broadcast.
+    await Future<void>.delayed(Duration.zero);
+
+    expect(events, [DataChangeType.categoryChanged]);
+  });
+
+  test('seedDefaultCategories aman dipanggil berulang', () async {
+    await initDependencies();
+
+    await seedDefaultCategories();
+    await seedDefaultCategories();
+
+    expect(await sl<ManageCategory>().getAll(), hasLength(13));
   });
 
   test('cubit data didaftarkan sebagai factory (instance terpisah)', () async {

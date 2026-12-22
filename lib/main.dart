@@ -54,7 +54,8 @@ void main() async {
   runApp(const FinTrackApp());
   FlutterNativeSplash.remove();
 
-  // …notifikasi disiapkan di belakang layar.
+  // …kategori bawaan diisi & notifikasi disiapkan di belakang layar.
+  unawaited(seedDefaultCategories());
   unawaited(_initializeNotifications());
 }
 

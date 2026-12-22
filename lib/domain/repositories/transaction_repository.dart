@@ -55,6 +55,22 @@ abstract class TransactionRepository {
     required DateTime endDate,
   });
 
+  /// Total pemasukan **dan** pengeluaran dalam rentang, satu query.
+  ///
+  /// Implementasi bawaan menjalankan dua query yang sudah ada, sehingga kelas
+  /// yang tidak bisa SQL (fake/mock di test) tetap bekerja. Implementasi
+  /// sungguhan menimpanya dengan satu query agregat.
+  Future<TransactionTotals> getTotals({
+    required DateTime startDate,
+    required DateTime endDate,
+  }) async {
+    final totals = await Future.wait([
+      getTotalIncome(startDate: startDate, endDate: endDate),
+      getTotalExpense(startDate: startDate, endDate: endDate),
+    ]);
+    return TransactionTotals(income: totals[0], expense: totals[1]);
+  }
+
   /// Total pemasukan & pengeluaran **per kategori** dalam rentang.
   ///
   /// Key = nama kategori, diurutkan dari pengeluaran terbesar.

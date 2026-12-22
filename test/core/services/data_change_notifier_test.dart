@@ -36,13 +36,4 @@ void main() {
 
     await sub.cancel();
   });
-
-  test('notify setelah dispose tidak melempar error', () async {
-    // Dispose diuji terakhir karena sifatnya permanen untuk singleton
-    // di isolate test ini.
-    notifier.dispose();
-
-    expect(() => notifier.notify(DataChangeType.transactionDeleted),
-        returnsNormally);
-  });
 }

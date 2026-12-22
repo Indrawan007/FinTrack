@@ -196,8 +196,6 @@ class ManageBudget {
 
   Future<void> deleteBudget(String id) => _budgetRepo.deleteBudget(id);
 
-  Future<void> archiveBudget(String id) => _budgetRepo.archiveBudget(id);
-
   /// Cek & archive budget yang sudah expired.
   ///
   /// Return: list budget yang baru saja di-archive

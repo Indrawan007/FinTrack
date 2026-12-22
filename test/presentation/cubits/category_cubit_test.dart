@@ -167,6 +167,28 @@ void main() {
       await cubit.close();
     });
 
+    test('addCategory menampilkan pesan validasi dari usecase', () async {
+      // Nama kategori duplikat ditolak usecase dengan ArgumentError; pesan itu
+      // yang harus dilihat user, bukan "gagal menambah kategori" (audit E10).
+      final fake = FakeManageCategory(
+        addError: ArgumentError(ErrorStrings.categoryNameDuplicate),
+      );
+      final cubit = CategoryCubit(manageCategory: fake);
+
+      await cubit.addCategory(category(id: 'c9', name: 'Makanan'));
+
+      expect(
+        cubit.state,
+        isA<CategoryError>().having(
+          (state) => state.message,
+          'pesan',
+          ErrorStrings.categoryNameDuplicate,
+        ),
+      );
+
+      await cubit.close();
+    });
+
     test('addCategory memanggil usecase', () async {
       final fake = FakeManageCategory();
       final cubit = CategoryCubit(manageCategory: fake);

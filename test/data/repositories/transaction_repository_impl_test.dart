@@ -187,6 +187,29 @@ void main() {
     );
   });
 
+  test('getTotals menjumlah income & expense sekaligus', () async {
+    await repository.addTransaction(
+      transaction(id: 't1', amount: 30000, date: DateTime(2024, 5, 1, 8)),
+    );
+    await repository.addTransaction(
+      transaction(
+        id: 't2',
+        amount: 500000,
+        type: TransactionType.income,
+        categoryId: 'cat-salary',
+        date: DateTime(2024, 5, 2, 8),
+      ),
+    );
+
+    final totals = await repository.getTotals(
+      startDate: DateTime(2024, 5, 1),
+      endDate: DateTime(2024, 5, 31, 23, 59),
+    );
+
+    expect(totals.expense, 30000);
+    expect(totals.income, 500000);
+  });
+
   test('getTotalsByCategory mengelompokkan per kategori', () async {
     await repository.addTransaction(
       transaction(id: 't1', amount: 30000, date: DateTime(2024, 5, 1, 8)),

@@ -35,8 +35,6 @@ class _FakeNotificationPlugin extends AndroidFlutterLocalNotificationsPlugin {
   int initializeCalls = 0;
   int permissionCalls = 0;
   bool? permissionResult;
-  int? cancelledId;
-  int cancelAllCalls = 0;
   DidReceiveNotificationResponseCallback? onResponse;
   DidReceiveBackgroundNotificationResponseCallback? onBackgroundResponse;
 
@@ -84,16 +82,6 @@ class _FakeNotificationPlugin extends AndroidFlutterLocalNotificationsPlugin {
       ),
     );
   }
-
-  @override
-  Future<void> cancel({required int id, String? tag}) async {
-    cancelledId = id;
-  }
-
-  @override
-  Future<void> cancelAll() async {
-    cancelAllCalls++;
-  }
 }
 
 void main() {
@@ -140,6 +128,7 @@ void main() {
 
   test('showBudgetWarning mendekati batas memakai channel anggaran', () async {
     await service.showBudgetWarning(
+      categoryId: 'cat-makanan',
       categoryName: 'Makanan',
       percentage: 87.5,
       isOverBudget: false,
@@ -169,6 +158,7 @@ void main() {
   test('showBudgetWarning melewati batas memakai ID dan warna berbeda',
       () async {
     await service.showBudgetWarning(
+      categoryId: 'cat-transportasi',
       categoryName: 'Transportasi',
       percentage: 112.4,
       isOverBudget: true,
@@ -193,6 +183,7 @@ void main() {
     expect(plugin.initializeCalls, 0);
 
     await service.showBudgetWarning(
+      categoryId: 'cat-belanja',
       categoryName: 'Belanja',
       percentage: 50,
       isOverBudget: false,
@@ -244,14 +235,6 @@ void main() {
     expect(await service.requestPermissionOnce(), isTrue);
   });
 
-  test('cancel dan cancelAll diteruskan ke plugin', () async {
-    await service.cancel(42);
-    expect(plugin.cancelledId, 42);
-
-    await service.cancelAll();
-    expect(plugin.cancelAllCalls, 1);
-  });
-
   test('callback notifikasi dari plugin bisa dipanggil tanpa error', () async {
     await service.initialize();
 
@@ -264,6 +247,40 @@ void main() {
     expect(plugin.onBackgroundResponse, isNotNull);
     expect(() => plugin.onResponse!(response), returnsNormally);
     expect(() => plugin.onBackgroundResponse!(response), returnsNormally);
+  });
+
+  test('kategori bernama sama tetap dapat ID notifikasi berbeda', () async {
+    // Audit E17: ID dulu dari `categoryName.hashCode`, jadi dua kategori
+    // bernama sama saling menimpa notifikasinya.
+    await service.showBudgetWarning(
+      categoryId: 'cat-a',
+      categoryName: 'Makanan',
+      percentage: 90,
+      isOverBudget: false,
+    );
+    await service.showBudgetWarning(
+      categoryId: 'cat-b',
+      categoryName: 'Makanan',
+      percentage: 90,
+      isOverBudget: false,
+    );
+
+    expect(plugin.shown, hasLength(2));
+    expect(plugin.shown[0].id, isNot(plugin.shown[1].id));
+  });
+
+  test('ID notifikasi stabil untuk kategori yang sama', () async {
+    for (var i = 0; i < 2; i++) {
+      await service.showBudgetWarning(
+        categoryId: 'cat-stabil',
+        categoryName: 'Makanan',
+        percentage: 90,
+        isOverBudget: true,
+      );
+    }
+
+    expect(plugin.shown, hasLength(2));
+    expect(plugin.shown[0].id, plugin.shown[1].id);
   });
 
   group('payload deep link', () {

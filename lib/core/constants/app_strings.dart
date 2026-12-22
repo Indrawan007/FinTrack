@@ -145,6 +145,13 @@ abstract class AppStrings {
   static const String restoreDataSub = 'Pulihkan data dari file backup (.db)';
   static const String aboutSub =
       'Versi 1.0.0 • Aplikasi Pencatatan Keuangan Offline';
+  static const String exportPeriodTitle = 'Pilih Periode Ekspor';
+  static const String export = 'Ekspor';
+
+  /// `"Data Juni 2026 terlalu besar (5.120 baris, maksimal 5.000)."`.
+  static String exportTooManyRows(int rows, int max) =>
+      'Data terlalu besar ($rows baris, maksimal $max). '
+      'Pilih bulan lain atau hapus sebagian data.';
   static const String preparingPdf = 'Menyiapkan laporan PDF...';
   static const String preparingExcel = 'Menyiapkan file Excel...';
   static const String creatingBackup = 'Membuat backup...';

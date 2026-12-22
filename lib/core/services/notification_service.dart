@@ -167,14 +167,21 @@ class NotificationService {
   // ============================================================
 
   /// Tampilkan notifikasi peringatan anggaran.
+  ///
+  /// [categoryId] dipakai untuk ID notifikasi, bukan nama: dua kategori yang
+  /// kebetulan bernama sama dulu berbagi ID sehingga notifikasi yang satu
+  /// menimpa yang lain. Kunci berupa ID juga membuat ID tidak berubah antar
+  /// proses (hash FNV-1a di bawah deterministik, `String.hashCode` tidak
+  /// dijamin begitu).
   Future<void> showBudgetWarning({
+    required String categoryId,
     required String categoryName,
     required double percentage,
     required bool isOverBudget,
   }) async {
     if (!_isInitialized) await initialize();
 
-    final idSuffix = categoryName.hashCode.abs() % 1000;
+    final idSuffix = _stableHash(categoryId) % 1000;
     final notifId = isOverBudget
         ? _budgetOverBaseId + idSuffix
         : _budgetWarningBaseId + idSuffix;
@@ -206,13 +213,6 @@ class NotificationService {
       payload: payload,
     );
   }
-
-  Future<void> cancel(int id) async {
-    // API v22 memakai named parameter `id`.
-    await _plugin.cancel(id: id);
-  }
-
-  Future<void> cancelAll() async => _plugin.cancelAll();
 
   // ============================================================
   // PRIVATE HELPERS
@@ -268,6 +268,19 @@ class NotificationService {
   static void _onNotificationResponse(NotificationResponse response) {
     AppLogger.debug('Notifikasi disentuh: id=${response.id}', name: 'Notif');
     _instance.handlePayload(response.payload);
+  }
+
+  /// Hash FNV-1a 32-bit — stabil antar proses & versi Dart.
+  ///
+  /// `String.hashCode` di Dart hanya stabil dalam satu proses, jadi ID
+  /// notifikasi bisa berubah setelah aplikasi di-restart.
+  static int _stableHash(String value) {
+    var hash = 0x811c9dc5;
+    for (final unit in value.codeUnits) {
+      hash ^= unit;
+      hash = (hash * 0x01000193) & 0xFFFFFFFF;
+    }
+    return hash;
   }
 
   /// Teruskan payload ke pendengar (kalau ada).

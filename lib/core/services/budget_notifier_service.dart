@@ -143,6 +143,7 @@ class BudgetNotifierService {
       if (!_shouldNotify(key)) return;
 
       await _notificationService.showBudgetWarning(
+        categoryId: budget.categoryId,
         categoryName: categoryName,
         percentage: percentage,
         isOverBudget: true,
@@ -162,6 +163,7 @@ class BudgetNotifierService {
       if (!_shouldNotify(key)) return;
 
       await _notificationService.showBudgetWarning(
+        categoryId: budget.categoryId,
         categoryName: categoryName,
         percentage: percentage,
         isOverBudget: false,

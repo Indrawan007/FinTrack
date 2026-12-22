@@ -105,9 +105,6 @@ class FakeManageBudget implements ManageBudget {
   Future<void> deleteBudget(String id) async {
     deleteCalls++;
   }
-
-  @override
-  Future<void> archiveBudget(String id) async {}
 }
 
 void main() {

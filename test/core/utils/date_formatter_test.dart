@@ -42,10 +42,6 @@ void main() {
       expect(DateFormatter.formatShort(date), '15 Jan 2026');
     });
 
-    test('formatMedium memakai nama bulan lengkap', () {
-      expect(DateFormatter.formatMedium(date), '15 Januari 2026');
-    });
-
     test('formatMonthYear hanya bulan dan tahun', () {
       expect(DateFormatter.formatMonthYear(date), 'Januari 2026');
     });

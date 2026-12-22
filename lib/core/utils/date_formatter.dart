@@ -15,7 +15,6 @@ abstract class DateFormatter {
   // anggaran di dalam `build()`.
   static final DateFormat _full = DateFormat('EEEE, d MMMM yyyy', 'id_ID');
   static final DateFormat _short = DateFormat('d MMM yyyy', 'id_ID');
-  static final DateFormat _medium = DateFormat('d MMMM yyyy', 'id_ID');
   static final DateFormat _monthYear = DateFormat('MMMM yyyy', 'id_ID');
   static final DateFormat _numeric = DateFormat('dd/MM/yyyy');
 
@@ -24,9 +23,6 @@ abstract class DateFormatter {
 
   /// "15 Jan 2024"
   static String formatShort(DateTime date) => _short.format(date);
-
-  /// "15 Januari 2024"
-  static String formatMedium(DateTime date) => _medium.format(date);
 
   /// "Januari 2024"
   static String formatMonthYear(DateTime date) => _monthYear.format(date);

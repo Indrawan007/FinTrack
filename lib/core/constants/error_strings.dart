@@ -29,6 +29,7 @@ abstract class ErrorStrings {
   static const String budgetLimitMustBePositive =
       'Limit anggaran harus lebih dari 0';
   static const String categoryNameRequired = 'Nama kategori tidak boleh kosong';
+  static const String categoryNameDuplicate = 'Nama kategori sudah dipakai';
   static const String endDateBeforeStartDate =
       'Tanggal akhir harus setelah tanggal mulai';
   static const String categoryRequiredForNewBudget =

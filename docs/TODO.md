@@ -630,6 +630,26 @@ Rincian: **[`docs/AUDIT-2026-12-22.md`](AUDIT-2026-12-22.md)** (19 temuan:
 - [x] **E18 (P3) — checklist perangkat** bagian 3 ditulis ulang untuk rollback
       journal (bukan WAL), plus langkah menguji pembersihan `-journal` palsu.
       — 2026-12-22
-- [ ] **E8, E9, E10, E13, E15–E17, E19** — sengaja belum dikerjakan; alasan per
-      temuan ada di `docs/AUDIT-2026-12-22.md` bagian "Catatan temuan yang
-      belum dikerjakan".
+- [x] **E15 (P3) — migrasi tidak membuang data.** `_moveAside` mengembalikan
+      nama tabel cadangan; kalau `budgets_migrasi_gagal` sudah terpakai, tabel
+      lama dipindah ke `budgets_migrasi_gagal_<epoch>`, dan `DROP` hanya dipakai
+      sebagai jalan terakhir (dicatat di log). — 2026-12-22
+- [x] **E19 (P3) — seed kategori tidak menahan splash.** Dipindah ke
+      `seedDefaultCategories()` setelah `runApp`; `CategoryCubit` menyegarkan
+      diri lewat `DataChangeNotifier`. — 2026-12-22
+- [x] **E16 (P3) — satu query total.** `TransactionRepository.getTotals`
+      menghitung pemasukan+pengeluaran sekaligus untuk daftar transaksi.
+      — 2026-12-22
+- [x] **E17 (P3) — ID notifikasi stabil.** Hash FNV-1a dari `categoryId`.
+      — 2026-12-22
+- [x] **E13 (P3) — API mati dibuang** (`cancel`/`cancelAll`, `formatMedium`,
+      `DataChangeNotifier.dispose`, pembungkus `archiveBudget`).
+      `DateRange.daily` ternyata masih dipakai → dipertahankan. — 2026-12-22
+- [x] **E10 (P2) — nama kategori unik.** `ManageCategory.add/update` menolak
+      duplikat (case-insensitive) dan cubit menampilkan pesan validasinya.
+      — 2026-12-22
+- [x] **E9 (P2) — sebagian:** periode ekspor dipilih user
+      (`ExportPeriodDialog`) dan jumlah baris dibatasi 5.000. Pembuatan dokumen
+      masih di main isolate (lihat audit). — 2026-12-22
+- [ ] **E8 (P2)** — menunggu `fl_chart`/`flutter_slidable` mendukung
+      `material_ui`; alasan lengkap di `docs/AUDIT-2026-12-22.md`.

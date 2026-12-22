@@ -186,21 +186,13 @@ void main() {
     });
   });
 
-  group('deleteBudget & archiveBudget', () {
+  group('deleteBudget', () {
     test('meneruskan penghapusan ke repository', () async {
       when(() => budgetRepo.deleteBudget('budget-1')).thenAnswer((_) async {});
 
       await manageBudget.deleteBudget('budget-1');
 
       verify(() => budgetRepo.deleteBudget('budget-1')).called(1);
-    });
-
-    test('meneruskan pengarsipan ke repository', () async {
-      when(() => budgetRepo.archiveBudget('budget-1')).thenAnswer((_) async {});
-
-      await manageBudget.archiveBudget('budget-1');
-
-      verify(() => budgetRepo.archiveBudget('budget-1')).called(1);
     });
   });
 

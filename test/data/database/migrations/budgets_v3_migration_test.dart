@@ -159,6 +159,53 @@ void main() {
     );
   });
 
+  test('migrasi gagal dengan cadangan lama tidak membuang data v2', () async {
+    // Kasus terburuk audit E15: nama cadangan sudah dipakai (rename pertama
+    // gagal) DAN penyalinan data gagal. Dulu tabel v2 langsung di-DROP,
+    // sehingga satu-satunya salinan data user hilang.
+    await db.execute(
+      'CREATE TABLE ${BudgetsV3Migration.backupTable} '
+      '(id TEXT, category_id TEXT, limit_amount INTEGER, month INTEGER, '
+      'year INTEGER, created_at TEXT)',
+    );
+    await db.insert(BudgetsV3Migration.backupTable, {
+      'id': 'lama',
+      'category_id': 'cat-food',
+      'limit_amount': 100000,
+      'month': 4,
+      'year': 2024,
+    });
+    await db.execute(_legacyBudgetsTable);
+    await db.insert('budgets', {
+      'id': 'b1',
+      'category_id': 'cat-food',
+      // CHECK(limit_amount > 0) di tabel v3 menggagalkan penyalinan.
+      'limit_amount': -5000,
+      'month': 5,
+      'year': 2024,
+      'created_at': '2024-05-01T07:00:00.000',
+    });
+
+    await BudgetsV3Migration.run(db);
+
+    // Aplikasi tetap terbuka dengan tabel v3 kosong…
+    expect(await columnsOf(db, 'budgets'), contains('start_date'));
+    expect(await db.query('budgets'), isEmpty);
+    // …cadangan lama tidak tersentuh…
+    final backup = await db.query(BudgetsV3Migration.backupTable);
+    expect(backup.single['id'], 'lama');
+    // …dan data v2 diselamatkan di cadangan bercap waktu, bukan dibuang.
+    final tables = await db.rawQuery(
+      "SELECT name FROM sqlite_master WHERE type='table' "
+      "AND name LIKE '${BudgetsV3Migration.backupTable}_%'",
+    );
+    expect(tables, hasLength(1));
+
+    final rescued = await db.query(tables.single['name'] as String);
+    expect(rescued.single['id'], 'b1');
+    expect(rescued.single['month'], 5);
+  });
+
   test('cadangan dari percobaan sebelumnya tidak menimpa alur', () async {
     // Simulasi migrasi gagal sebelumnya: cadangan sudah ada, tabel v2 masih
     // utuh karena belum pernah diproses.

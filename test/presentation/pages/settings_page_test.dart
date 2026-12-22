@@ -6,6 +6,7 @@ import 'package:fintrack/core/di/injection.dart';
 import 'package:fintrack/core/services/backup_service.dart';
 import 'package:fintrack/core/services/export_service.dart';
 import 'package:fintrack/core/services/preference_service.dart';
+import 'package:fintrack/core/utils/date_formatter.dart';
 import 'package:fintrack/domain/entities/transaction_entity.dart';
 import 'package:fintrack/domain/entities/transaction_page.dart';
 import 'package:fintrack/domain/usecases/get_summary.dart';
@@ -74,7 +75,25 @@ class _SpyBackupService extends BackupService {
   }
 }
 
+/// Transaksi contoh untuk mengisi daftar ekspor.
+TransactionEntity transaction({required String id}) {
+  return TransactionEntity(
+    id: id,
+    amount: 10000,
+    type: TransactionType.expense,
+    categoryId: 'cat-food',
+    categoryName: 'Makanan',
+    note: '',
+    date: DateTime(2026, 6, 1),
+    createdAt: DateTime(2026, 6, 1),
+  );
+}
+
 class _FakeGetTransactions implements GetTransactions {
+  _FakeGetTransactions({this.transactions = const []});
+
+  final List<TransactionEntity> transactions;
+
   @override
   Future<TransactionPage> call({
     DateTime? startDate,
@@ -83,7 +102,7 @@ class _FakeGetTransactions implements GetTransactions {
     int? limit,
     int? offset,
   }) async {
-    return const TransactionPage(transactions: []);
+    return TransactionPage(transactions: transactions);
   }
 }
 
@@ -174,25 +193,93 @@ void main() {
     expect(prefs.getInt('theme_mode'), 2);
   });
 
-  testWidgets('menekan Ekspor PDF memanggil ExportService', (tester) async {
+  testWidgets('menekan Ekspor PDF meminta periode lalu memanggil ExportService',
+      (tester) async {
     await pumpPage(tester);
 
     await tester.tap(find.text(AppStrings.exportPdf));
     await tester.pumpAndSettle();
 
+    // Audit E9: user memilih bulan lebih dulu, tidak lagi dipaku ke bulan ini.
+    expect(find.text(AppStrings.exportPeriodTitle), findsOneWidget);
+
+    await tester.tap(find.text(AppStrings.export));
+    await tester.pumpAndSettle();
+
     expect(exportService.calls, ['pdf']);
     expect(exportService.lastSummary, isNotNull);
     expect(exportService.lastTransactions, isEmpty);
-    expect(exportService.lastPeriod, isNotEmpty);
+    expect(
+      exportService.lastPeriod,
+      DateFormatter.formatMonthYear(DateTime.now()),
+    );
   });
 
-  testWidgets('menekan Ekspor Excel memanggil ExportService', (tester) async {
+  testWidgets('Ekspor Excel memakai bulan yang dipilih user', (tester) async {
     await pumpPage(tester);
 
     await tester.tap(find.text(AppStrings.exportExcel));
     await tester.pumpAndSettle();
 
+    // Buka dropdown lalu pilih bulan sebelumnya (bulan pertama = bulan ini).
+    final now = DateTime.now();
+    final previousMonth = DateTime(now.year, now.month - 1);
+    await tester.tap(find.byType(DropdownButton<DateTime>));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.text(DateFormatter.formatMonthYear(previousMonth)).last,
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text(AppStrings.export));
+    await tester.pumpAndSettle();
+
     expect(exportService.calls, ['excel']);
+    expect(
+      exportService.lastPeriod,
+      DateFormatter.formatMonthYear(previousMonth),
+    );
+  });
+
+  testWidgets('membatalkan dialog periode tidak mengekspor apa pun',
+      (tester) async {
+    await pumpPage(tester);
+
+    await tester.tap(find.text(AppStrings.exportPdf));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(AppStrings.cancel));
+    await tester.pumpAndSettle();
+
+    expect(exportService.calls, isEmpty);
+  });
+
+  testWidgets('data melebihi batas baris tidak diekspor', (tester) async {
+    final many = List<TransactionEntity>.generate(
+      ExportService.maxTransactions + 1,
+      (index) => transaction(id: 't$index'),
+    );
+    sl.unregister<GetTransactions>();
+    sl.registerSingleton<GetTransactions>(
+      _FakeGetTransactions(transactions: many),
+    );
+
+    await pumpPage(tester);
+
+    await tester.tap(find.text(AppStrings.exportPdf));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(AppStrings.export));
+    await tester.pumpAndSettle();
+
+    expect(exportService.calls, isEmpty);
+    expect(
+      find.text(
+        AppStrings.exportTooManyRows(
+          many.length,
+          ExportService.maxTransactions,
+        ),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('backup menampilkan hasil dari BackupService', (tester) async {

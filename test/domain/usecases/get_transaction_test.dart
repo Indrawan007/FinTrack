@@ -1,11 +1,16 @@
 import 'package:fintrack/core/constants/app_enums.dart';
 import 'package:fintrack/domain/entities/transaction_entity.dart';
+import 'package:fintrack/domain/entities/transaction_totals.dart';
 import 'package:fintrack/domain/repositories/transaction_repository.dart';
 import 'package:fintrack/domain/usecases/get_transaction.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 class MockTransactionRepository extends Mock implements TransactionRepository {}
+
+/// Total untuk stub `getTotals` — dipakai agar baris stub tetap pendek.
+TransactionTotals totals({int income = 0, int expense = 0}) =>
+    TransactionTotals(income: income, expense: expense);
 
 TransactionEntity transaction(String id, int amount) {
   return TransactionEntity(
@@ -49,10 +54,8 @@ void main() {
             transaction('3', 300),
           ]);
 
-      when(() => repository.getTotalIncome(startDate: start, endDate: end))
-          .thenAnswer((_) async => 500);
-      when(() => repository.getTotalExpense(startDate: start, endDate: end))
-          .thenAnswer((_) async => 200);
+      when(() => repository.getTotals(startDate: start, endDate: end))
+          .thenAnswer((_) async => totals(income: 500, expense: 200));
 
       final page = await getTransactions(
         startDate: start,
@@ -66,6 +69,14 @@ void main() {
       expect(page.totalIncome, 500);
       expect(page.totalExpense, 200);
       expect(page.balance, 300);
+
+      // Satu query agregat, bukan dua (audit E16).
+      verify(() => repository.getTotals(startDate: start, endDate: end))
+          .called(1);
+      verifyNever(() => repository.getTotalIncome(
+            startDate: start,
+            endDate: end,
+          ));
 
       verify(
         () => repository.getTransactions(
@@ -89,10 +100,8 @@ void main() {
         ),
       ).thenAnswer((_) async => [transaction('1', 100)]);
 
-      when(() => repository.getTotalIncome(startDate: start, endDate: end))
-          .thenAnswer((_) async => 100);
-      when(() => repository.getTotalExpense(startDate: start, endDate: end))
-          .thenAnswer((_) async => 0);
+      when(() => repository.getTotals(startDate: start, endDate: end))
+          .thenAnswer((_) async => totals(income: 100));
 
       final page = await getTransactions(startDate: start, endDate: end);
 
@@ -114,10 +123,8 @@ void main() {
             transaction('2', 200),
           ]);
 
-      when(() => repository.getTotalIncome(startDate: start, endDate: end))
-          .thenAnswer((_) async => 300);
-      when(() => repository.getTotalExpense(startDate: start, endDate: end))
-          .thenAnswer((_) async => 0);
+      when(() => repository.getTotals(startDate: start, endDate: end))
+          .thenAnswer((_) async => totals(income: 300));
 
       final page = await getTransactions(
         startDate: start,
@@ -144,8 +151,8 @@ void main() {
 
       expect(page.transactions, hasLength(1));
       // Total 0 sekaligus membuktikan query agregasi tidak dipanggil:
-      // tidak ada stub untuk getTotalIncome/Expense, jadi pemanggilan
-      // akan melempar MissingStubError.
+      // tidak ada stub untuk getTotals, jadi pemanggilan akan melempar
+      // MissingStubError.
       expect(page.totalIncome, 0);
       expect(page.totalExpense, 0);
     });

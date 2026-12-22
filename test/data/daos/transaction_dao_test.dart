@@ -164,6 +164,47 @@ void main() {
     expect(total, 0);
   });
 
+  test('getTotals menjumlah income & expense dalam satu panggilan', () async {
+    await CategoryDao(AppDatabase()).insert(
+      sampleCategory(id: 'cat-salary', name: 'Gaji', type: 'income'),
+    );
+    await dao.insert(
+      sampleTransaction(id: 'a', amount: 15000, date: '2024-05-02T08:00:00'),
+    );
+    await dao.insert(
+      sampleTransaction(
+        id: 'b',
+        amount: 900000,
+        type: 'income',
+        categoryId: 'cat-salary',
+        date: '2024-05-03T08:00:00',
+      ),
+    );
+    // Di luar rentang: tidak boleh ikut terhitung.
+    await dao.insert(
+      sampleTransaction(id: 'c', amount: 7000, date: '2024-06-01T08:00:00'),
+    );
+
+    final totals = await dao.getTotals(
+      startDate: '2024-05-01T00:00:00',
+      endDate: '2024-05-31T23:59:59',
+    );
+
+    expect(totals.expense, 15000);
+    expect(totals.income, 900000);
+    expect(totals.balance, 885000);
+  });
+
+  test('getTotals mengembalikan nol saat rentang kosong', () async {
+    final totals = await dao.getTotals(
+      startDate: '2024-01-01T00:00:00',
+      endDate: '2024-01-31T23:59:59',
+    );
+
+    expect(totals.income, 0);
+    expect(totals.expense, 0);
+  });
+
   test('getTotalsByCategory mengelompokkan income & expense', () async {
     await CategoryDao(AppDatabase()).insert(
       sampleCategory(id: 'cat-salary', name: 'Gaji', type: 'income'),

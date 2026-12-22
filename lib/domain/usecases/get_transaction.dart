@@ -58,12 +58,12 @@ class GetTransactions {
     var totalExpense = 0;
 
     if (startDate != null && endDate != null) {
-      final totals = await Future.wait([
-        _repository.getTotalIncome(startDate: startDate, endDate: endDate),
-        _repository.getTotalExpense(startDate: startDate, endDate: endDate),
-      ]);
-      totalIncome = totals[0];
-      totalExpense = totals[1];
+      final totals = await _repository.getTotals(
+        startDate: startDate,
+        endDate: endDate,
+      );
+      totalIncome = totals.income;
+      totalExpense = totals.expense;
     }
 
     return TransactionPage(

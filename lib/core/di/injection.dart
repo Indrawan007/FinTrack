@@ -1,6 +1,8 @@
 import 'package:fintrack/core/services/backup_service.dart';
+import 'package:fintrack/core/services/data_change_notifier.dart';
 import 'package:fintrack/core/services/export_service.dart';
 import 'package:fintrack/core/services/preference_service.dart';
+import 'package:fintrack/core/utils/app_logger.dart';
 import 'package:fintrack/data/database/app_database.dart';
 import 'package:fintrack/data/database/daos/budget_dao.dart';
 import 'package:fintrack/data/database/daos/category_dao.dart';
@@ -115,8 +117,28 @@ Future<void> initDependencies() async {
   sl.registerLazySingleton<BudgetNotifierService>(
     () => BudgetNotifierService(),
   );
+}
 
-  // ===== Seed Default Data =====
-  final manageCategory = sl<ManageCategory>();
-  await manageCategory.insertDefaults();
+/// Isi kategori bawaan setelah UI tampil.
+///
+/// Dipisah dari [initDependencies] karena menulis ke database: 13 kategori
+/// seharusnya tidak menahan splash di setiap cold start. `main` memanggilnya
+/// tanpa `await` setelah `runApp`, dan karena `CategoryCubit` mendengarkan
+/// [DataChangeNotifier], daftar kategori di layar menyegarkan diri sendiri
+/// begitu seed selesai.
+///
+/// Aman dipanggil berkali-kali: `insertDefaultCategories` berhenti lebih awal
+/// kalau tabel kategori sudah terisi.
+Future<void> seedDefaultCategories() async {
+  try {
+    await sl<ManageCategory>().insertDefaults();
+    DataChangeNotifier().notify(DataChangeType.categoryChanged);
+  } catch (e, stackTrace) {
+    AppLogger.error(
+      'Gagal mengisi kategori bawaan',
+      error: e,
+      stackTrace: stackTrace,
+      name: 'DI',
+    );
+  }
 }

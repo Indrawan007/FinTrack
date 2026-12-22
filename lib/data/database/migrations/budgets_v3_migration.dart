@@ -21,6 +21,11 @@ abstract class BudgetsV3Migration {
 
   /// Jalankan migrasi; aman dipanggil kalau tabel sudah v3.
   static Future<void> run(Database db) async {
+    // Nama tabel cadangan data v2 (diisi di langkah 5). Dibutuhkan di `catch`
+    // untuk membedakan "tabel budgets masih data lama" dari "salinan setengah
+    // jadi".
+    String? backup;
+
     try {
       // ═══ 1. Cek apakah tabel budgets ada ═══
       final tables = await db.rawQuery(
@@ -58,7 +63,7 @@ abstract class BudgetsV3Migration {
       await _dropIndexes(db);
 
       // ═══ 5. Tabel lama disingkirkan, bukan di-drop ═══
-      final movedAside = await _moveAside(db);
+      backup = await _moveAside(db);
 
       // ═══ 6. Tabel baru dengan schema v3 ═══
       await DatabaseSchema.createBudgetsTableV3(db);
@@ -89,13 +94,14 @@ abstract class BudgetsV3Migration {
       await _createIndexes(db);
 
       // ═══ 9. Cadangan buatan langkah 5 tidak diperlukan lagi ═══
-      if (movedAside) {
-        await db.execute('DROP TABLE IF EXISTS $backupTable');
+      if (backup != null) {
+        await db.execute('DROP TABLE IF EXISTS $backup');
       }
     } catch (e, stackTrace) {
       // Migrasi gagal: catat penyebabnya, lalu siapkan tabel baru agar app
-      // tetap bisa dibuka. Data lama tetap ada di `budgets_migrasi_gagal`
-      // (langkah 5) sehingga masih bisa diselamatkan manual.
+      // tetap bisa dibuka. Data lama sudah disingkirkan di langkah 5 —
+      // `budgets_migrasi_gagal` atau nama bercap waktu — sehingga masih bisa
+      // diselamatkan manual.
       AppLogger.error(
         'Migrasi budgets ke v3 gagal, data lama disimpan sebagai '
         '$backupTable',
@@ -104,34 +110,67 @@ abstract class BudgetsV3Migration {
         name: 'Migration',
       );
 
-      await _recoverWithEmptyTable(db);
+      await _recoverWithEmptyTable(db, legacyBackup: backup);
     }
   }
 
-  /// Pindahkan tabel `budgets` lama ke [backupTable].
+  /// Pindahkan tabel `budgets` lama ke tabel cadangan.
   ///
-  /// Mengembalikan `true` bila tabel lama benar-benar menjadi cadangan.
+  /// Mengembalikan **nama** tabel cadangan yang dipakai, atau `null` bila tabel
+  /// lama tidak bisa dipindahkan sama sekali.
   ///
-  /// Kalau cadangan dari percobaan sebelumnya sudah ada, cadangan itu tidak
-  /// ditimpa maupun dihapus: hanya tabel lama yang dilepas (isinya sudah
-  /// dibaca ke memori sebelum langkah ini).
-  static Future<bool> _moveAside(Database db) async {
+  /// Cadangan dari percobaan sebelumnya tidak pernah ditimpa maupun dihapus:
+  /// kalau [backupTable] sudah terpakai, tabel lama dipindahkan ke nama
+  /// bercap waktu (`budgets_migrasi_gagal_<epoch>`). Dulu fungsi ini menjawab
+  /// `false` setelah **membuang** tabel lama, sehingga data v2 user hilang
+  /// persis pada kasus "cadangan lama sudah ada" — bertentangan dengan janji
+  /// docstring migrasi ini.
+  static Future<String?> _moveAside(Database db) async {
     try {
       await db.execute('ALTER TABLE budgets RENAME TO $backupTable');
-      return true;
+      return backupTable;
     } catch (_) {
-      await db.execute('DROP TABLE IF EXISTS budgets');
-      return false;
+      // Cadangan lama ada (atau nama lain tidak bisa dipakai): tetap
+      // singkirkan tabel lama dengan nama unik, jangan di-drop.
+      final suffix = DateTime.now().millisecondsSinceEpoch;
+      final fallback = '${backupTable}_$suffix';
+      try {
+        await db.execute('ALTER TABLE budgets RENAME TO $fallback');
+        return fallback;
+      } catch (_) {
+        return null;
+      }
     }
   }
 
   /// Bangun tabel v3 yang bersih setelah migrasi gagal.
   ///
   /// Baris hasil salinan yang setengah jadi dibuang supaya aplikasi tidak
-  /// membaca data yang tidak lengkap.
-  static Future<void> _recoverWithEmptyTable(Database db) async {
+  /// membaca data yang tidak lengkap. Tabel berisi data **lama** hanya dibuang
+  /// sebagai jalan terakhir — didahulukan menyimpannya sebagai cadangan.
+  ///
+  /// [legacyBackup] adalah nama tabel cadangan hasil langkah 5: kalau sudah
+  /// ada, tabel `budgets` yang tersisa pasti salinan setengah jadi.
+  static Future<void> _recoverWithEmptyTable(
+    Database db, {
+    required String? legacyBackup,
+  }) async {
     await _dropIndexes(db);
-    await db.execute('DROP TABLE IF EXISTS budgets');
+
+    if (legacyBackup != null) {
+      await db.execute('DROP TABLE IF EXISTS budgets');
+    } else {
+      final rescued = await _moveAside(db);
+      if (rescued == null) {
+        AppLogger.error(
+          'Tabel budgets lama tidak bisa dipindahkan ke tabel cadangan; '
+          'terpaksa dibuang agar aplikasi tetap bisa dibuka',
+          name: 'Migration',
+        );
+        await db.execute('DROP TABLE IF EXISTS budgets');
+      }
+    }
+
     await DatabaseSchema.createBudgetsTableV3(db);
     await _createIndexes(db);
   }

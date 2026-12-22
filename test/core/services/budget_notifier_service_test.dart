@@ -17,22 +17,40 @@ class _FakeManageBudget implements ManageBudget {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// Satu peringatan anggaran yang diminta `BudgetNotifierService`.
+class _Warning {
+  const _Warning({
+    required this.categoryId,
+    required this.categoryName,
+    required this.percentage,
+    required this.isOverBudget,
+  });
+
+  final String categoryId;
+  final String categoryName;
+  final double percentage;
+  final bool isOverBudget;
+}
+
 /// Fake notifikasi: mencatat panggilan tanpa menyentuh platform channel.
 class _FakeNotificationService implements NotificationService {
-  final List<({String categoryName, double percentage, bool isOverBudget})>
-      warnings = [];
+  final List<_Warning> warnings = [];
 
   @override
   Future<void> showBudgetWarning({
+    required String categoryId,
     required String categoryName,
     required double percentage,
     required bool isOverBudget,
   }) async {
-    warnings.add((
-      categoryName: categoryName,
-      percentage: percentage,
-      isOverBudget: isOverBudget,
-    ));
+    warnings.add(
+      _Warning(
+        categoryId: categoryId,
+        categoryName: categoryName,
+        percentage: percentage,
+        isOverBudget: isOverBudget,
+      ),
+    );
   }
 
   @override
@@ -94,6 +112,7 @@ void main() {
     await BudgetNotifierService().checkAllBudgets();
 
     expect(notificationService.warnings, hasLength(1));
+    expect(notificationService.warnings.single.categoryId, 'cat-1');
     expect(notificationService.warnings.single.categoryName, 'Makanan');
     expect(notificationService.warnings.single.isOverBudget, isTrue);
     expect(notificationService.warnings.single.percentage, closeTo(120, 0.01));

@@ -72,7 +72,7 @@ class CategoryCubit extends Cubit<CategoryState> {
         name: 'CategoryCubit',
       );
       if (isClosed) return;
-      emit(const CategoryError(ErrorStrings.addCategory));
+      emit(CategoryError(_messageFor(e, ErrorStrings.addCategory)));
     }
   }
 
@@ -91,6 +91,13 @@ class CategoryCubit extends Cubit<CategoryState> {
       if (isClosed) return;
       emit(const CategoryError(ErrorStrings.deleteCategory));
     }
+  }
+
+  /// Pesan validasi dari usecase ([ArgumentError]) lebih berguna bagi user
+  /// daripada pesan generik "gagal menyimpan kategori".
+  String _messageFor(Object error, String fallback) {
+    if (error is ArgumentError) return error.message.toString();
+    return fallback;
   }
 
   @override

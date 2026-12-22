@@ -71,6 +71,17 @@ class TransactionRepositoryImpl implements TransactionRepository {
   }
 
   @override
+  Future<TransactionTotals> getTotals({
+    required DateTime startDate,
+    required DateTime endDate,
+  }) {
+    return _dao.getTotals(
+      startDate: startDate.toIso8601String(),
+      endDate: endDate.toIso8601String(),
+    );
+  }
+
+  @override
   Future<int> getTotalExpense({
     required DateTime startDate,
     required DateTime endDate,

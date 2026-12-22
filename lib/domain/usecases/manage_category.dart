@@ -19,19 +19,45 @@ class ManageCategory {
   }
 
   /// Menambahkan kategori baru.
-  Future<void> add(CategoryEntity category) {
-    if (category.name.trim().isEmpty) {
-      throw ArgumentError(ErrorStrings.categoryNameRequired);
-    }
+  ///
+  /// Nama wajib unik (tanpa peduli huruf besar/kecil), karena ringkasan per
+  /// kategori dikunci dengan nama: dua kategori bernama sama membuat
+  /// pengeluarannya tergabung dalam satu potongan grafik (audit E10).
+  Future<void> add(CategoryEntity category) async {
+    final name = _validatedName(category);
+    await _ensureNameAvailable(name);
     return _repository.addCategory(category);
   }
 
   /// Memperbarui kategori.
-  Future<void> update(CategoryEntity category) {
-    if (category.name.trim().isEmpty) {
+  Future<void> update(CategoryEntity category) async {
+    final name = _validatedName(category);
+    await _ensureNameAvailable(name, exceptId: category.id);
+    return _repository.updateCategory(category);
+  }
+
+  /// Nama yang sudah di-trim, atau [ArgumentError] bila kosong.
+  String _validatedName(CategoryEntity category) {
+    final name = category.name.trim();
+    if (name.isEmpty) {
       throw ArgumentError(ErrorStrings.categoryNameRequired);
     }
-    return _repository.updateCategory(category);
+    return name;
+  }
+
+  /// Pastikan [name] belum dipakai kategori lain (selain [exceptId]).
+  Future<void> _ensureNameAvailable(String name, {String? exceptId}) async {
+    final existing = await _repository.getCategories();
+    final normalized = name.toLowerCase();
+
+    final isDuplicate = existing.any(
+      (category) =>
+          category.id != exceptId &&
+          category.name.trim().toLowerCase() == normalized,
+    );
+    if (isDuplicate) {
+      throw ArgumentError(ErrorStrings.categoryNameDuplicate);
+    }
   }
 
   /// Menghapus kategori berdasarkan [id].

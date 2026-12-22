@@ -425,6 +425,24 @@ Temuan audit yang paling berdampak sudah dikerjakan (rincian:
       atau hilang saat `created_at` sama. — 2026-12-22
 - [x] **E14 — `DateFormatter`** menyimpan `DateFormat` per pola sebagai
       `static final`. — 2026-12-22
+- [x] **E9 — ekspor:** periode dipilih user (24 bulan terakhir) dan jumlah
+      baris dibatasi 5.000 dengan pesan jelas; pembuatan dokumen masih di main
+      isolate (dicatat sebagai pekerjaan lanjutan). — 2026-12-22
+- [x] **E10 — nama kategori unik:** `ManageCategory` menolak duplikat
+      (tanpa peduli huruf besar/kecil) sehingga ringkasan per kategori tidak
+      lagi menggabungkan dua kategori berbeda. — 2026-12-22
+- [x] **E13 — API mati dibuang:** `cancel`/`cancelAll`, `formatMedium`,
+      `DataChangeNotifier.dispose`, pembungkus `archiveBudget`.
+      — 2026-12-22
+- [x] **E15 — migrasi `budgets` tidak membuang data:** tabel lama selalu
+      disingkirkan sebagai cadangan (nama bercap waktu bila perlu), `DROP`
+      hanya jalan terakhir. — 2026-12-22
+- [x] **E16 — satu query total** untuk daftar transaksi
+      (`TransactionRepository.getTotals`). — 2026-12-22
+- [x] **E17 — ID notifikasi anggaran** dari hash `categoryId` yang stabil, jadi
+      dua kategori bernama sama tidak saling menimpa. — 2026-12-22
+- [x] **E19 — seed kategori di belakang layar:** dijalankan setelah `runApp`,
+      splash tidak lagi menunggu 13 insert di setiap cold start. — 2026-12-22
 
 **Batch 6 — sisa P1 & C10:**
 

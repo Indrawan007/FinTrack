@@ -122,6 +122,35 @@ class TransactionDao {
     return (result.first['total'] as num).toInt();
   }
 
+  /// Total pemasukan **dan** pengeluaran dalam satu query.
+  ///
+  /// Dipakai daftar transaksi yang butuh keduanya: dua query `getTotal`
+  /// terpisah berarti dua kali menyusuri rentang tanggal yang sama.
+  Future<TransactionTotals> getTotals({
+    required String startDate,
+    required String endDate,
+  }) async {
+    final db = await _appDatabase.database;
+    final result = await db.rawQuery(
+      '''
+      SELECT
+        COALESCE(SUM(CASE WHEN type = 'income' THEN amount ELSE 0 END), 0)
+          AS income,
+        COALESCE(SUM(CASE WHEN type = 'expense' THEN amount ELSE 0 END), 0)
+          AS expense
+      FROM transactions
+      WHERE date >= ? AND date <= ?
+      ''',
+      [startDate, endDate],
+    );
+
+    final row = result.first;
+    return TransactionTotals(
+      income: (row['income'] as num).toInt(),
+      expense: (row['expense'] as num).toInt(),
+    );
+  }
+
   /// Total pemasukan & pengeluaran **per kategori** dalam rentang.
   ///
   /// Satu query untuk seluruh ringkasan: total income/expense dijumlahkan
