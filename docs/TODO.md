@@ -252,8 +252,8 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       mengakses field `TransactionState` setelah `is` pada field widget
       (field promotion tidak berlaku → diganti switch ekspresi). Warning:
       import `timezone/timezone.dart` tak terpakai + `_showInstant` mati
-      (keduanya dihapus). Sisa 0 error / 0 warning / 112 info, dan semua test
-      hijau. — 2026-12-21
+      (keduanya dihapus). Saat itu sisa 0 error / 0 warning / 112 info (kini
+      0/0/0), dan semua test hijau. — 2026-12-21
 - [x] **Test paginasi gagal**: `get_transaction_test` mem-*stub* `offset: 0`
       padahal usecase meneruskan `offset: null` bila pemanggil tidak memberi
       offset → `MissingStubError`. Stub disamakan dengan argumen sebenarnya.
@@ -268,7 +268,8 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       seluruh file diformat (165 file, 0 berubah). — 2026-12-21
 - [x] **Publikasikan coverage**: `flutter test --coverage` + ringkasan angka
       line coverage di halaman job + artifact `coverage-lcov` (7 hari).
-      Angka per 2026-12-21: **88,3% baris (3445/3902)** — naik dari 88,3%
+      Angka per 2026-12-21: **88,3% baris (3483/3944)** — naik dari 88,3%
+      (3445/3902), 88,3%
       (3440/3897), 88,2%
       (3460/3924 & 3440/3902), 87,9%
       (3433/3906), 86,8%
@@ -556,8 +557,22 @@ P2 kualitas, P3 polish, plus daftar bagian yang sudah baik). Ringkasnya:
       lewat `AppLimits` + validator `amountTooLarge`. Test: 11 kasus baru
       (`transaction_amount_field_test`, `confirm_dialog_test`,
       `date_formatter_test`, `app_limits_test`, notifier & sheet anggaran).
-- [ ] **P2 — sisa:** dokumen usang (C8), iOS vs Android — orientasi (C10),
-      Gradle wrapper tidak di-commit (C11).
+- [x] **P2 — selesai di Batch 5 (2026-12-21):** dokumen usang diperbarui
+      (angka test/coverage, status ikon adaptive, ukuran file, catatan
+      historis) dan `gradlew`/`gradlew.bat`/`gradle-wrapper.jar` tidak lagi
+      di-ignore (`android/.gitignore`) sehingga wrapper ikut ter-commit
+      seperti template Flutter. Catatan: dua file wrapper belum ada di
+      lingkungan ini (tanpa Flutter SDK) — akan muncul dan ter-commit pada
+      `flutter build`/`flutter pub get` pertama di mesin developer.
+- [x] **P3 — selesai di Batch 5 (2026-12-21):** D1 trade-off logging dicatat
+      di README (tanpa crash reporting, sadar & terdokumentasi); D2 halaman
+      Pengaturan punya `_isBusy` (tap ganda ekspor/backup diabaikan, snackbar
+      proses tidak lagi 2 detik); D3 nama file backup kini sampai detik; D4
+      folder backup sementara dipangkas ke 5 file terbaru; D5 hutang pin
+      `flutter_native_splash` vs `excel` dicatat di README; D6 kursor
+      `ThousandsSeparatorFormatter` dipertahankan. Test: 5 formatter +
+      1 pruning backup + 1 tap ganda pengaturan.
+- [ ] **P2 — sisa:** iOS vs Android — orientasi (C10).
 
 Catatan: `.github/workflows/diag.yml` bisa dipakai untuk membaca hasil
 `flutter analyze`/`flutter test` sebagai komentar commit — buat commit dengan

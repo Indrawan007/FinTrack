@@ -40,9 +40,33 @@ class ThousandsSeparatorFormatter extends TextInputFormatter {
     if (parsed == null) return oldValue;
 
     final formatted = format(parsed);
+
+    // Pertahankan posisi kursor berdasarkan **jumlah digit di kirinya**.
+    // Dulu kursor selalu dilempar ke akhir, jadi menyunting di tengah angka
+    // terasa melompat.
+    final cursorOffset = newValue.selection.isValid
+        ? newValue.selection.end.clamp(0, newValue.text.length)
+        : newValue.text.length;
+    final digitsBeforeCursor =
+        newValue.text.substring(0, cursorOffset).replaceAll('.', '').length;
+
+    var newOffset = formatted.length;
+    if (digitsBeforeCursor == 0) {
+      newOffset = 0;
+    } else if (digitsBeforeCursor < cleaned.length) {
+      var seen = 0;
+      for (var i = 0; i < formatted.length; i++) {
+        if (formatted[i] != '.') seen++;
+        if (seen == digitsBeforeCursor) {
+          newOffset = i + 1;
+          break;
+        }
+      }
+    }
+
     return TextEditingValue(
       text: formatted,
-      selection: TextSelection.collapsed(offset: formatted.length),
+      selection: TextSelection.collapsed(offset: newOffset),
     );
   }
 }

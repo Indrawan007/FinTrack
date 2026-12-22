@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fintrack/core/constants/app_enums.dart';
 import 'package:fintrack/core/constants/app_strings.dart';
 import 'package:fintrack/core/di/injection.dart';
@@ -53,9 +55,15 @@ class _SpyBackupService extends BackupService {
   int createCalls = 0;
   int restoreCalls = 0;
 
+  /// Bila diisi, `createBackup` ditahan sampai completer diselesaikan —
+  /// dipakai untuk menguji tap ganda saat proses masih berjalan.
+  Completer<void>? gate;
+
   @override
   Future<BackupResult> createBackup() async {
     createCalls++;
+    final pending = gate;
+    if (pending != null) await pending.future;
     return const BackupResult(success: true, message: 'Backup dibuat');
   }
 
@@ -194,6 +202,24 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(backupService.createCalls, 1);
+    expect(find.text('Backup dibuat'), findsOneWidget);
+  });
+
+  testWidgets('tap ganda saat backup berjalan hanya memicu satu proses',
+      (tester) async {
+    await pumpPage(tester);
+
+    backupService.gate = Completer<void>();
+
+    await tester.tap(find.text(AppStrings.backupData));
+    await tester.pump();
+    await tester.tap(find.text(AppStrings.backupData));
+    await tester.pump();
+
+    expect(backupService.createCalls, 1, reason: 'tap kedua harus diabaikan');
+
+    backupService.gate!.complete();
+    await tester.pumpAndSettle();
     expect(find.text('Backup dibuat'), findsOneWidget);
   });
 

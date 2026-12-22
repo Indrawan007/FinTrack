@@ -126,7 +126,7 @@ flutter_native_splash:
 # ============================================================
 
 flutter_launcher_icons:
-  # ✅ Path ke gambar utama
+  # Path ke gambar utama
   image_path: "assets/icon/app_icon.png"
 
   # ── Android ──

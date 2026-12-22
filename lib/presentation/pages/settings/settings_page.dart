@@ -23,8 +23,20 @@ import 'widgets/theme_toggle_card.dart';
 /// - 📊 Export ke Excel
 /// - 💾 Backup Database
 /// - 📂 Restore Database
-class SettingsPage extends StatelessWidget {
+///
+/// Ekspor/backup/restore berjalan lama, jadi halaman menyimpan status sibuk
+/// ([_isBusy]) dan mengabaikan ketukan berikutnya selama proses berjalan —
+/// dulu tap ganda bisa membuat dua file PDF atau dua backup sekaligus.
+class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
+
+  @override
+  State<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends State<SettingsPage> {
+  /// `true` selama ekspor/backup/restore berjalan.
+  bool _isBusy = false;
 
   @override
   Widget build(BuildContext context) {
@@ -49,7 +61,7 @@ class SettingsPage extends StatelessWidget {
             iconColor: AppColors.expense,
             title: AppStrings.exportPdf,
             subtitle: AppStrings.exportPdfSub,
-            onTap: () => _exportToPdf(context),
+            onTap: _exportToPdf,
           ),
           const SizedBox(height: 8),
           SettingCard(
@@ -57,7 +69,7 @@ class SettingsPage extends StatelessWidget {
             iconColor: AppColors.income,
             title: AppStrings.exportExcel,
             subtitle: AppStrings.exportExcelSub,
-            onTap: () => _exportToExcel(context),
+            onTap: _exportToExcel,
           ),
           const SizedBox(height: 24),
 
@@ -69,7 +81,7 @@ class SettingsPage extends StatelessWidget {
             iconColor: AppColors.primary,
             title: AppStrings.backupData,
             subtitle: AppStrings.backupDataSub,
-            onTap: () => _createBackup(context),
+            onTap: _createBackup,
           ),
           const SizedBox(height: 8),
           SettingCard(
@@ -77,7 +89,7 @@ class SettingsPage extends StatelessWidget {
             iconColor: AppColors.warning,
             title: AppStrings.restoreData,
             subtitle: AppStrings.restoreDataSub,
-            onTap: () => _restoreBackup(context),
+            onTap: _restoreBackup,
           ),
           const SizedBox(height: 24),
 
@@ -96,99 +108,124 @@ class SettingsPage extends StatelessWidget {
     );
   }
 
-  /// Export laporan ke PDF.
-  Future<void> _exportToPdf(BuildContext context) async {
-    _showLoadingSnackbar(context, AppStrings.preparingPdf);
+  /// Jalankan [action] sekali saja sambil menampilkan snackbar proses.
+  ///
+  /// Selama [action] berjalan, [_isBusy] `true` sehingga ketukan berikutnya
+  /// (dari kartu mana pun) diabaikan.
+  Future<void> _runExclusive({
+    required String loadingMessage,
+    required Future<void> Function() action,
+  }) async {
+    if (_isBusy) return;
+
+    setState(() => _isBusy = true);
+    _showLoadingSnackbar(loadingMessage);
 
     try {
-      final now = DateTime.now();
-      final start = now.startOfMonth;
-      final end = now.endOfMonth;
-
-      // `GetTransactions` mengembalikan halaman + total rentang; untuk
-      // ekspor kita pakai seluruh transaksi pada rentang ini.
-      final page = await sl<GetTransactions>()(
-        startDate: start,
-        endDate: end,
-      );
-
-      final summary = await sl<GetSummary>()(
-        startDate: start,
-        endDate: end,
-      );
-
-      await sl<ExportService>().exportToPdf(
-        transactions: page.transactions,
-        summary: summary,
-        period: DateFormatter.formatMonthYear(now),
-      );
-    } catch (e, stackTrace) {
-      AppLogger.error(
-        AppStrings.exportPdfFailed,
-        error: e,
-        stackTrace: stackTrace,
-        name: 'SettingsPage',
-      );
-      // Detail teknis sudah masuk AppLogger; user cukup pesan yang ramah.
-      if (context.mounted) {
-        _showErrorSnackbar(context, AppStrings.exportFailed);
-      }
+      await action();
+    } finally {
+      if (mounted) setState(() => _isBusy = false);
     }
+  }
+
+  /// Export laporan ke PDF.
+  Future<void> _exportToPdf() {
+    return _runExclusive(
+      loadingMessage: AppStrings.preparingPdf,
+      action: () async {
+        try {
+          final now = DateTime.now();
+          final start = now.startOfMonth;
+          final end = now.endOfMonth;
+
+          // `GetTransactions` mengembalikan halaman + total rentang; untuk
+          // ekspor kita pakai seluruh transaksi pada rentang ini.
+          final page = await sl<GetTransactions>()(
+            startDate: start,
+            endDate: end,
+          );
+
+          final summary = await sl<GetSummary>()(
+            startDate: start,
+            endDate: end,
+          );
+
+          await sl<ExportService>().exportToPdf(
+            transactions: page.transactions,
+            summary: summary,
+            period: DateFormatter.formatMonthYear(now),
+          );
+        } catch (e, stackTrace) {
+          AppLogger.error(
+            AppStrings.exportPdfFailed,
+            error: e,
+            stackTrace: stackTrace,
+            name: 'SettingsPage',
+          );
+          // Detail teknis sudah masuk AppLogger; user cukup pesan yang ramah.
+          if (!mounted) return;
+          _showErrorSnackbar(AppStrings.exportFailed);
+        }
+      },
+    );
   }
 
   /// Export data ke Excel.
-  Future<void> _exportToExcel(BuildContext context) async {
-    _showLoadingSnackbar(context, AppStrings.preparingExcel);
+  Future<void> _exportToExcel() {
+    return _runExclusive(
+      loadingMessage: AppStrings.preparingExcel,
+      action: () async {
+        try {
+          final now = DateTime.now();
+          final start = now.startOfMonth;
+          final end = now.endOfMonth;
 
-    try {
-      final now = DateTime.now();
-      final start = now.startOfMonth;
-      final end = now.endOfMonth;
+          final page = await sl<GetTransactions>()(
+            startDate: start,
+            endDate: end,
+          );
 
-      // `GetTransactions` mengembalikan halaman + total rentang; untuk
-      // ekspor kita pakai seluruh transaksi pada rentang ini.
-      final page = await sl<GetTransactions>()(
-        startDate: start,
-        endDate: end,
-      );
+          final summary = await sl<GetSummary>()(
+            startDate: start,
+            endDate: end,
+          );
 
-      final summary = await sl<GetSummary>()(
-        startDate: start,
-        endDate: end,
-      );
-
-      await sl<ExportService>().exportToExcel(
-        transactions: page.transactions,
-        summary: summary,
-        period: DateFormatter.formatMonthYear(now),
-      );
-    } catch (e, stackTrace) {
-      AppLogger.error(
-        AppStrings.exportExcelFailed,
-        error: e,
-        stackTrace: stackTrace,
-        name: 'SettingsPage',
-      );
-      // Detail teknis sudah masuk AppLogger; user cukup pesan yang ramah.
-      if (context.mounted) {
-        _showErrorSnackbar(context, AppStrings.exportFailed);
-      }
-    }
+          await sl<ExportService>().exportToExcel(
+            transactions: page.transactions,
+            summary: summary,
+            period: DateFormatter.formatMonthYear(now),
+          );
+        } catch (e, stackTrace) {
+          AppLogger.error(
+            AppStrings.exportExcelFailed,
+            error: e,
+            stackTrace: stackTrace,
+            name: 'SettingsPage',
+          );
+          if (!mounted) return;
+          _showErrorSnackbar(AppStrings.exportFailed);
+        }
+      },
+    );
   }
 
   /// Membuat backup database.
-  Future<void> _createBackup(BuildContext context) async {
-    _showLoadingSnackbar(context, AppStrings.creatingBackup);
+  Future<void> _createBackup() {
+    return _runExclusive(
+      loadingMessage: AppStrings.creatingBackup,
+      action: () async {
+        final result = await sl<BackupService>().createBackup();
 
-    final result = await sl<BackupService>().createBackup();
-
-    if (context.mounted) {
-      _showResultSnackbar(context, result.message, result.success);
-    }
+        if (!mounted) return;
+        _showResultSnackbar(result.message, result.success);
+      },
+    );
   }
 
   /// Restore database dari backup.
-  Future<void> _restoreBackup(BuildContext context) async {
+  Future<void> _restoreBackup() async {
+    if (_isBusy) return;
+
     // Konfirmasi sebelum restore
     final confirmed = await ConfirmDialog.show(
       context,
@@ -198,24 +235,25 @@ class SettingsPage extends StatelessWidget {
       cancelText: AppStrings.cancel,
     );
 
-    if (!confirmed) return;
-    if (!context.mounted) return;
+    if (!confirmed || !mounted) return;
 
-    _showLoadingSnackbar(context, AppStrings.restoringData);
+    await _runExclusive(
+      loadingMessage: AppStrings.restoringData,
+      action: () async {
+        final result = await sl<BackupService>().restoreBackup();
 
-    final result = await sl<BackupService>().restoreBackup();
+        if (!mounted) return;
+        _showResultSnackbar(result.message, result.success);
 
-    if (context.mounted) {
-      _showResultSnackbar(context, result.message, result.success);
-
-      // Jika berhasil, minta user restart
-      if (result.success) {
-        _showRestartDialog(context);
-      }
-    }
+        // Jika berhasil, minta user restart
+        if (result.success) {
+          _showRestartDialog();
+        }
+      },
+    );
   }
 
-  void _showLoadingSnackbar(BuildContext context, String message) {
+  void _showLoadingSnackbar(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Row(
@@ -233,13 +271,17 @@ class SettingsPage extends StatelessWidget {
           ],
         ),
         behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 2),
+        // Proses bisa lebih lama dari snackbar biasa; snackbar ini ditutup
+        // sendiri saat hasilnya tampil (`hideCurrentSnackBar`).
+        duration: const Duration(minutes: 1),
       ),
     );
   }
 
-  void _showResultSnackbar(BuildContext context, String message, bool success) {
-    ScaffoldMessenger.of(context).showSnackBar(
+  void _showResultSnackbar(String message, bool success) {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
       SnackBar(
         content: Text(message),
         backgroundColor: success ? AppColors.income : AppColors.expense,
@@ -248,8 +290,10 @@ class SettingsPage extends StatelessWidget {
     );
   }
 
-  void _showErrorSnackbar(BuildContext context, String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
+  void _showErrorSnackbar(String message) {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
       SnackBar(
         content: Text(message),
         backgroundColor: AppColors.expense,
@@ -258,7 +302,7 @@ class SettingsPage extends StatelessWidget {
     );
   }
 
-  void _showRestartDialog(BuildContext context) {
+  void _showRestartDialog() {
     showDialog(
       context: context,
       barrierDismissible: false,

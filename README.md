@@ -294,6 +294,14 @@ AppLogger.debug('memuat transaksi');            // hanya di debug mode
 AppLogger.error('gagal simpan', error: e);      // tetap tercatat di release
 ```
 
+**Trade-off yang disadari:** log hanya masuk ke `developer.log` (logcat) —
+tidak ada crash reporting atau penyimpanan log ke file. Untuk aplikasi
+keuangan offline ini, data tidak boleh keluar perangkat tanpa izin user, jadi
+tidak ada SDK analitik/crash yang dikirim ke jaringan. Konsekuensinya, error
+yang terjadi di HP user hanya bisa ditelusuri bila user mengambil logcat
+sendiri; bila suatu saat butuh diagnosa lapangan, tambahkan penulisan log ke
+`getApplicationSupportDirectory()` (tetap lokal, tanpa jaringan).
+
 ## CI
 
 `.github/workflows/ci.yml` punya dua job pada setiap push/PR:
@@ -303,7 +311,7 @@ AppLogger.error('gagal simpan', error: e);      // tetap tercatat di release
    --set-exit-if-changed .`, lalu `flutter test --coverage`. Setelah itu
    langkah **Gate coverage** menulis angka line coverage ke halaman job dan
    **menggagalkan build** bila turun di bawah `MIN_COVERAGE` (sekarang **86%**;
-   angka aktual **88,3%** — 3445/3902 baris). `coverage/lcov.info` diunggah
+   angka aktual **88,3%** — 3483/3944 baris). `coverage/lcov.info` diunggah
    sebagai artifact (disimpan 7 hari). Naikkan ambang bertahap mengikuti
    bertambahnya test, jangan diturunkan tanpa alasan di PR.
 2. **Build APK (release)** — hanya jalan bila job pertama hijau. Memakai JDK 21
@@ -312,7 +320,7 @@ AppLogger.error('gagal simpan', error: e);      // tetap tercatat di release
    bertanda tangan **debug** (CI tidak punya keystore), jadi bukan untuk Play
    Store. Status saat
 ini: **0 error, 0 warning, 0 info**, seluruh file sudah `dart format`-clean,
-293 test hijau.
+300 test hijau.
 
 Tipografi memakai **Inter yang dibundel** di `assets/fonts/` (400/500/600/700
 + italic, lisensi SIL OFL) — `google_fonts` sudah dilepas, jadi tidak ada
@@ -344,6 +352,27 @@ dibuka langsung).
 
 Temuan audit yang paling berdampak sudah dikerjakan (rincian:
 [`docs/AUDIT-2026-12-21.md`](docs/AUDIT-2026-12-21.md)).
+
+**Batch 5 — polish & hutang kecil:**
+
+- [x] **Wrapper Gradle tidak lagi di-ignore (C11):** baris `gradlew`,
+      `gradlew.bat`, dan `gradle-wrapper.jar` dihapus dari
+      `android/.gitignore`, jadi file wrapper ikut ter-commit seperti template
+      resmi Flutter. — 2026-12-21
+- [x] **Dokumen usang dirapikan (C8):** angka test/coverage, status ikon
+      adaptive (sudah di-generate), ukuran file besar, dan catatan historis
+      ("112 info") diperjelas sebagai kondisi saat itu. — 2026-12-21
+- [x] **Pengaturan punya status sibuk (D2):** `SettingsPage` kini
+      *stateful* dengan `_isBusy`; tap ganda saat ekspor/backup/restore
+      diabaikan, dan snackbar proses tidak lagi hilang sendiri setelah 2 detik
+      (ditutup saat hasilnya tampil). — 2026-12-21
+- [x] **Nama file backup unik sampai detik (D3):** `..._HHmmss.db`, jadi dua
+      backup dalam satu menit tidak saling menimpa. — 2026-12-21
+- [x] **Folder backup sementara dipangkas (D4):** maksimal 5 file terbaru
+      disimpan, sisanya dihapus setelah share berhasil. — 2026-12-21
+- [x] **Kursor formatter nominal (D6):** `ThousandsSeparatorFormatter`
+      mempertahankan posisi kursor berdasarkan jumlah digit di kirinya, jadi
+      menyunting di tengah angka tidak lagi melompat ke ujung. — 2026-12-21
 
 **Batch 4 — konsistensi teks & batas input:**
 
@@ -422,11 +451,12 @@ Temuan audit yang paling berdampak sudah dikerjakan (rincian:
 Daftar lengkap (dengan prioritas dan lokasi file) ada di
 **[`docs/TODO.md`](docs/TODO.md)**.
 
-- **Ikon adaptive.** `assets/icon/app_icon_foreground.png` sudah memakai safe
-  zone (artwork 62% kanvas), tapi ikon launcher belum di-generate ulang —
-  jalankan `dart run flutter_launcher_icons`.
-- **File besar tersisa:** `summary_page.dart` (~290) dan
-  `add_transaction_page.dart` (~304) — keduanya di bawah 320 baris.
+- **Ikon adaptive.** `assets/icon/app_icon_foreground.png` memakai safe zone
+  (artwork 62% kanvas) dan ikon launcher sudah di-generate
+  (`mipmap-anydpi-v26/ic_launcher.xml` + `mipmap-*/ic_launcher.png`).
+  Jalankan `dart run flutter_launcher_icons` hanya bila artwork berubah.
+- **File besar tersisa:** `summary_page.dart` (266 baris) dan
+  `add_transaction_page.dart` (313 baris) — keduanya di bawah 320 baris.
   (`export_service.dart`, `excel_report_builder.dart`, `backup_service.dart`,
   dan `app_database.dart` sudah dipecah.)
 - **Test** sudah menyentuh util, entity, usecase, DAO/SQLite (lewat
@@ -435,7 +465,7 @@ Daftar lengkap (dengan prioritas dan lokasi file) ada di
   `PreferenceService`, `DataChangeNotifier`, `BudgetNotifierService`,
   `BackupService`, `ExportService` (PDF), `NotificationService`
   (lewat plugin Android palsu di `FlutterLocalNotificationsPlatform.instance`),
-  dan chart `ExpensePieChart` (293 test, line coverage 88,3%). Tiap file test
+  dan chart `ExpensePieChart` (300 test, line coverage 88,3%). Tiap file test
   database memakai file SQLite sendiri (`AppDatabase.overrideDatabasePath`)
   karena test berjalan paralel. `BudgetNotifierService` diuji lewat fake
   `NotificationService`. Repository `TransactionRepositoryImpl` dan
@@ -446,6 +476,10 @@ Daftar lengkap (dengan prioritas dan lokasi file) ada di
   0%; yang terendah sekarang `injection.dart` (2,3%),
   `transaction_category_selector.dart` (59,6%), dan `expense_pie_chart.dart`
   (60,5%).
+- **Hutang dependency:** `flutter_native_splash` dikunci di `2.4.4` karena
+  versi >= 2.4.6 butuh `archive ^4.x`, sedangkan `excel` 4.0.x mengunci
+  `archive ^3.x`. Tinjau saat `excel` naik versi (atau bila ekspor Excel
+  dilepas dari UI).
 - **Rollback migrasi DB**: bila migrasi v3 gagal, tabel lama di-rename ke
   `budgets_migrasi_gagal` (tidak langsung dihapus) dan tabel baru dibuat kosong.
   Data anggaran lama perlu diselamatkan manual. Migrasi v4 (uang → `INTEGER`)

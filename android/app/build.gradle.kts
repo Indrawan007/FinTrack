@@ -77,7 +77,7 @@ flutter {
 }
 
 dependencies {
-    // ✅ KTS: implementation(...) bukan implementation "..."
+    // Sintaks KTS: implementation(...) bukan implementation "..."
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 
 }

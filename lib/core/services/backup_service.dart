@@ -86,16 +86,52 @@ class BackupService {
           expectedSchemaVersion: expectedSchemaVersion,
         );
 
-  /// Nama file backup unik sampai level menit, mis.
-  /// `FinTrack_Backup_2026-12-21_1435.db`.
+  /// Jumlah file backup yang disimpan di folder temporary.
   ///
-  /// Sebelumnya hanya memakai tanggal sehingga dua backup pada hari yang
-  /// sama saling menimpa di folder temporary.
+  /// File lama hanya sampah: yang dibagikan ke user sudah tersalin di luar
+  /// folder aplikasi. Menyimpan beberapa file terakhir berguna untuk
+  /// skenario "tadi berhasil, sekarang file-nya tidak ketemu".
+  static const int _maxTemporaryBackups = 5;
+
+  /// Nama file backup unik sampai level detik, mis.
+  /// `FinTrack_Backup_2026-12-21_143512.db`.
+  ///
+  /// Sebelumnya hanya tanggal, lalu menit — dua backup dalam satu menit
+  /// masih bisa saling menimpa di folder temporary.
   String _backupFileName(DateTime now) {
     String two(int value) => value.toString().padLeft(2, '0');
 
     return '$_backupPrefix${now.year}-${two(now.month)}-${two(now.day)}'
-        '_${two(now.hour)}${two(now.minute)}.db';
+        '_${two(now.hour)}${two(now.minute)}${two(now.second)}.db';
+  }
+
+  /// Hapus backup lama di folder temporary, sisakan
+  /// [_maxTemporaryBackups] yang terbaru.
+  Future<void> _pruneTemporaryBackups(Directory dir) async {
+    final files = dir
+        .listSync()
+        .whereType<File>()
+        .where((file) => p.basename(file.path).startsWith(_backupPrefix))
+        .toList();
+
+    if (files.length <= _maxTemporaryBackups) return;
+
+    files.sort(
+      (a, b) => b.statSync().modified.compareTo(a.statSync().modified),
+    );
+    for (final file in files.skip(_maxTemporaryBackups)) {
+      try {
+        await file.delete();
+      } catch (e, stackTrace) {
+        // Gagal menghapus file sementara tidak boleh menggagalkan backup.
+        AppLogger.error(
+          'Gagal menghapus backup lama',
+          error: e,
+          stackTrace: stackTrace,
+          name: 'BackupService',
+        );
+      }
+    }
   }
 
   /// Membuka dialog file picker sistem lalu mengembalikan path file terpilih.
@@ -164,6 +200,9 @@ class BackupService {
         subject: BackupStrings.shareSubject(backupName),
         text: BackupStrings.shareText,
       );
+
+      // Rapikan file backup lama agar folder temporary tidak menumpuk.
+      await _pruneTemporaryBackups(tempDir);
 
       return BackupResult(
         success: true,

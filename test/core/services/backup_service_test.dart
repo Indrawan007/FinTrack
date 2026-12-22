@@ -95,10 +95,10 @@ void main() {
       expect(result.success, isTrue);
       expect(sharedPath, isNotNull);
 
-      // Nama file: FinTrack_Backup_YYYY-MM-DD_HHmm.db di folder sementara.
+      // Nama file: FinTrack_Backup_YYYY-MM-DD_HHmmss.db di folder sementara.
       final fileName = p.basename(sharedPath!);
       expect(
-        RegExp(r'^FinTrack_Backup_\d{4}-\d{2}-\d{2}_\d{4}\.db$')
+        RegExp(r'^FinTrack_Backup_\d{4}-\d{2}-\d{2}_\d{6}\.db$')
             .hasMatch(fileName),
         isTrue,
         reason: 'nama file backup: $fileName',
@@ -119,6 +119,33 @@ void main() {
 
       expect(result.success, isTrue);
       expect(events, ['checkpoint', 'share']);
+    });
+
+    test('menyimpan maksimal 5 backup di folder sementara', () async {
+      await createDatabaseFile(dbDir);
+
+      // Enam backup lama dengan urutan waktu yang jelas.
+      for (var i = 0; i < 6; i++) {
+        final file = File(
+          p.join(tempDir.path, 'FinTrack_Backup_2026-01-0${i + 1}_0800$i.db'),
+        )..writeAsStringSync('lama');
+        file.setLastModifiedSync(DateTime(2026, 1, i + 1));
+      }
+
+      final result = await buildService().createBackup();
+      expect(result.success, isTrue);
+
+      final tersisa = tempDir
+          .listSync()
+          .whereType<File>()
+          .where((f) => p.basename(f.path).startsWith('FinTrack_Backup_'))
+          .toList();
+      expect(tersisa, hasLength(5), reason: 'backup lama harus dipangkas');
+      // Yang dipangkas adalah file paling lama (1 Januari).
+      expect(
+        tersisa.map((f) => p.basename(f.path)),
+        isNot(contains('FinTrack_Backup_2026-01-01_08000.db')),
+      );
     });
 
     test('menolak bila salinan database tidak sehat', () async {

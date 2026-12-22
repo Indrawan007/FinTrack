@@ -1,8 +1,7 @@
-gradle-wrapper.jar
+# Wrapper Gradle ikut di-commit (template resmi Flutter menyimpannya):
+# `gradlew`, `gradlew.bat`, dan `gradle/wrapper/gradle-wrapper.jar`.
 /.gradle
 /captures/
-/gradlew
-/gradlew.bat
 /local.properties
 GeneratedPluginRegistrant.java
 .cxx/
