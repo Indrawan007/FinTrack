@@ -303,7 +303,7 @@ AppLogger.error('gagal simpan', error: e);      // tetap tercatat di release
    --set-exit-if-changed .`, lalu `flutter test --coverage`. Setelah itu
    langkah **Gate coverage** menulis angka line coverage ke halaman job dan
    **menggagalkan build** bila turun di bawah `MIN_COVERAGE` (sekarang **86%**;
-   angka aktual **88,2%** — 3440/3902 baris). `coverage/lcov.info` diunggah
+   angka aktual **88,2%** — 3460/3924 baris). `coverage/lcov.info` diunggah
    sebagai artifact (disimpan 7 hari). Naikkan ambang bertahap mengikuti
    bertambahnya test, jangan diturunkan tanpa alasan di PR.
 2. **Build APK (release)** — hanya jalan bila job pertama hijau. Memakai JDK 21
@@ -312,7 +312,7 @@ AppLogger.error('gagal simpan', error: e);      // tetap tercatat di release
    bertanda tangan **debug** (CI tidak punya keystore), jadi bukan untuk Play
    Store. Status saat
 ini: **0 error, 0 warning, 0 info**, seluruh file sudah `dart format`-clean,
-287 test hijau.
+295 test hijau.
 
 Tipografi memakai **Inter yang dibundel** di `assets/fonts/` (400/500/600/700
 + italic, lisensi SIL OFL) — `google_fonts` sudah dilepas, jadi tidak ada
@@ -342,8 +342,30 @@ dibuka langsung).
 
 ## Batch perbaikan pasca-audit (2026-12-21)
 
-Enam temuan audit P0/P1 yang paling berdampak sudah dikerjakan (rincian:
-[`docs/AUDIT-2026-12-21.md`](docs/AUDIT-2026-12-21.md)):
+Temuan audit yang paling berdampak sudah dikerjakan (rincian:
+[`docs/AUDIT-2026-12-21.md`](docs/AUDIT-2026-12-21.md)).
+
+**Batch 2 — bug yang terlihat user:**
+
+- [x] **Reload tidak lagi mengedipkan spinner penuh.** `TransactionCubit`
+      menerima `keepCurrentData`; `reload()` (dipicu
+      `DataChangeNotifier` setelah tambah/ubah/hapus) membiarkan daftar lama
+      di layar, jadi Riwayat/Beranda tidak kosong sesaat. — 2026-12-21
+- [x] **Pagination anti-basi.** `loadMore()` memakai nomor generasi: hasil
+      halaman berikutnya yang selesai **setelah** reload dibuang, sehingga
+      daftar tidak tercampur dan `_offset` tidak dobel. — 2026-12-21
+- [x] **Pemakaian anggaran dicocokkan lewat `categoryId`**, bukan nama
+      kategori (`CategoryDailyExpense.categoryId` + query `GROUP BY
+      t.category_id`). Dua kategori bernama sama tidak lagi saling
+      meminjam pengeluaran. — 2026-12-21
+- [x] **Flag anti-spam notifikasi dipangkas.** `_markNotified` membuang key
+      bertanggal selain hari ini, jadi preferensi tidak tumbuh satu entri
+      per kategori per ambang per hari. — 2026-12-21
+- [x] **Preset rentang tanggal tidak meleset.** Helper baru
+      `DateTimeExtension.addMonthsClamped` dipakai chip "3 Bulan"/"1 Tahun":
+      31 Jan + 3 bulan = 30 April (bukan 3 Mei). — 2026-12-21
+
+**Batch 1 — data & rilis:**
 
 - [x] **Backup menyertakan WAL** — `createBackup` memanggil
       `PRAGMA wal_checkpoint(FULL)` sebelum menyalin file, jadi transaksi
@@ -380,7 +402,7 @@ Daftar lengkap (dengan prioritas dan lokasi file) ada di
   `PreferenceService`, `DataChangeNotifier`, `BudgetNotifierService`,
   `BackupService`, `ExportService` (PDF), `NotificationService`
   (lewat plugin Android palsu di `FlutterLocalNotificationsPlatform.instance`),
-  dan chart `ExpensePieChart` (287 test, line coverage 88,2%). Tiap file test
+  dan chart `ExpensePieChart` (295 test, line coverage 88,2%). Tiap file test
   database memakai file SQLite sendiri (`AppDatabase.overrideDatabasePath`)
   karena test berjalan paralel. `BudgetNotifierService` diuji lewat fake
   `NotificationService`. Repository `TransactionRepositoryImpl` dan

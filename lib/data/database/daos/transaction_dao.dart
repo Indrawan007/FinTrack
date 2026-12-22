@@ -220,7 +220,8 @@ class TransactionDao {
   /// Pengeluaran per kategori per hari.
   ///
   /// Hasilnya dipakai untuk menghitung pemakaian beberapa budget sekaligus
-  /// tanpa query per budget.
+  /// tanpa query per budget. `category_id` ikut diambil karena anggaran
+  /// harus dicocokkan lewat ID (nama kategori bisa kembar).
   Future<List<CategoryDailyExpense>> getExpenseByCategoryPerDay({
     required String startDate,
     required String endDate,
@@ -230,6 +231,7 @@ class TransactionDao {
       '''
       SELECT
         substr(t.date, 1, 10) AS bucket,
+        t.category_id AS category_id,
         COALESCE(c.name, 'Lainnya') AS category_name,
         SUM(t.amount) AS total
       FROM transactions t
@@ -250,6 +252,7 @@ class TransactionDao {
       if (day == null) continue;
 
       expenses.add(CategoryDailyExpense(
+        categoryId: row['category_id'] as String?,
         categoryName: categoryName,
         day: day,
         amount: (row['total'] as num?)?.toInt() ?? 0,

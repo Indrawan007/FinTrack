@@ -31,17 +31,24 @@ class TransactionTotals extends Equatable {
 ///
 /// Dipakai untuk menghitung pemakaian anggaran beberapa budget sekaligus
 /// dalam satu query: rentang tiap budget difilter di memori.
+///
+/// [categoryId] dipakai untuk mencocokkan anggaran. Mencocokkan lewat
+/// [categoryName] salah saat dua kategori punya nama sama (mis. dua
+/// kategori bernama "Lainnya") — pengeluaran kategori A ikut terhitung
+/// di anggaran kategori B.
 class CategoryDailyExpense extends Equatable {
+  final String? categoryId;
   final String categoryName;
   final DateTime day;
   final int amount;
 
   const CategoryDailyExpense({
+    required this.categoryId,
     required this.categoryName,
     required this.day,
     required this.amount,
   });
 
   @override
-  List<Object?> get props => [categoryName, day, amount];
+  List<Object?> get props => [categoryId, categoryName, day, amount];
 }

@@ -35,6 +35,23 @@ void main() {
       );
     });
 
+    test('addMonthsClamped menggeser hari ke akhir bulan tujuan', () {
+      // 31 Januari + 3 bulan: bukan 3 Mei, tapi 30 April.
+      expect(DateTime(2026, 1, 31).addMonthsClamped(3), DateTime(2026, 4, 30));
+      // 31 Maret + 1 bulan → 30 April.
+      expect(DateTime(2026, 3, 31).addMonthsClamped(1), DateTime(2026, 4, 30));
+      // 31 Januari + 1 bulan → 28 Februari (2026 bukan kabisat).
+      expect(DateTime(2026, 1, 31).addMonthsClamped(1), DateTime(2026, 2, 28));
+      // 29 Februari 2028 + 12 bulan → 28 Februari 2029.
+      expect(DateTime(2028, 2, 29).addMonthsClamped(12), DateTime(2029, 2, 28));
+    });
+
+    test('addMonthsClamped tetap memakai hari yang sama bila ada', () {
+      expect(DateTime(2026, 3, 15).addMonthsClamped(3), DateTime(2026, 6, 15));
+      // Lewat batas tahun.
+      expect(DateTime(2026, 12, 15).addMonthsClamped(3), DateTime(2027, 3, 15));
+    });
+
     test('startOfWeek selalu jatuh di hari Senin', () {
       // 15 Maret 2026 adalah hari Minggu → awal minggu = 9 Maret (Senin)
       final startOfWeek = date.startOfWeek;

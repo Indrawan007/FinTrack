@@ -1,10 +1,12 @@
 import 'package:fintrack/core/constants/app_strings.dart';
 import 'package:fintrack/core/utils/currency_formatter.dart';
 import 'package:fintrack/core/utils/date_formatter.dart';
+import 'package:fintrack/core/utils/extensions.dart';
 import 'package:fintrack/domain/entities/budget_entity.dart';
 import 'package:fintrack/presentation/cubits/budget/budget_state.dart';
 import 'package:fintrack/presentation/pages/budget/widgets/budget_card.dart';
 import 'package:fintrack/presentation/pages/budget/widgets/budget_list_view.dart';
+import 'package:fintrack/presentation/pages/budget/widgets/quick_range_presets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
@@ -238,6 +240,49 @@ void main() {
       await tester.tap(find.text(AppStrings.delete));
       await tester.pumpAndSettle();
       expect(deleted, second);
+    });
+  });
+
+  group('QuickRangePresets', () {
+    testWidgets('preset 3 bulan memakai akhir bulan yang di-clamp',
+        (tester) async {
+      DateTime? start;
+      DateTime? end;
+      await pumpWidget(
+        tester,
+        QuickRangePresets(
+          onSelect: (s, e) {
+            start = s;
+            end = e;
+          },
+        ),
+      );
+
+      await tester.tap(find.text(AppStrings.threeMonths));
+      await tester.pumpAndSettle();
+
+      final now = DateTime.now();
+      // Yang diuji: tanggal 31 tidak "meleset" ke bulan berikutnya.
+      final expected = now.addMonthsClamped(3);
+      expect(start, isNotNull);
+      expect(end!.year, expected.year);
+      expect(end!.month, expected.month);
+      expect(end!.day, expected.day);
+    });
+
+    testWidgets('preset bulan ini mencakup hari terakhir bulan berjalan',
+        (tester) async {
+      DateTime? end;
+      await pumpWidget(
+        tester,
+        QuickRangePresets(onSelect: (_, e) => end = e),
+      );
+
+      await tester.tap(find.text(AppStrings.thisMonth));
+      await tester.pumpAndSettle();
+
+      final now = DateTime.now();
+      expect(end!.day, DateTime(now.year, now.month + 1, 0).day);
     });
   });
 

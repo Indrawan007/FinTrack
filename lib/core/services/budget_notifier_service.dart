@@ -181,6 +181,12 @@ class BudgetNotifierService {
   // ANTI-SPAM HELPERS
   // ============================================================
 
+  /// Tanggal hari ini dalam format key: `yyyy-m-d` (tanpa padding).
+  String get _todayKey {
+    final today = DateTime.now();
+    return '${today.year}-${today.month}-${today.day}';
+  }
+
   /// Build key unik untuk notifikasi.
   ///
   /// Format: `budget_notif_{category}_{threshold}_{yyyy-mm-dd}`
@@ -190,9 +196,7 @@ class BudgetNotifierService {
     required String categoryName,
     required String threshold,
   }) {
-    final today = DateTime.now();
-    final dateStr = '${today.year}-${today.month}-${today.day}';
-    return '$_prefKeyPrefix${categoryName}_${threshold}_$dateStr';
+    return '$_prefKeyPrefix${categoryName}_${threshold}_$_todayKey';
   }
 
   /// Cek apakah boleh notifikasi (belum notif hari ini).
@@ -200,9 +204,24 @@ class BudgetNotifierService {
     return !(_prefs.getBool(key) ?? false);
   }
 
-  /// Tandai bahwa sudah notifikasi.
+  /// Tandai bahwa sudah notifikasi, lalu buang flag hari-hari sebelumnya.
   Future<void> _markNotified(String key) async {
     await _prefs.setBool(key, true);
+    await _pruneOldKeys();
+  }
+
+  /// Hapus flag notifikasi yang bukan milik hari ini.
+  ///
+  /// Key memuat tanggal, jadi tanpa pruning preferensi tumbuh satu entri per
+  /// kategori per ambang **per hari** dan tidak pernah menyusut. Flag hari
+  /// lain sudah tidak dipakai: notifikasi memang boleh muncul lagi besok.
+  Future<void> _pruneOldKeys() async {
+    final suffix = '_$_todayKey';
+    for (final key in _prefs.getKeys().toList()) {
+      if (!key.startsWith(_prefKeyPrefix)) continue;
+      if (key.endsWith(suffix)) continue;
+      await _prefs.remove(key);
+    }
   }
 
   /// Reset flag notifikasi untuk kategori tertentu.

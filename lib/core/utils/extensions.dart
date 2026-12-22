@@ -55,6 +55,21 @@ extension DateTimeExtension on DateTime {
     final daysToSubtract = weekday - 1;
     return subtract(Duration(days: daysToSubtract)).startOfDay;
   }
+
+  /// Menambah [months] bulan dengan hari di-clamp ke akhir bulan tujuan.
+  ///
+  /// Konstruktor `DateTime` menggeser hari yang tidak ada ke bulan
+  /// berikutnya: 31 Januari + 3 bulan menjadi 3 Mei, padahal maksudnya
+  /// 30 April. Helper ini menjaga hasilnya tetap di bulan tujuan
+  /// (29 Feb + 12 bulan menjadi 28 Feb, bukan 1 Mar).
+  DateTime addMonthsClamped(int months) {
+    final monthIndex = year * 12 + (month - 1) + months;
+    final targetYear = monthIndex ~/ 12;
+    final targetMonth = monthIndex % 12 + 1;
+    final lastDayOfMonth = DateTime(targetYear, targetMonth + 1, 0).day;
+    final targetDay = day <= lastDayOfMonth ? day : lastDayOfMonth;
+    return DateTime(targetYear, targetMonth, targetDay);
+  }
 }
 
 /// Extension pada [String] untuk validasi input.

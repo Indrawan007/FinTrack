@@ -43,6 +43,11 @@ class TransactionCubit extends Cubit<TransactionState> {
   int _pageSize = defaultPageSize;
   int _offset = 0;
 
+  /// Dinaikkan setiap pemuatan halaman pertama. Hasil `loadMore` yang
+  /// selesai setelah reload (nomor generasi berubah) dibuang, supaya data
+  /// basi tidak menimpa hasil yang lebih baru.
+  int _loadGeneration = 0;
+
   TransactionCubit({
     required GetTransactions getTransactions,
     required AddTransaction addTransaction,
@@ -68,14 +73,24 @@ class TransactionCubit extends Cubit<TransactionState> {
   }
 
   /// Memuat halaman pertama transaksi (bulan ini atau range custom).
+  ///
+  /// [keepCurrentData] dipakai saat memuat ulang karena data berubah: daftar
+  /// yang sudah tampil dibiarkan di layar (tanpa `TransactionLoading`)
+  /// sehingga halaman tidak berkedip menjadi spinner penuh.
   Future<void> loadTransactions({
     DateTime? startDate,
     DateTime? endDate,
     TransactionType? type,
     int pageSize = defaultPageSize,
+    bool keepCurrentData = false,
   }) async {
     if (isClosed) return;
-    emit(const TransactionLoading());
+
+    // Hanya pertahankan data bila memang sudah ada yang tampil; pemuatan
+    // pertama tetap menampilkan spinner.
+    final keepData = keepCurrentData && state is TransactionLoaded;
+    if (!keepData) emit(const TransactionLoading());
+    _loadGeneration++;
 
     try {
       final now = DateTime.now();
@@ -131,6 +146,7 @@ class TransactionCubit extends Cubit<TransactionState> {
     if (current is! TransactionLoaded) return;
     if (!current.hasMore || current.isLoadingMore) return;
 
+    final generation = _loadGeneration;
     emit(current.copyWith(isLoadingMore: true));
 
     try {
@@ -142,12 +158,17 @@ class TransactionCubit extends Cubit<TransactionState> {
         offset: _offset,
       );
 
-      if (isClosed) return;
+      // Reload bisa saja terjadi selagi query berjalan: hasil lama dibuang
+      // agar daftar tidak tercampur dan `_offset` tidak dobel.
+      if (isClosed || generation != _loadGeneration) return;
+
+      final latest = state;
+      if (latest is! TransactionLoaded) return;
 
       _offset += page.transactions.length;
 
-      emit(current.copyWith(
-        transactions: [...current.transactions, ...page.transactions],
+      emit(latest.copyWith(
+        transactions: [...latest.transactions, ...page.transactions],
         totalIncome: page.totalIncome,
         totalExpense: page.totalExpense,
         hasMore: page.hasMore,
@@ -162,18 +183,24 @@ class TransactionCubit extends Cubit<TransactionState> {
       );
 
       // Jangan hapus data yang sudah tampil — cukup matikan indikator.
-      if (isClosed) return;
-      emit(current.copyWith(isLoadingMore: false));
+      if (isClosed || generation != _loadGeneration) return;
+      final latest = state;
+      if (latest is TransactionLoaded) {
+        emit(latest.copyWith(isLoadingMore: false));
+      }
     }
   }
 
   /// Reload halaman pertama dengan filter terakhir.
+  ///
+  /// Data yang sudah tampil tetap di layar selama query berjalan.
   Future<void> reload() async {
     await loadTransactions(
       startDate: _lastStartDate,
       endDate: _lastEndDate,
       type: _lastType,
       pageSize: _pageSize,
+      keepCurrentData: true,
     );
   }
 

@@ -268,7 +268,8 @@ Centang dengan `[x]` saat selesai; tulis tanggal di akhir baris.
       seluruh file diformat (165 file, 0 berubah). — 2026-12-21
 - [x] **Publikasikan coverage**: `flutter test --coverage` + ringkasan angka
       line coverage di halaman job + artifact `coverage-lcov` (7 hari).
-      Angka per 2026-12-21: **88,2% baris (3440/3902)** — naik dari 87,9%
+      Angka per 2026-12-21: **88,2% baris (3460/3924)** — naik dari 88,2%
+      (3440/3902), 87,9%
       (3433/3906), 86,8%
       (3392/3906), 84,7%, 81,1%, 73,6%, 72,4%, 55,1%, dan 46,0% sebelumnya,
       setelah
@@ -524,14 +525,22 @@ P2 kualitas, P3 polish, plus daftar bagian yang sudah baik). Ringkasnya:
       saja; detail exception tidak lagi tampil di UI (state cubit memakai
       `ErrorStrings`, `BackupStrings.backupFailed`/`restoreFailed`,
       `AppStrings.exportFailed`; detail tetap dicatat `AppLogger`).
-- [ ] **P1 — sisa:** `allowBackup` default `true`, `loadMore` memakai state
-      basi, spinner penuh tiap reload, pemakaian anggaran dicocokkan lewat
-      nama kategori, fitur pengingat setengah jadi.
-- [ ] **P2:** dead code (`LoadingOverlay`, `Validator`,
+- [x] **P1 — selesai di Batch 2 (2026-12-21):** `loadMore` memakai nomor
+      generasi (hasil basi dibuang setelah reload); `reload()` memakai
+      `keepCurrentData` sehingga tidak ada spinner penuh tiap perubahan data;
+      pemakaian anggaran dicocokkan lewat `category_id` (`CategoryDailyExpense
+      .categoryId`), bukan nama kategori. Test: 2 cubit + 2 usecase.
+- [ ] **P1 — sisa:** `allowBackup` default `true` dan fitur pengingat
+      setengah jadi. Keduanya menunggu keputusan produk.
+- [x] **P2 — dua selesai di Batch 2 (2026-12-21):** key anti-spam notifikasi
+      kini dipangkas tiap kali menandai notifikasi (`_pruneOldKeys`), dan
+      matematika preset tanggal memakai `addMonthsClamped` (31 Jan + 3 bulan =
+      30 April). Test: `budget_notifier_service_test`, `extensions_test`,
+      `budget_widgets_test`.
+- [ ] **P2 — sisa:** dead code (`LoadingOverlay`, `Validator`,
       `getLastBackupInfo`, `timeProgress`), dependency tak terpakai
       (`printing`, `cupertino_icons`, `integration_test`), teks di luar
-      `AppStrings`, key anti-spam notifikasi tanpa pruning, matematika preset
-      tanggal, DB belum memoize + tanpa `onDowngrade`, komentar `✅` sisa,
+      `AppStrings`, DB belum memoize + tanpa `onDowngrade`, komentar `✅` sisa,
       dokumen usang, iOS vs Android (orientasi).
 
 Catatan: `.github/workflows/diag.yml` bisa dipakai untuk membaca hasil

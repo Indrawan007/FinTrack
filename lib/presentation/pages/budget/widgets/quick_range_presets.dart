@@ -2,6 +2,7 @@
 
 import 'package:fintrack/core/constants/app_colors.dart';
 import 'package:fintrack/core/constants/app_strings.dart';
+import 'package:fintrack/core/utils/extensions.dart';
 import 'package:material_ui/material_ui.dart';
 
 // ============================================================
@@ -28,15 +29,17 @@ class QuickRangePresets extends StatelessWidget {
         DateTime(now.year, now.month, 1),
         DateTime(now.year, now.month + 1, 0),
       ),
+      // `addMonthsClamped` mencegah 31 Jan + 3 bulan meleset ke 3 Mei
+      // (harusnya 30 April).
       (
         AppStrings.threeMonths,
         now,
-        DateTime(now.year, now.month + 3, now.day),
+        now.addMonthsClamped(3),
       ),
       (
         AppStrings.oneYear,
         now,
-        DateTime(now.year + 1, now.month, now.day),
+        now.addMonthsClamped(12),
       ),
     ];
 

@@ -27,6 +27,10 @@ class ManageBudget {
   /// **PERFORMA:** dulu satu query per budget (N+1). Sekarang satu query
   /// untuk rentang gabungan semua budget, lalu tiap budget memfilter
   /// baris harian yang masuk rentangnya di memori.
+  ///
+  /// Pengeluaran dicocokkan lewat `categoryId`, bukan nama kategori: nama
+  /// bisa kembar sehingga pengeluaran satu kategori bisa ikut terhitung di
+  /// anggaran kategori lain.
   Future<List<BudgetEntity>> _calculateUsage(
     List<BudgetEntity> budgets,
   ) async {
@@ -52,15 +56,13 @@ class ManageBudget {
     // Kelompokkan pengeluaran harian per kategori sekali saja.
     final expensesByCategory = <String, List<CategoryDailyExpense>>{};
     for (final expense in expenses) {
-      expensesByCategory
-          .putIfAbsent(expense.categoryName, () => [])
-          .add(expense);
+      final categoryId = expense.categoryId;
+      if (categoryId == null) continue; // kategori sudah dihapus
+      expensesByCategory.putIfAbsent(categoryId, () => []).add(expense);
     }
 
     return budgets.map((budget) {
-      final categoryName = budget.categoryName;
-      final expensesForCategory =
-          categoryName == null ? null : expensesByCategory[categoryName];
+      final expensesForCategory = expensesByCategory[budget.categoryId];
 
       if (expensesForCategory == null) {
         return budget.copyWith(spentAmount: 0);

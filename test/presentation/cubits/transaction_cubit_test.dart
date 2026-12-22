@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:fintrack/core/constants/app_enums.dart';
 import 'package:fintrack/domain/entities/transaction_entity.dart';
@@ -30,6 +32,11 @@ class FakeGetTransactions implements GetTransactions {
   final List<TransactionPage> pages;
   int calls = 0;
 
+  /// Offset yang permintaannya ditahan sampai [gate] diselesaikan — dipakai
+  /// untuk menguji pagination yang hasilnya datang setelah reload.
+  int? gatedOffset;
+  Completer<void>? gate;
+
   @override
   Future<TransactionPage> call({
     DateTime? startDate,
@@ -40,6 +47,10 @@ class FakeGetTransactions implements GetTransactions {
   }) async {
     final index = calls < pages.length ? calls : pages.length - 1;
     calls++;
+
+    if (gate != null && offset == gatedOffset) {
+      await gate!.future;
+    }
     return pages[index];
   }
 }
@@ -75,9 +86,10 @@ void main() {
   TransactionCubit buildCubit(
     List<TransactionPage> pages, {
     FakeUpdateTransaction? updateTransaction,
+    FakeGetTransactions? getTransactions,
   }) {
     return TransactionCubit(
-      getTransactions: FakeGetTransactions(pages),
+      getTransactions: getTransactions ?? FakeGetTransactions(pages),
       addTransaction: FakeAddTransaction(),
       updateTransaction: updateTransaction ?? FakeUpdateTransaction(),
       deleteTransaction: FakeDeleteTransaction(),
@@ -166,6 +178,66 @@ void main() {
         expect(state.transactions, hasLength(1));
       },
     );
+  });
+
+  group('TransactionCubit.reload', () {
+    blocTest<TransactionCubit, TransactionState>(
+      'tidak mengosongkan data yang sudah tampil saat memuat ulang',
+      build: () => buildCubit([firstPage]),
+      act: (cubit) async {
+        await cubit.loadTransactions();
+        await cubit.reload();
+      },
+      // Hanya ada satu `TransactionLoading` (pemuatan pertama). Reload
+      // membiarkan daftar lama di layar supaya tidak berkedip jadi spinner.
+      expect: () => [
+        isA<TransactionLoading>(),
+        isA<TransactionLoaded>(),
+      ],
+      verify: (cubit) {
+        final state = cubit.state as TransactionLoaded;
+        expect(state.transactions, hasLength(2));
+      },
+    );
+
+    test('hasil loadMore yang basi dibuang bila reload terjadi duluan',
+        () async {
+      final reloadedPage = TransactionPage(
+        transactions: [transaction('9', 900)],
+        totalIncome: 500,
+        totalExpense: 900,
+        hasMore: true,
+      );
+      final getTransactions =
+          FakeGetTransactions([firstPage, secondPage, reloadedPage])
+            ..gatedOffset = 2
+            ..gate = Completer<void>();
+      final cubit = buildCubit(
+        const [],
+        getTransactions: getTransactions,
+      );
+      addTearDown(cubit.close);
+
+      await cubit.loadTransactions();
+      // Halaman kedua ditahan di tengah jalan.
+      final loadMoreFuture = cubit.loadMore();
+      await Future<void>.delayed(Duration.zero);
+
+      // Reload datang lebih dulu dan mengganti seluruh daftar.
+      await cubit.reload();
+
+      // Hasil pagination yang telat tidak boleh menempel ke daftar baru.
+      getTransactions.gate!.complete();
+      await loadMoreFuture;
+
+      final state = cubit.state as TransactionLoaded;
+      expect(
+        state.transactions.map((tx) => tx.id),
+        ['9'],
+        reason: 'halaman basi tidak boleh menimpa hasil reload',
+      );
+      expect(state.isLoadingMore, isFalse);
+    });
   });
 
   group('TransactionCubit.editTransaction', () {

@@ -143,6 +143,24 @@ void main() {
     expect(notificationService.warnings, isEmpty);
   });
 
+  test('flag notifikasi hari-hari sebelumnya dipangkas', () async {
+    final prefs = await SharedPreferences.getInstance();
+    // Sisa flag dari hari lain (format key: ..._yyyy-m-d).
+    await prefs.setBool('budget_notif_Makanan_over_2020-1-1', true);
+    await prefs.setBool('budget_notif_Transportasi_warning_2020-1-1', true);
+
+    manageBudget.budgets = [budget(spent: 90000)];
+    await BudgetNotifierService().checkAllBudgets();
+
+    final keys = prefs.getKeys().toList();
+    expect(
+      keys.where((key) => key.contains('2020-1-1')),
+      isEmpty,
+      reason: 'flag lama tidak boleh menumpuk di preferensi',
+    );
+    expect(notificationService.warnings, hasLength(1));
+  });
+
   test('dua kategori berbeda dinotifikasi masing-masing', () async {
     manageBudget.budgets = [
       budget(id: 'b-1', categoryName: 'Makanan', spent: 120000),

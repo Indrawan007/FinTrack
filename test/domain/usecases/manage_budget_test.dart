@@ -19,13 +19,14 @@ void main() {
   final endDate = DateTime(2026, 3, 31, 23, 59, 59);
 
   BudgetEntity budgetWith({
+    String categoryId = 'cat-1',
     String? categoryName = 'Makanan',
     int limit = 1000000,
     int spent = 0,
   }) {
     return BudgetEntity(
       id: 'budget-1',
-      categoryId: 'cat-1',
+      categoryId: categoryId,
       categoryName: categoryName,
       limitAmount: limit,
       spentAmount: spent,
@@ -100,6 +101,7 @@ void main() {
           .thenAnswer((_) async => [budgetWith()]);
       stubDailyExpenses([
         CategoryDailyExpense(
+          categoryId: 'cat-1',
           categoryName: 'Makanan',
           day: DateTime(2026, 3, 5),
           amount: 250000,
@@ -115,10 +117,14 @@ void main() {
     });
 
     test('kategori tanpa transaksi dihitung 0, bukan error', () async {
-      when(() => budgetRepo.getActiveBudgets())
-          .thenAnswer((_) async => [budgetWith(categoryName: 'Transportasi')]);
+      when(() => budgetRepo.getActiveBudgets()).thenAnswer(
+        (_) async => [
+          budgetWith(categoryId: 'cat-2', categoryName: 'Transportasi'),
+        ],
+      );
       stubDailyExpenses([
         CategoryDailyExpense(
+          categoryId: 'cat-1',
           categoryName: 'Makanan',
           day: DateTime(2026, 3, 5),
           amount: 250000,
@@ -130,12 +136,41 @@ void main() {
       expect(result.single.spentAmount, 0);
     });
 
-    test('budget tanpa kategori tidak dihitung sebagai over budget', () async {
-      when(() => budgetRepo.getActiveBudgets())
-          .thenAnswer((_) async => [budgetWith(categoryName: null)]);
+    test('pemakaian dicocokkan per categoryId, bukan nama kategori', () async {
+      // Dua kategori berbeda bisa bernama sama (mis. "Lainnya"). Pengeluaran
+      // milik cat-2 tidak boleh ikut terhitung di anggaran cat-1.
+      when(() => budgetRepo.getActiveBudgets()).thenAnswer(
+        (_) async => [
+          budgetWith(categoryId: 'cat-1', categoryName: 'Lainnya'),
+        ],
+      );
       stubDailyExpenses([
         CategoryDailyExpense(
-          categoryName: 'Makanan',
+          categoryId: 'cat-1',
+          categoryName: 'Lainnya',
+          day: DateTime(2026, 3, 5),
+          amount: 40000,
+        ),
+        CategoryDailyExpense(
+          categoryId: 'cat-2',
+          categoryName: 'Lainnya',
+          day: DateTime(2026, 3, 6),
+          amount: 90000,
+        ),
+      ]);
+
+      final result = await manageBudget.getActiveBudgetsWithUsage();
+
+      expect(result.single.spentAmount, 40000);
+    });
+
+    test('pengeluaran tanpa kategori (id null) diabaikan', () async {
+      when(() => budgetRepo.getActiveBudgets())
+          .thenAnswer((_) async => [budgetWith()]);
+      stubDailyExpenses([
+        CategoryDailyExpense(
+          categoryId: null,
+          categoryName: 'Lainnya',
           day: DateTime(2026, 3, 5),
           amount: 250000,
         ),
@@ -186,23 +221,27 @@ void main() {
         ),
       ).thenAnswer((_) async => [
             CategoryDailyExpense(
+              categoryId: 'cat-makanan',
               categoryName: 'Makanan',
               day: DateTime(2026, 3, 5),
               amount: 100000,
             ),
             // Di luar rentang budget Makanan → harus diabaikan.
             CategoryDailyExpense(
+              categoryId: 'cat-makanan',
               categoryName: 'Makanan',
               day: DateTime(2026, 3, 15),
               amount: 50000,
             ),
             CategoryDailyExpense(
+              categoryId: 'cat-transport',
               categoryName: 'Transportasi',
               day: DateTime(2026, 3, 12),
               amount: 75000,
             ),
             // Di luar rentang semua budget → diabaikan.
             CategoryDailyExpense(
+              categoryId: 'cat-transport',
               categoryName: 'Transportasi',
               day: DateTime(2026, 3, 25),
               amount: 30000,
